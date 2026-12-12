@@ -1,0 +1,716 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+
+import { composeFeed, mockRepository, RepositorySnapshot } from "@/src/repositories/mockRepository";
+import { BETA_STATS, EMPTY_PROFILE } from "@/src/data/mockData";
+import { SEED_FOLLOWING } from "@/src/data/feedContent";
+import { OWNER_LISTINGS } from "@/src/data/ownerListings";
+import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
+import { stopAllPlayback } from "@/src/feed/playback";
+import { selectSandboxRepository } from "@/src/repositories";
+import { MediaRequest, ProfileInput, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
+import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
+import { useApp } from "@/src/store/AppContext";
+import { CommentsState, useCommentsState } from "@/src/store/useCommentsState";
+import { MessagesState, useMessagesState } from "@/src/store/useMessagesState";
+import { ShopState, useShopState } from "@/src/store/useShopState";
+import {
+  AnalyticsEvent,
+  Beat,
+  BeatDraftInput,
+  Demo,
+  FeedbackEntry,
+  FeedItem,
+  FeedLane,
+  ProfileDetails,
+  Listing,
+  ProfileLinks,
+  Submission,
+} from "@/src/types";
+
+const EMPTY: RepositorySnapshot = { beats: [], savedBeatIds: [], demos: [], responses: [], submissions: [] };
+
+interface ProducerProfileView {
+  name: string;
+  handle: string;
+  bio: string;
+  genres: string[];
+}
+
+interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState {
+  ready: boolean;
+  /** User id the current snapshot belongs to (null when signed out). `ready` can still describe the previous user for one render after a session change. */
+  loadedUserId: string | null;
+  error: string | null;
+  producerProfile: ProducerProfileView;
+  adminStats: typeof BETA_STATS;
+  publishedBeats: Beat[];
+  getBeat: (id: string) => Beat | undefined;
+  getFeed: (lane: FeedLane) => FeedItem[];
+  isSaved: (id: string) => boolean;
+  toggleSave: (id: string) => void;
+  saveDemo: (demo: Demo) => Promise<void>;
+  upsertBeat: (input: BeatDraftInput, submitForReview: boolean, existingId?: string) => Promise<Beat>;
+  reviewSubmission: (id: string, status: Submission["status"]) => Promise<void>;
+  submitFeedback: (entry: FeedbackEntry) => Promise<void>;
+  track: (event: AnalyticsEvent, props?: Record<string, unknown>) => void;
+  refresh: () => Promise<void>;
+  /** M1 sandbox contract, served by the adapter chosen at the provider boundary. */
+  sandboxSession: Session | null;
+  listPosts: (lane: Lane, options?: PageOptions) => Promise<Page<Post>>;
+  getPost: (id: string) => Promise<Post>;
+  listDemosForBeat: (beatId: string, options?: PageOptions) => Promise<Page<Post>>;
+  /** Sign-in and account actions. `null` on the fixture adapter, which has no real sign-in. */
+  sandboxAuth: SandboxAuthActions | null;
+  /** Absolute URL plus bearer header for a signed media reference. Always null on fixtures. */
+  mediaRequest: (ref: MediaRef) => Promise<MediaRequest | null>;
+  /** Local feed actions (issue #27). State lives in memory only: no write reaches the adapter. */
+  withViewerState: (post: Post) => Post;
+  setPostLiked: (id: string, liked: boolean, onFailed?: () => void) => void;
+  /** Idempotent: saving twice keeps one entry. Only beats can be saved, never demos. */
+  savePost: (id: string) => SaveOutcome;
+  unsavePost: (id: string) => void;
+  /** Saved beats seen by this tester, most recent save first. */
+  savedPosts: SandboxBeat[];
+  /**
+   * Post hub Save (issue 33). A beat saves itself; a demo saves its parent ("source") beat. Same
+   * collection as `savePost` and `savedPosts`, so Profile > Saved shows it. Idempotent.
+   */
+  saveFromPost: (id: string) => SaveFromPostResult;
+  /**
+   * Post hub Report (issue 33). Recorded once per post per session. On a live adapter it also calls
+   * `report_post_v1`; if that fails the local mark is undone and `onFailed` runs.
+   */
+  reportPost: (id: string, onFailed?: () => void) => ReportOutcome;
+  isReported: (id: string) => boolean;
+  /** Posts the server stopped returning (taken down, blocked, muted). Feeds drop them without a reload. */
+  removedPostIds: ReadonlySet<string>;
+  markPostRemoved: (id: string) => void;
+  /** True when an admitted account still has to create its profile (live adapter only). */
+  profilePending: boolean;
+  /** Reads the stored session again, for example after a network failure on cold start. */
+  restoreSession: () => Promise<void>;
+  /** Live sign-out progress. `pending` and `failed` mean removal is not confirmed yet. */
+  retirement: Retirement;
+  /** Profile header details (bio, counts, music links) for the signed-in user. One profile per user. */
+  viewerProfile: ProfileDetails;
+  /** Stores the music links on the viewer's profile (fixture repository). Rejects when storage fails. */
+  saveProfileLinks: (links: ProfileLinks) => Promise<ProfileDetails>;
+  /** Anyone's public profile (lane U). The signed-in user's own id returns their header details. */
+  getProfile: (id: string) => PublicProfile | null;
+  /** Published beats and demos by one profile, newest first. */
+  profilePosts: (id: string) => ProfilePost[];
+  /** Local follow state (optimistic, in memory until a follow API exists). */
+  isFollowing: (id: string) => boolean;
+  setFollowing: (id: string, following: boolean) => void;
+  /**
+   * The Shop product attached to a post (`post.productId`), from the Shop catalog or the owner's
+   * beat listings (lane S; the lead folds those into the catalog at merge). Undefined when unknown.
+   */
+  getPostProduct: (productId: string | null | undefined) => Listing | undefined;
+}
+
+export type { ProfilePost, PublicProfile };
+
+export interface SandboxAuthActions {
+  requestCode: (email: string) => Promise<void>;
+  verifyCode: (email: string, token: string) => Promise<Session>;
+  needsProfile: () => Promise<boolean>;
+  createProfile: (input: ProfileInput) => Promise<Profile>;
+  updateProfile: (input: ProfileInput) => Promise<Profile>;
+  signOut: () => Promise<void>;
+  switchAccount: (email: string) => Promise<void>;
+}
+
+const ACCESS_DENIED = ["not_invited", "revoked", "forbidden"];
+
+/**
+ * The session a denial leaves behind. A retryable denial means the server refused access but the
+ * device could not confirm removing the session, so it surfaces as a retryable network failure:
+ * the retry repeats removal and the repository keeps the denial of the earlier session.
+ */
+function deniedSession(cause: unknown, code: string): Session {
+  const retryable = toRepoError(cause).retryable;
+  return { status: "denied", error: retryable ? { code: "network", retryable: true } : { code: code as "forbidden", retryable: false } };
+}
+
+/** Where a live sign-out stands. Anything but `idle` keeps the protected UI covered. */
+export type Retirement = "idle" | "pending" | "failed";
+
+/** Local-only viewer actions layered over adapter reads until the live write path exists. */
+type ViewerOverride = {
+  liked?: boolean;
+  saved?: boolean;
+  /** Server truth from the last confirmed reaction. Counts are adjusted relative to it, not to the feed's older copy. */
+  base?: { counts: Post["counts"]; viewer: Post["viewer"] };
+};
+export type SaveOutcome = "saved" | "already_saved" | "not_a_beat";
+export type ReportOutcome = "reported" | "already_reported" | "not_found";
+export interface SaveFromPostResult {
+  outcome: SaveOutcome;
+  /** The beat that was (or already is) saved: the post itself, or a demo's source beat. */
+  beatId: string | null;
+}
+
+const DataContext = createContext<DataState | undefined>(undefined);
+
+export function DataProvider({ children, sandbox }: { children: React.ReactNode; sandbox?: SandboxRepository }) {
+  const { user } = useApp();
+  // Fixture selection is isolated here: tests and the app root may inject an adapter.
+  const sandboxRepository = useMemo(() => sandbox ?? selectSandboxRepository(), [sandbox]);
+  const [sandboxSession, setSandboxSession] = useState<Session | null>(null);
+  const [profilePending, setProfilePending] = useState(false);
+  const [retirement, setRetirement] = useState<Retirement>("idle");
+  const retiring = useRef<Promise<void> | null>(null);
+  // The session generation. Bumped on sign-in start, logout, switch and denial: anything that started
+  // under an earlier generation is dropped, never published, so a stale result cannot replace newer state.
+  const epoch = useRef(0);
+
+  /**
+   * An admitted account without a profile row reads as `signed_out`; this tells the two apart.
+   * `started` is the generation the work began in: a result from an older generation is returned
+   * to its caller but never published.
+   */
+  const settleSession = useCallback(async (session: Session, started: number): Promise<Session> => {
+    let pending = false;
+    if (session.status === "signed_out" && sandboxRepository.auth) {
+      pending = await sandboxRepository.auth.needsProfile().catch(() => false);
+    }
+    if (started !== epoch.current) return session;
+    setProfilePending(pending);
+    setSandboxSession(session);
+    return session;
+  }, [sandboxRepository]);
+
+  const restoreSession = useCallback(async () => {
+    const started = epoch.current;
+    try {
+      await settleSession(await sandboxRepository.getSession(), started);
+    } catch {
+      if (started !== epoch.current) return;
+      setProfilePending(false);
+      setSandboxSession({ status: "denied", error: { code: "network", retryable: true } });
+    }
+  }, [sandboxRepository, settleSession]);
+
+  useEffect(() => {
+    let active = true;
+    const started = epoch.current;
+    sandboxRepository.getSession().then(
+      (session) => (active ? settleSession(session, started) : undefined),
+      () => { if (active && started === epoch.current) setSandboxSession({ status: "denied", error: { code: "network", retryable: true } }); },
+    );
+    return () => { active = false; };
+  }, [sandboxRepository, settleSession]);
+
+  const [overrides, setOverrides] = useState<Record<string, ViewerOverride>>({});
+  const overridesRef = useRef(overrides);
+  const [saveOrder, setSaveOrder] = useState<string[]>([]);
+  const [knownPosts, setKnownPosts] = useState<Record<string, Post>>({});
+  const knownRef = useRef(knownPosts);
+  const [reported, setReported] = useState<readonly string[]>([]);
+  const [removedPostIds, setRemovedPostIds] = useState<ReadonlySet<string>>(() => new Set());
+  const reportedRef = useRef(reported);
+
+  /** Forgets every post, local like and save so nothing from the previous session stays reachable. */
+  const clearSessionData = useCallback(() => {
+    epoch.current += 1;
+    stopAllPlayback();
+    setRemovedPostIds(new Set());
+    knownRef.current = {};
+    overridesRef.current = {};
+    setKnownPosts({});
+    setOverrides({});
+    setSaveOrder([]);
+    reportedRef.current = [];
+    setReported([]);
+  }, []);
+
+  const remember = useCallback((posts: Post[]) => {
+    const next = { ...knownRef.current };
+    for (const post of posts) next[post.id] = post;
+    knownRef.current = next;
+    setKnownPosts(next);
+  }, []);
+
+  const applyOverride = useCallback((post: Post, override: ViewerOverride | undefined): Post => {
+    if (!override) return post;
+    const base = override.base ?? { counts: post.counts, viewer: post.viewer };
+    const liked = override.liked ?? base.viewer.liked;
+    const saved = override.saved ?? base.viewer.saved;
+    return {
+      ...post,
+      counts: {
+        ...base.counts,
+        likes: base.counts.likes + Number(liked) - Number(base.viewer.liked),
+        saves: base.counts.saves + Number(saved) - Number(base.viewer.saved),
+      },
+      viewer: { liked, saved },
+    };
+  }, []);
+
+  const withViewerState = useCallback((post: Post) => applyOverride(post, overrides[post.id]), [applyOverride, overrides]);
+
+  const patchOverride = useCallback((id: string, patch: ViewerOverride) => {
+    const next = { ...overridesRef.current, [id]: { ...overridesRef.current[id], ...patch } };
+    overridesRef.current = next;
+    setOverrides(next);
+  }, []);
+
+  const markPostRemoved = useCallback((id: string) => {
+    setRemovedPostIds((current) => (current.has(id) ? current : new Set(current).add(id)));
+    const { [id]: _gone, ...rest } = knownRef.current;
+    knownRef.current = rest;
+    setKnownPosts(rest);
+    const { [id]: _override, ...restOverrides } = overridesRef.current;
+    overridesRef.current = restOverrides;
+    setOverrides(restOverrides);
+    setSaveOrder((order) => order.filter((item) => item !== id));
+  }, []);
+
+  /**
+   * Wraps one attempt so a retry that starts after the session changed never reaches the adapter,
+   * where it would run under the new account. The error is non-retryable, so `withRetry` stops.
+   */
+  const inSession = useCallback(<Value,>(started: number, run: () => Promise<Value>) => () => {
+    if (started !== epoch.current) return Promise.reject(new SandboxRepositoryError("forbidden"));
+    return run();
+  }, []);
+
+  /** An access denial from any live call ends the session the same way a denied read does. Stale calls never do. */
+  const endIfDenied = useCallback((cause: unknown, started: number) => {
+    const { code } = toRepoError(cause);
+    if (started === epoch.current && ACCESS_DENIED.includes(code)) {
+      clearSessionData();
+      setSandboxSession(deniedSession(cause, code));
+    }
+    return code;
+  }, [clearSessionData]);
+
+  // Live reactions: the local override shows the change at once, then one writer per (kind, post)
+  // sends the latest wanted value until the server agrees. The RPCs are idempotent, so a repeated
+  // write never duplicates a like or a save. A reply replaces the cached post and its counts.
+  const syncing = useRef(new Set<string>());
+  const syncReaction = useCallback(async (id: string, kind: "like" | "save", onFailed?: () => void) => {
+    const reactions = sandboxRepository.reactions;
+    if (!reactions) return;
+    const started = epoch.current;
+    // Keyed by session too: a writer left over from the previous account must not block or serve the next one.
+    const key = `${started}:${kind}:${id}`;
+    if (syncing.current.has(key)) return; // the running writer re-reads the wanted value
+    syncing.current.add(key);
+    try {
+      for (;;) {
+        const override = overridesRef.current[id];
+        const wanted = kind === "like" ? override?.liked : override?.saved;
+        const known = knownRef.current[id];
+        if (wanted === undefined || !known) return;
+        const truth = (override?.base ?? known).viewer;
+        if (wanted === (kind === "like" ? truth.liked : truth.saved)) return;
+        let reply: Post;
+        try {
+          reply = await withRetry(inSession(started, () => kind === "like"
+            ? (wanted ? reactions.likePost(id) : reactions.unlikePost(id))
+            : (wanted ? reactions.saveBeat(id) : reactions.unsaveBeat(id))));
+        } catch (cause) {
+          if (started !== epoch.current) return;
+          const code = endIfDenied(cause, started);
+          if (code === "not_found") {
+            markPostRemoved(id);
+          } else if (!ACCESS_DENIED.includes(code)) {
+            // Roll back to what the server last confirmed.
+            patchOverride(id, kind === "like" ? { liked: undefined } : { saved: undefined });
+            if (kind === "save") setSaveOrder((order) => (wanted ? order.filter((item) => item !== id) : order.includes(id) ? order : [...order, id]));
+            onFailed?.();
+          }
+          return;
+        }
+        if (started !== epoch.current) return;
+        remember([reply]);
+        patchOverride(id, { base: { counts: reply.counts, viewer: reply.viewer } });
+      }
+    } finally {
+      syncing.current.delete(key);
+    }
+  }, [endIfDenied, inSession, markPostRemoved, patchOverride, remember, sandboxRepository]);
+
+  const setPostLiked = useCallback((id: string, liked: boolean, onFailed?: () => void) => {
+    if (!knownRef.current[id]) return;
+    patchOverride(id, { liked });
+    void syncReaction(id, "like", onFailed);
+  }, [patchOverride, syncReaction]);
+
+  const savePost = useCallback((id: string): SaveOutcome => {
+    const post = knownRef.current[id];
+    if (!post || post.kind !== "beat") return "not_a_beat";
+    if (applyOverride(post, overridesRef.current[id]).viewer.saved) return "already_saved";
+    patchOverride(id, { saved: true });
+    setSaveOrder((order) => [...order.filter((item) => item !== id), id]);
+    void syncReaction(id, "save");
+    return "saved";
+  }, [applyOverride, patchOverride, syncReaction]);
+
+  const unsavePost = useCallback((id: string) => {
+    if (!knownRef.current[id]) return;
+    patchOverride(id, { saved: false });
+    setSaveOrder((order) => order.filter((item) => item !== id));
+    void syncReaction(id, "save");
+  }, [patchOverride, syncReaction]);
+
+  const saveFromPost = useCallback((id: string): SaveFromPostResult => {
+    const post = knownRef.current[id];
+    if (!post) return { outcome: "not_a_beat", beatId: null };
+    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    return { outcome: savePost(beatId), beatId };
+  }, [savePost]);
+
+  const reportPost = useCallback((id: string, onFailed?: () => void): ReportOutcome => {
+    if (!knownRef.current[id]) return "not_found";
+    if (reportedRef.current.includes(id)) return "already_reported";
+    reportedRef.current = [...reportedRef.current, id];
+    setReported(reportedRef.current);
+    const moderation = sandboxRepository.moderation;
+    if (moderation) {
+      const started = epoch.current;
+      // The hub has no reason picker, so a report is filed as `other` until moderation UI exists.
+      withRetry(inSession(started, () => moderation.reportPost(id, "other"))).catch((cause) => {
+        if (started !== epoch.current) return;
+        const code = endIfDenied(cause, started);
+        if (code === "not_found") markPostRemoved(id);
+        reportedRef.current = reportedRef.current.filter((item) => item !== id);
+        setReported(reportedRef.current);
+        onFailed?.();
+      });
+    }
+    return "reported";
+  }, [endIfDenied, inSession, markPostRemoved, sandboxRepository]);
+
+  const isReported = useCallback((id: string) => reported.includes(id), [reported]);
+
+  const savedPosts = useMemo(() => {
+    const saved = Object.values(knownPosts)
+      .filter((post): post is SandboxBeat => post.kind === "beat")
+      .map((post) => applyOverride(post, overrides[post.id]) as SandboxBeat)
+      .filter((post) => post.viewer.saved);
+    const rank = (id: string) => saveOrder.indexOf(id);
+    return saved.sort((a, b) => (rank(b.id) - rank(a.id)) || (a.createdAt < b.createdAt ? 1 : -1));
+  }, [applyOverride, knownPosts, overrides, saveOrder]);
+
+  // Stable identities: screens put these in effect dependencies, so they must not change per render.
+  // One read path: retry network errors only, drop results that outlive their session, and treat an
+  // access denial as the end of the session (clear everything, surface `denied`).
+  const guarded = useCallback(async <Value,>(run: () => Promise<Value>, keep: (value: Value) => void): Promise<Value> => {
+    const started = epoch.current;
+    let value: Value;
+    try {
+      value = await withRetry(inSession(started, run));
+    } catch (cause) {
+      const { code } = toRepoError(cause);
+      // A denial that belongs to an earlier session must leave the current one signed in.
+      if (started === epoch.current && ACCESS_DENIED.includes(code)) {
+        clearSessionData();
+        setSandboxSession(deniedSession(cause, code));
+      }
+      throw cause;
+    }
+    if (started !== epoch.current) throw new SandboxRepositoryError("forbidden");
+    keep(value);
+    return value;
+  }, [clearSessionData, inSession]);
+
+  const listPosts = useCallback<DataState["listPosts"]>(
+    (lane, options) => guarded(() => sandboxRepository.listPosts(lane, options), (page) => remember(page.items)),
+    [guarded, remember, sandboxRepository]);
+  const getPost = useCallback<DataState["getPost"]>(
+    (id) => guarded(() => sandboxRepository.getPost(id), (post) => remember([post])),
+    [guarded, remember, sandboxRepository]);
+  const listDemosForBeat = useCallback<DataState["listDemosForBeat"]>(
+    (beatId, options) => guarded(() => sandboxRepository.listDemosForBeat(beatId, options), (page) => remember(page.items)),
+    [guarded, remember, sandboxRepository]);
+
+  // A live session starts with the saves the server already holds for this account.
+  const profileId = sandboxSession?.status === "signed_in" ? sandboxSession.profile.id : null;
+  useEffect(() => {
+    const reactions = sandboxRepository.reactions;
+    if (!reactions || !profileId) return;
+    const started = epoch.current;
+    void (async () => {
+      const found: SandboxBeat[] = [];
+      let cursor: string | null = null;
+      for (let pages = 0; pages < 4; pages += 1) {
+        const page: Page<SandboxBeat> = await withRetry(inSession(started, () => reactions.listSavedBeats({ cursor, limit: 50 })));
+        found.push(...page.items);
+        cursor = page.nextCursor;
+        if (!cursor) break;
+      }
+      if (started !== epoch.current) return;
+      remember(found);
+      setSaveOrder([...found].reverse().map((beat) => beat.id)); // the newest save is last
+    })().catch((cause) => { endIfDenied(cause, started); });
+  }, [endIfDenied, inSession, profileId, remember, sandboxRepository]);
+
+  const sandboxAuth = useMemo<SandboxAuthActions | null>(() => {
+    const auth = sandboxRepository.auth;
+    if (!auth) return null;
+    return {
+      requestCode: auth.requestCode,
+      needsProfile: auth.needsProfile,
+      createProfile: async (input) => {
+        const started = epoch.current;
+        const profile = await auth.createProfile(input);
+        await settleSession(await sandboxRepository.getSession(), started);
+        return profile;
+      },
+      updateProfile: async (input) => {
+        const started = epoch.current;
+        const profile = await auth.updateProfile(input);
+        await settleSession(await sandboxRepository.getSession(), started);
+        return profile;
+      },
+      verifyCode: async (email, token) => {
+        clearSessionData();
+        const started = epoch.current;
+        const session = await auth.verifyCode(email, token);
+        return settleSession(session, started);
+      },
+      // Viewer data and playback go at once. The UI stays covered until removal is confirmed, and a
+      // second request while one runs joins it, so repeat taps never start concurrent sign-outs.
+      signOut: () => {
+        if (retiring.current) return retiring.current;
+        clearSessionData();
+        setProfilePending(false);
+        setSandboxSession({ status: "signed_out" });
+        setRetirement("pending");
+        const run = auth.signOut().then(
+          () => { retiring.current = null; setRetirement("idle"); },
+          (cause) => { retiring.current = null; setRetirement("failed"); throw cause; },
+        );
+        retiring.current = run;
+        return run;
+      },
+      switchAccount: async (email) => {
+        clearSessionData();
+        setProfilePending(false);
+        setSandboxSession({ status: "signed_out" });
+        await auth.switchAccount(email);
+      },
+    };
+  }, [clearSessionData, sandboxRepository, settleSession]);
+
+  const mediaRequest = useCallback<DataState["mediaRequest"]>(
+    async (ref) => (sandboxRepository.auth ? sandboxRepository.auth.mediaRequest(ref) : null),
+    [sandboxRepository]);
+
+  const [snapshot, setSnapshot] = useState<RepositorySnapshot>(EMPTY);
+  const [ready, setReady] = useState(false);
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!user) {
+      setSnapshot(EMPTY);
+      setLoadedUserId(null);
+      setReady(true);
+      return;
+    }
+    try {
+      setError(null);
+      setSnapshot(await mockRepository.load(user.id));
+      setLoadedUserId(user.id);
+    } catch (cause) {
+      console.error("[data] Failed to load local repository", cause);
+      setError("Your local BeatHUB data could not be loaded.");
+    } finally {
+      setReady(true);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    setReady(false);
+    void refresh();
+  }, [refresh]);
+
+  const isSaved = useCallback((id: string) => snapshot.savedBeatIds.includes(id), [snapshot.savedBeatIds]);
+
+  const toggleSave = useCallback((id: string) => {
+    if (!user) return;
+    const saved = !snapshot.savedBeatIds.includes(id);
+    setSnapshot((current) => ({
+      ...current,
+      savedBeatIds: saved ? [...current.savedBeatIds, id] : current.savedBeatIds.filter((beatId) => beatId !== id),
+    }));
+    void mockRepository.setSaved(user.id, id, saved).catch((cause) => {
+      console.error("[data] Failed to persist saved beat", cause);
+      setError("That saved-beat change could not be stored.");
+      void refresh();
+    });
+  }, [refresh, snapshot.savedBeatIds, user]);
+
+  const saveDemo = useCallback(async (demo: Demo) => {
+    if (!user) throw new Error("A session is required to save a demo.");
+    const demos = await mockRepository.saveDemo(user.id, demo);
+    setSnapshot((current) => ({ ...current, demos }));
+  }, [user]);
+
+  const upsertBeat = useCallback(async (input: BeatDraftInput, submitForReview: boolean, existingId?: string) => {
+    if (!user) throw new Error("A session is required to save a beat.");
+    const existing = existingId ? snapshot.beats.find((beat) => beat.id === existingId) : undefined;
+    const beat = await mockRepository.upsertBeat(user, input, submitForReview, existing);
+    await refresh();
+    return beat;
+  }, [refresh, snapshot.beats, user]);
+
+  const reviewSubmission = useCallback(async (id: string, status: Submission["status"]) => {
+    await mockRepository.reviewSubmission(id, status);
+    await refresh();
+  }, [refresh]);
+
+  const submitFeedback = useCallback(async (entry: FeedbackEntry) => {
+    if (!user) throw new Error("A session is required to submit feedback.");
+    await mockRepository.submitFeedback(user.id, entry);
+  }, [user]);
+
+  const track = useCallback((event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
+    if (!user) return;
+    void mockRepository.track(user.id, event, props).catch((cause) => console.warn("[analytics] Local event failed", cause));
+  }, [user]);
+
+  const producerBeats = useMemo(() => snapshot.beats.filter((beat) => beat.producerId === user?.id), [snapshot.beats, user?.id]);
+  const producerProfile = useMemo<ProducerProfileView>(() => {
+    const first = producerBeats[0];
+    return {
+      name: first?.producerName ?? user?.name ?? "You",
+      handle: first?.producerHandle ?? user?.handle ?? "@you",
+      bio: user?.id === "producer_kaiyo" ? "Atlanta-based producer. Dark trap, drill & ambient textures." : "Independent creator building a BeatHUB catalog.",
+      genres: Array.from(new Set(producerBeats.map((beat) => beat.genre))).slice(0, 3),
+    };
+  }, [producerBeats, user]);
+
+  const [viewerProfile, setViewerProfile] = useState<ProfileDetails>(EMPTY_PROFILE);
+  // Everybody has the same kind of profile: one stored profile per user, whatever role a session holds.
+  const profileRole = UNIFIED_PROFILE_KEY;
+  useEffect(() => {
+    if (!user) {
+      setViewerProfile(EMPTY_PROFILE);
+      return;
+    }
+    let live = true;
+    void mockRepository.loadProfile(user.id, profileRole)
+      .then((profile) => { if (live) setViewerProfile(profile); })
+      .catch((cause) => console.warn("[data] Profile details could not be loaded", cause));
+    return () => { live = false; };
+  }, [profileRole, user]);
+
+  const saveProfileLinks = useCallback(async (links: ProfileLinks) => {
+    if (!user) throw new Error("A session is required to edit a profile.");
+    const next = await mockRepository.setProfileLinks(user.id, profileRole, links);
+    setViewerProfile(next);
+    return next;
+  }, [profileRole, user]);
+  // Shop (lane D): catalog, cart and purchases from the shop repository.
+  const shop = useShopState(user);
+  // Comments (lane E): seeded per post, additions and likes stored by the mock repository.
+  const comments = useCommentsState(user);
+  // Messages (lane M): threads seeded from fixtures, sends and simulated replies stored locally.
+  const messages = useMessagesState(user);
+
+  const getProfile = useCallback((id: string): PublicProfile | null => {
+    if (user && id === user.id) {
+      return {
+        id,
+        displayName: viewerProfile.displayName ?? user.name,
+        handle: (viewerProfile.handle ?? user.handle).replace(/^@/, ""),
+        bio: viewerProfile.bio,
+        followers: viewerProfile.followers,
+        following: viewerProfile.following,
+        plays: viewerProfile.plays,
+        links: { ...(viewerProfile.links ?? {}) },
+      };
+    }
+    return findProfile(id, snapshot.beats);
+  }, [snapshot.beats, user, viewerProfile]);
+  const profilePosts = useCallback(
+    (id: string) => postsBy(id, snapshot.beats, Object.values(knownPosts), sandboxAuth === null),
+    [knownPosts, sandboxAuth, snapshot.beats],
+  );
+  // The demo user follows a few creators out of the box, so the feed's Following tab has posts.
+  const [followed, setFollowed] = useState<ReadonlySet<string>>(() => new Set(SEED_FOLLOWING));
+  useEffect(() => { setFollowed(new Set(SEED_FOLLOWING)); }, [user?.id]);
+  const isFollowing = useCallback((id: string) => followed.has(id), [followed]);
+  const setFollowing = useCallback((id: string, on: boolean) => {
+    setFollowed((current) => {
+      if (current.has(id) === on) return current;
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const { getListing } = shop;
+  const getPostProduct = useCallback((productId: string | null | undefined) => {
+    if (!productId) return undefined;
+    return getListing(productId) ?? OWNER_LISTINGS.find((listing) => listing.id === productId);
+  }, [getListing]);
+
+  const value = useMemo<DataState>(() => ({
+    ...snapshot,
+    ...shop,
+    ...comments,
+    ...messages,
+    ready,
+    loadedUserId,
+    error,
+    producerProfile,
+    adminStats: BETA_STATS,
+    publishedBeats: snapshot.beats.filter((beat) => beat.status === "published"),
+    getBeat: (id) => snapshot.beats.find((beat) => beat.id === id),
+    getFeed: (lane) => composeFeed(snapshot.beats, snapshot.responses, lane),
+    isSaved,
+    toggleSave,
+    saveDemo,
+    upsertBeat,
+    reviewSubmission,
+    submitFeedback,
+    track,
+    refresh,
+    sandboxSession,
+    sandboxAuth,
+    mediaRequest,
+    listPosts,
+    getPost,
+    listDemosForBeat,
+    withViewerState,
+    setPostLiked,
+    savePost,
+    unsavePost,
+    savedPosts,
+    saveFromPost,
+    reportPost,
+    isReported,
+    removedPostIds,
+    markPostRemoved,
+    profilePending,
+    restoreSession,
+    retirement,
+    viewerProfile,
+    saveProfileLinks,
+    getProfile,
+    profilePosts,
+    isFollowing,
+    setFollowing,
+    getPostProduct,
+  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+}
+
+/** For leaf screens that may render outside a provider (fixture-only tests, route recovery). */
+export function useOptionalData(): DataState | undefined {
+  return useContext(DataContext);
+}
+
+export function useData(): DataState {
+  const context = useContext(DataContext);
+  if (!context) throw new Error("useData must be used within DataProvider");
+  return context;
+}

@@ -1,0 +1,328 @@
+import { setAudioModeAsync } from "expo-audio";
+import { LinearGradient } from "expo-linear-gradient";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, AppState, Share, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { CommentsSheet } from "@/src/components/feed/CommentsSheet";
+import { FeedLanes, FeedTab } from "@/src/components/feed/FeedLanes";
+import { FeedPager } from "@/src/components/feed/FeedPager";
+import { AppText, Button } from "@/src/components/ui";
+import { FeedPostCard, HubSource, LikeSource } from "@/src/components/feed/FeedPostCard";
+import { FeedEmpty, FeedError, FeedLoading } from "@/src/components/feed/FeedStates";
+import { PostHubSheet } from "@/src/components/feed/PostHubSheet";
+import type { Post } from "@/src/contracts/m1";
+import * as focus from "@/src/feed/focus";
+import { audiblePost, feedPlayer } from "@/src/feed/playback";
+import { shareMessage } from "@/src/feed/postText";
+import { useLivePreview } from "@/src/feed/useLivePreview";
+import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
+import { useFeedLane } from "@/src/hooks/useFeedLane";
+import { useData } from "@/src/store/DataContext";
+import { color, feedLayout, spacing } from "@/src/theme";
+
+interface FeedScreenProps {
+  /** False while another tab or screen is on top, so the preview stops. */
+  focused?: boolean;
+  /** Override the bottom safe-area padding. Inside the tab bar, pass 0: the bar owns that inset. */
+  bottomInset?: number;
+  initialLane?: FeedTab;
+  /** The hub's Open details action. The route layer passes navigation in. */
+  onOpenDetails?: (postId: string) => void;
+  /** A creator's name or avatar: their public profile. */
+  onOpenProfile?: (profileId: string) => void;
+  /** Details for a demo post (demo detail). Falls back to `onOpenDetails` when absent. */
+  onOpenDemo?: (postId: string) => void;
+  /** A post's product chip and Shop action: the Shop listing for a listing id. */
+  onOpenProduct?: (listingId: string) => void;
+  /** Rail Share sends the post in a BeatHUB chat (Messages). Without it, the system share sheet opens. */
+  onShareInChat?: (post: Post) => void;
+}
+
+interface HubState {
+  id: string;
+  open: boolean;
+  /** Short confirmation shown (and announced) inside the hub after an action. */
+  status: string | null;
+}
+
+function announce(message: string) {
+  void AccessibilityInfo.announceForAccessibility(message);
+}
+
+/** Keeps the app's foreground state, so the feed pauses when the app goes to the background. */
+function useAppActive(): boolean {
+  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => setActive(next === "active"));
+    return () => sub.remove();
+  }, []);
+  return active;
+}
+
+/**
+ * Artist Home: the TikTok-style feed. Two text tabs (For You, Following), one full-bleed post per
+ * swipe, the rail and the post hub. Every read and action goes through `useData()`. Exactly one
+ * post plays (its video or beat): the active one, while the feed is focused and the app is in the
+ * foreground.
+ */
+export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat }: FeedScreenProps) {
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, getPostProduct } = useData();
+  const appActive = useAppActive();
+  const [lane, setLane] = useState<FeedTab>(initialLane);
+  const [height, setHeight] = useState(0);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [pausedId, setPausedId] = useState<string | null>(null);
+  const [hub, setHub] = useState<HubState | null>(null);
+  const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
+  const surfaces = useRef(new Map<string, View>());
+  const afterDismiss = useRef<(() => void) | null>(null);
+  // Both tabs read For You; Following keeps the posts by profiles the viewer follows.
+  const feed = useFeedLane("for_you");
+  const following = lane === "following";
+
+  // Following filters on the client, so it keeps paging until every page is in.
+  const { hasMore, loadingMore, status: feedStatus, loadMore } = feed;
+  useEffect(() => {
+    if (following && hasMore && !loadingMore && feedStatus === "ready") loadMore();
+  }, [feedStatus, following, hasMore, loadMore, loadingMore]);
+
+  // Bundled media play even with the ring/silent switch on, like any social feed.
+  useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); }, []);
+
+  // A post the server stopped returning (taken down, blocked, muted) leaves the pager at once.
+  const viewerPosts = useMemo(
+    () => feed.posts
+      .filter((post) => !removedPostIds.has(post.id) && (!following || isFollowing(post.author.id)))
+      .map(withViewerState),
+    [feed.posts, following, isFollowing, removedPostIds, withViewerState],
+  );
+  const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
+  const currentActive = activeId && byId.has(activeId) ? activeId : viewerPosts[0]?.id ?? null;
+  const audible = audiblePost(currentActive, pausedId, focused && appActive);
+
+  // One player for the feed: a new active post stops the previous one before it starts.
+  useEffect(() => {
+    if (audible) feedPlayer.play(audible);
+    else feedPlayer.stop();
+  }, [audible]);
+  useEffect(() => () => feedPlayer.stop(), []);
+
+  // Live sessions play the signed preview (ticket renewed once on expiry); fixtures keep the stand-in.
+  const livePreview = useLivePreview(sandboxAuth !== null, audible ? byId.get(audible) ?? null : null);
+
+  const activeRef = useRef<string | null>(null);
+  const onActiveChange = useCallback((post: Post | null) => {
+    const id = post?.id ?? null;
+    if (id === activeRef.current) return; // viewability can repeat the same post; only a new one counts
+    activeRef.current = id;
+    setActiveId(id);
+    setPausedId(null); // a newly reached post always starts playing
+  }, []);
+
+  const onTogglePlay = useCallback((post: Post) => {
+    setPausedId((current) => (current === post.id ? null : post.id));
+  }, []);
+
+  const onLike = useCallback((post: Post, liked: boolean, _source: LikeSource) => {
+    setPostLiked(post.id, liked, () => announce(`Couldn't update the like on ${post.title}`));
+    announce(liked ? `Liked ${post.title}` : `Removed like from ${post.title}`);
+  }, [setPostLiked]);
+
+  const onOpenHub = useCallback((post: Post, _source: HubSource) => {
+    setHub({ id: post.id, open: true, status: null });
+  }, []);
+
+  const onOpenComments = useCallback((post: Post) => {
+    setComments({ id: post.id, open: true });
+  }, []);
+  const closeComments = useCallback(() => setComments((current) => (current ? { ...current, open: false } : current)), []);
+  const onCommentsDismissed = useCallback(() => {
+    const id = comments?.id;
+    setComments(null);
+    if (id) focus.focusOn(surfaces.current.get(id)); // focus goes back to the post
+  }, [comments?.id]);
+
+  const savedIds = useMemo(() => new Set(savedPosts.map((beat) => beat.id)), [savedPosts]);
+
+  const onToggleSave = useCallback((post: Post) => {
+    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    if (savedIds.has(beatId)) {
+      unsavePost(beatId);
+      announce("Removed from Saved");
+      return;
+    }
+    const { outcome } = saveFromPost(post.id);
+    if (outcome === "saved") announce("Saved to Profile");
+    else if (outcome !== "already_saved") announce("The source beat isn't loaded yet. Try again.");
+  }, [saveFromPost, savedIds, unsavePost]);
+
+  const onSharePost = useCallback((post: Post) => {
+    if (onShareInChat) return onShareInChat(post);
+    const parent = post.kind === "demo" ? feed.parentBeats[post.beatId] ?? null : null;
+    Share.share({ message: shareMessage(post, parent) }).catch(() => announce("Sharing isn't available here."));
+  }, [feed.parentBeats, onShareInChat]);
+
+  const openPostDetails = useCallback((post: Post) => {
+    if (post.kind === "demo" && onOpenDemo) onOpenDemo(post.id);
+    else onOpenDetails?.(post.id);
+  }, [onOpenDemo, onOpenDetails]);
+
+  const registerSurface = useCallback((id: string, node: View | null) => {
+    if (node) surfaces.current.set(id, node);
+    else surfaces.current.delete(id);
+  }, []);
+
+  const changeLane = useCallback((next: FeedTab) => {
+    activeRef.current = null;
+    setActiveId(null);
+    setPausedId(null);
+    setLane(next);
+  }, []);
+
+  // Post hub ---------------------------------------------------------------------------------
+  const hubPost = hub ? byId.get(hub.id) ?? null : null;
+  const hubParent = hubPost?.kind === "demo" ? feed.parentBeats[hubPost.beatId] ?? null : null;
+  const hubBeatId = hubPost ? (hubPost.kind === "demo" ? hubPost.beatId : hubPost.id) : null;
+  const hubSaved = !!hubBeatId && savedPosts.some((beat) => beat.id === hubBeatId);
+
+  const setStatus = useCallback((status: string) => {
+    setHub((current) => (current ? { ...current, status } : current));
+    announce(status);
+  }, []);
+
+  const closeHub = useCallback(() => setHub((current) => (current ? { ...current, open: false } : current)), []);
+
+  const onHubDismissed = useCallback(() => {
+    const id = hub?.id;
+    setHub(null);
+    const run = afterDismiss.current;
+    afterDismiss.current = null;
+    if (run) run();
+    else if (id) focus.focusOn(surfaces.current.get(id)); // focus goes back to the post
+  }, [hub?.id]);
+
+  const hubActions = {
+    onLike: () => { if (hubPost) onLike(hubPost, !hubPost.viewer.liked, "hub"); },
+    onShare: () => {
+      if (!hubPost) return;
+      Share.share({ message: shareMessage(hubPost, hubParent) }).catch(() => setStatus("Sharing isn't available here."));
+    },
+    onSave: () => {
+      if (!hubPost) return;
+      const { outcome } = saveFromPost(hubPost.id);
+      if (outcome === "saved") setStatus(hubPost.kind === "demo" ? "Source beat saved to Profile." : "Saved to Profile.");
+      else if (outcome === "already_saved") setStatus("Already in Saved.");
+      else setStatus("The source beat isn't loaded yet. Try again.");
+    },
+    onReport: () => {
+      if (!hubPost) return;
+      setStatus(
+        reportPost(hubPost.id, () => setStatus("Couldn't send the report. Try again.")) === "already_reported"
+          ? "Already reported."
+          : "Reported. Thanks, we'll take a look.",
+      );
+    },
+    onOpenDetails: () => {
+      if (!hubPost) return;
+      const target = hubPost;
+      afterDismiss.current = () => openPostDetails(target);
+      closeHub();
+    },
+  };
+
+  const bottom = bottomInset ?? Math.max(insets.bottom, spacing.sm);
+  const laneTop = insets.top;
+  const scrimHeight = laneTop + feedLayout.laneRowHeight + spacing.xl;
+
+  const content = (() => {
+    if (feed.status === "loading") return <FeedLoading />;
+    if (feed.status === "error") return <FeedError code={feed.errorCode} onRetry={feed.retry} />;
+    if (viewerPosts.length === 0) {
+      if (following && feed.hasMore) return <FeedLoading />;
+      return <FeedEmpty lane={lane} onBrowse={() => changeLane("for_you")} />;
+    }
+    if (height === 0) return <FeedLoading />;
+    return (
+      <FeedPager
+        listKey={lane}
+        posts={viewerPosts}
+        height={height}
+        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct]}
+        onEndReached={feed.loadMore}
+        onActiveChange={onActiveChange}
+        renderPost={(post, info) => (
+          <FeedPostCard
+            post={post}
+            product={getPostProduct(post.productId) ?? null}
+            height={info.height}
+            bottomInset={bottom}
+            active={post.id === currentActive}
+            playing={audible === post.id}
+            reduceMotion={reduceMotion}
+            saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
+            onTogglePlay={onTogglePlay}
+            onLike={onLike}
+            onOpenHub={onOpenHub}
+            onOpenComments={onOpenComments}
+            commentTotal={commentCountFor(post.id)}
+            onToggleSave={onToggleSave}
+            onShare={onSharePost}
+            onOpenProduct={onOpenProduct}
+            onOpenDetails={openPostDetails}
+            onOpenProfile={onOpenProfile}
+            onGestureLock={info.setGestureLock}
+            registerSurface={registerSurface}
+          />
+        )}
+      />
+    );
+  })();
+
+  return (
+    <View style={styles.container} onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))} testID="artist-feed">
+      {content}
+      {/* Status bar and lane labels sit on the 70% scrim, fading out below the lane row. */}
+      <LinearGradient
+        colors={[color.scrim, color.scrim, "rgba(0,0,0,0)"]}
+        locations={[0, (laneTop + feedLayout.laneRowHeight) / scrimHeight, 1]}
+        style={[styles.topScrim, { height: scrimHeight, pointerEvents: "none" }]}
+        testID="feed-top-scrim"
+      />
+      {livePreview.state.status === "failed" && livePreview.state.postId === currentActive ? (
+        <View style={[styles.previewIssue, { top: laneTop + feedLayout.laneRowHeight + spacing.sm }]} testID="feed-preview-issue">
+          <AppText variant="meta" tone="secondary" accessibilityLiveRegion="polite">
+            {livePreview.state.reason === "offline" ? "Can't load the preview." : "Preview unavailable."}
+          </AppText>
+          <Button label="Retry" variant="link" size="sm" onPress={livePreview.retry} testID="feed-preview-retry" />
+        </View>
+      ) : null}
+      <FeedLanes top={laneTop} lane={lane} onLaneChange={changeLane} />
+      <PostHubSheet
+        post={hubPost}
+        parentBeat={hubParent}
+        visible={!!hub?.open && !!hubPost}
+        saved={hubSaved}
+        reported={hubPost ? isReported(hubPost.id) : false}
+        status={hub?.status ?? null}
+        onClose={closeHub}
+        onDismissed={onHubDismissed}
+        {...hubActions}
+      />
+      <CommentsSheet
+        post={comments ? byId.get(comments.id) ?? null : null}
+        visible={!!comments?.open}
+        onClose={closeComments}
+        onDismissed={onCommentsDismissed}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: color.canvas },
+  previewIssue: { position: "absolute", alignSelf: "center", zIndex: 11, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  topScrim: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
+});

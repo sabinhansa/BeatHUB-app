@@ -1,0 +1,435 @@
+import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
+import {
+  DEFAULT_PAGE_LIMIT,
+  MediaRequest,
+  ProfileInput,
+  ProfileInputError,
+  ReportReason,
+  SandboxAuth,
+  SandboxModeration,
+  SandboxReactions,
+  SandboxRepository,
+  SandboxRepositoryError,
+} from "@/src/repositories/sandboxRepository";
+
+/** Error shape shared by supabase-js Auth, PostgREST and fetch failures. */
+export interface ClientError {
+  message?: string;
+  code?: string;
+  status?: number;
+  name?: string;
+}
+interface Reply<Data> { data: Data | null; error: ClientError | null }
+interface Query extends PromiseLike<Reply<unknown>> {
+  select(columns?: string): Query;
+  eq(column: string, value: string): Query;
+  maybeSingle(): Query;
+  single(): Query;
+}
+interface Table {
+  select(columns: string): Query;
+  insert(row: Record<string, unknown>): Query;
+  update(row: Record<string, unknown>): Query;
+}
+export interface LiveSession { access_token: string; user: { id: string } }
+
+/** The slice of the supabase-js client this adapter uses, so tests can inject a mock. */
+export interface LiveClient {
+  auth: {
+    signInWithOtp(args: { email: string }): PromiseLike<{ error: ClientError | null }>;
+    verifyOtp(args: { email: string; token: string; type: "email" }): PromiseLike<{ error: ClientError | null }>;
+    getSession(): PromiseLike<Reply<{ session: LiveSession | null }>>;
+    signOut(args?: { scope: "local" }): PromiseLike<{ error: ClientError | null }>;
+  };
+  /**
+   * Removes the persisted session from this device without a network call. The Auth client keeps the
+   * session when its logout request fails with a retryable error, so sign-out falls back to this.
+   */
+  retireSession?(): PromiseLike<void>;
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<Reply<unknown>>;
+  from(table: string): Table;
+}
+
+const IDENTITY_CODES: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden", "not_found"];
+const DENIAL: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden"];
+const PROFILE_COLUMNS = "id,handle,display_name,avatar,role";
+const HANDLE = /^[a-z0-9_]{3,24}$/;
+
+function reject(code: ErrorCode): never {
+  throw new SandboxRepositoryError(code);
+}
+
+/** Maps any client, PostgREST or Auth failure onto the pinned `ErrorCode`s. Transport failures are `network`. */
+export function mapClientError(error: ClientError | unknown): SandboxRepositoryError {
+  if (error instanceof SandboxRepositoryError) return error;
+  const e = (error && typeof error === "object" ? error : {}) as ClientError;
+  const message = typeof e.message === "string" ? e.message : "";
+  if (e.code === "otp_expired" || /otp_expired|code_expired/.test(message)) return new SandboxRepositoryError("code_expired");
+  const named = IDENTITY_CODES.find((code) => new RegExp(`(^|[^a-z_])${code}($|[^a-z_])`).test(message));
+  if (named) return new SandboxRepositoryError(named);
+  if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
+  if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
+  const status = typeof e.status === "number" ? e.status : undefined;
+  if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429) return new SandboxRepositoryError("forbidden");
+  return new SandboxRepositoryError("network");
+}
+
+export interface LiveOptions {
+  client: LiveClient;
+  /** Supabase API origin (for example `https://abc.supabase.co`). Relative media URLs resolve against it. */
+  apiUrl: string;
+}
+
+export interface LiveSandboxRepository extends SandboxRepository {
+  readonly auth: SandboxAuth;
+  readonly reactions: SandboxReactions;
+  readonly moderation: SandboxModeration;
+}
+
+type Json = Record<string, any>;
+
+export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): LiveSandboxRepository {
+  const origin = new URL(apiUrl).origin;
+  // The only state held here. Never posts, profiles or tokens: those stay in the client's secure store.
+  let denied: ErrorCode | null = null;
+  // A denial whose local session removal could not be confirmed. The verdict stands until removal
+  // succeeds, whatever the server says on a retry; only a new sign-in or an explicit sign-out clears it.
+  let unconfirmed: { ownerId: string; code: ErrorCode } | null = null;
+  // Identifies the current sign-in. Bumped by every sign-in, sign-out and switch, so a denial that
+  // belongs to an earlier session (even one of the same account) cannot act on the current one.
+  let generation = 0;
+
+  const guard = async <Value>(run: () => PromiseLike<Value> | Value): Promise<Value> => {
+    try {
+      return await run();
+    } catch (cause) {
+      if (cause instanceof ProfileInputError) throw cause;
+      throw mapClientError(cause);
+    }
+  };
+
+  const currentSession = async (): Promise<LiveSession | null> => {
+    const { data, error } = await client.auth.getSession();
+    if (error) throw mapClientError(error);
+    return data?.session ?? null;
+  };
+
+  /**
+   * Retires the persisted session. The Auth client returns retryable logout errors (offline, 5xx)
+   * before it removes the stored session, so a failed or thrown sign-out is followed by a direct
+   * removal. Resolves to whether no session remains on the device.
+   */
+  const dropNow = async (): Promise<boolean> => {
+    generation += 1;
+    let failed = false;
+    try {
+      const { error } = await client.auth.signOut({ scope: "local" });
+      failed = Boolean(error);
+    } catch {
+      failed = true;
+    }
+    if (failed) {
+      try {
+        await client.retireSession?.();
+      } catch {
+        // Checked below: what matters is whether a session is still persisted.
+      }
+    }
+    try {
+      // A read that errors proves nothing: only an error-free read with no session confirms retirement.
+      const { data, error } = await client.auth.getSession();
+      return !error && !data?.session;
+    } catch {
+      return false;
+    }
+  };
+
+  // Auth transitions that touch storage (logout, denial cleanup, the OTP session save) run one at a
+  // time in the order they were requested. The Auth client removes the persisted session when its
+  // logout request returns and saves an OTP session without taking its own lock, so overlapping them
+  // lets a late logout delete a newer login or a login survive an explicit logout.
+  let tail: Promise<unknown> = Promise.resolve();
+  const serial = <Value,>(task: () => Promise<Value>): Promise<Value> => {
+    const next = tail.then(task, task);
+    tail = next.then(() => undefined, () => undefined);
+    return next;
+  };
+  const dropLocalSession = (): Promise<boolean> => serial(async () => { denied = null; unconfirmed = null; return dropNow(); });
+
+  const resolveUrl = (url: unknown): string | null => {
+    if (typeof url !== "string") return null;
+    try {
+      const resolved = new URL(url, `${origin}/`);
+      // A foreign host must never receive the session token.
+      return resolved.origin === origin ? resolved.toString() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const mapMedia = (value: unknown): MediaRef | null => {
+    if (value === null || value === undefined) return null;
+    const m = value as Json;
+    if (typeof m.path !== "string" || typeof m.contentType !== "string" || typeof m.bytes !== "number") return reject("not_found");
+    if (m.durationSec !== null && typeof m.durationSec !== "number") return reject("not_found");
+    return { path: m.path, url: resolveUrl(m.url), contentType: m.contentType, bytes: m.bytes, durationSec: m.durationSec };
+  };
+
+  const mapPost = (value: unknown): Post => {
+    const p = (value ?? {}) as Json;
+    const audio = mapMedia(p.audio);
+    const a = (p.author ?? {}) as Json;
+    if (typeof p.id !== "string" || typeof p.title !== "string" || typeof p.createdAt !== "string" || !audio) return reject("not_found");
+    if (typeof a.id !== "string" || typeof a.handle !== "string" || typeof a.displayName !== "string") return reject("not_found");
+    const counts = (p.counts ?? {}) as Json;
+    const viewer = (p.viewer ?? {}) as Json;
+    const base = {
+      id: p.id as string,
+      author: { id: a.id as string, handle: a.handle as string, displayName: a.displayName as string, avatar: mapMedia(a.avatar) },
+      title: p.title as string,
+      caption: typeof p.caption === "string" ? p.caption : null,
+      createdAt: p.createdAt as string,
+      audio,
+      cover: mapMedia(p.cover),
+      counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0) },
+      viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
+    };
+    if (p.kind === "beat") {
+      if (typeof p.bpm !== "number" || typeof p.genre !== "string" || typeof p.mood !== "string") return reject("not_found");
+      const beat: Beat = {
+        ...base,
+        kind: "beat",
+        bpm: p.bpm,
+        musicalKey: typeof p.musicalKey === "string" ? p.musicalKey : null,
+        genre: p.genre,
+        mood: p.mood,
+        tags: Array.isArray(p.tags) ? p.tags.filter((tag: unknown): tag is string => typeof tag === "string") : [],
+      };
+      return beat;
+    }
+    if (p.kind === "demo" && typeof p.beatId === "string") {
+      const demo: Demo = { ...base, kind: "demo", beatId: p.beatId };
+      return demo;
+    }
+    return reject("not_found");
+  };
+
+  const mapPage = (value: unknown): Page<Post> => {
+    const page = (value ?? {}) as Json;
+    if (!Array.isArray(page.items)) return reject("not_found");
+    return { items: page.items.map(mapPost), nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null };
+  };
+
+  const mapProfile = (value: unknown): Profile => {
+    const r = (value ?? {}) as Json;
+    if (typeof r.id !== "string" || typeof r.handle !== "string" || typeof r.display_name !== "string") return reject("not_found");
+    if (r.role !== "producer" && r.role !== "artist") return reject("not_found");
+    return { id: r.id, handle: r.handle, displayName: r.display_name, avatar: mapMedia(r.avatar), role: r.role };
+  };
+
+  /**
+   * Records a denial and discards the local session, but only while the account that owned the
+   * request is still the active one. A late denial for account A must not sign out or mark account B.
+   */
+  const denyOwner = async (ownerId: string, owner: number, code: ErrorCode): Promise<boolean | "unconfirmed"> => {
+    if (owner !== generation) return false;
+    // Ownership is checked again once earlier transitions have finished, right before cleanup starts.
+    return serial(async () => {
+      if (owner !== generation) return false;
+      const active = await currentSession().catch(() => null);
+      if (owner !== generation || !active || active.user.id !== ownerId) return false;
+      const confirmed = await dropNow();
+      denied = code;
+      unconfirmed = confirmed ? null : { ownerId, code };
+      return confirmed ? true : "unconfirmed";
+    });
+  };
+
+  /** Repeats removal for a denial that could not confirm it. Resolves to whether the device is clear now. */
+  const retryRetirement = (ownerId: string): Promise<boolean> =>
+    serial(async () => {
+      if (!unconfirmed || unconfirmed.ownerId !== ownerId) return true;
+      const confirmed = await dropNow();
+      if (confirmed) unconfirmed = null;
+      return confirmed;
+    });
+
+  /** Runs a read RPC. A denial from the server also discards the local session so nothing stays reachable. */
+  const read = async (fn: string, args: Record<string, unknown>): Promise<unknown> => {
+    const owner = generation;
+    const session = await currentSession();
+    if (!session) throw new SandboxRepositoryError(denied ?? "forbidden");
+    if (unconfirmed?.ownerId === session.user.id) {
+      // The earlier denial stands. Try the removal again instead of serving anything.
+      const { code } = unconfirmed;
+      throw new SandboxRepositoryError(code, !(await retryRetirement(session.user.id)));
+    }
+    const reply = await client.rpc(fn, args);
+    if (reply.error) {
+      const failure = mapClientError(reply.error);
+      if (DENIAL.includes(failure.code)) {
+        const outcome = await denyOwner(session.user.id, owner, failure.code);
+        if (outcome === "unconfirmed") throw new SandboxRepositoryError(failure.code, true);
+      }
+      throw failure;
+    }
+    return reply.data;
+  };
+
+  const pageArgs = ({ cursor, limit }: PageOptions = {}) => ({ cursor: cursor ?? null, page_limit: limit ?? DEFAULT_PAGE_LIMIT });
+
+  const readProfile = async (id: string): Promise<Profile | null> => {
+    const reply = await client.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle();
+    if (reply.error) throw mapClientError(reply.error);
+    return reply.data ? mapProfile(reply.data) : null;
+  };
+
+  const resolveSession = async (): Promise<Session> => {
+    const owner = generation;
+    const session = await currentSession();
+    if (!session) return denied ? { status: "denied", error: { code: denied, retryable: false } } : { status: "signed_out" };
+    if (unconfirmed?.ownerId === session.user.id) {
+      const { code } = unconfirmed;
+      if (await retryRetirement(session.user.id)) return { status: "denied", error: { code, retryable: false } };
+      throw new SandboxRepositoryError("network");
+    }
+    const access = await client.rpc("sandbox_access_v1");
+    let verdict: unknown = access.data;
+    if (access.error) {
+      const failure = mapClientError(access.error);
+      if (!DENIAL.includes(failure.code)) throw failure;
+      verdict = failure.code;
+    }
+    if (verdict !== null && verdict !== undefined) {
+      const code: ErrorCode = verdict === "not_invited" || verdict === "revoked" ? verdict : "forbidden";
+      const outcome = await denyOwner(session.user.id, owner, code);
+      if (outcome === "unconfirmed") throw new SandboxRepositoryError("network");
+      if (outcome) return { status: "denied", error: { code, retryable: false } };
+      // Another account took over while this check ran: report the account that is active now.
+      return resolveSession();
+    }
+    const active = await currentSession();
+    // A logout or another account's sign-in finished while the checks ran: report what is on the device now.
+    if (owner !== generation || !active || active.user.id !== session.user.id) return resolveSession();
+    denied = null;
+    const profile = await readProfile(session.user.id);
+    if (owner !== generation) return resolveSession();
+    // An admitted tester with no profile row stays out of the signed-in state until `createProfile` runs.
+    return profile ? { status: "signed_in", profile } : { status: "signed_out" };
+  };
+
+  const checkInput = (input: ProfileInput) => {
+    if (!HANDLE.test(input.handle)) throw new ProfileInputError("invalid_handle");
+    const name = input.displayName.trim();
+    if (name.length < 1 || name.length > 200) throw new ProfileInputError("invalid_display_name");
+    const avatar = input.avatar;
+    const badAvatar = avatar && (
+      avatar.url !== null || avatar.durationSec !== null || !Number.isInteger(avatar.bytes) || avatar.bytes <= 0
+      || !["image/jpeg", "image/png", "image/webp"].includes(avatar.contentType)
+    );
+    if (badAvatar) throw new ProfileInputError("invalid_avatar");
+  };
+
+  const writeProfile = async (input: ProfileInput, mode: "create" | "update"): Promise<Profile> => {
+    checkInput(input);
+    const session = await currentSession();
+    if (!session) throw new SandboxRepositoryError("forbidden");
+    const fields = { handle: input.handle, display_name: input.displayName.trim(), role: input.role, avatar: input.avatar };
+    const table = client.from("profiles");
+    const query = mode === "create" ? table.insert(fields) : table.update(fields).eq("id", session.user.id);
+    const reply = await query.select(PROFILE_COLUMNS).single();
+    if (reply.error) {
+      if (reply.error.code === "23505") throw new ProfileInputError("handle_taken");
+      if (reply.error.code === "23514") throw new ProfileInputError("invalid_handle");
+      // PostgREST reports a write that matched no visible row as PGRST116.
+      throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
+    }
+    return mapProfile(reply.data);
+  };
+
+  const normalize = (email: string) => email.trim().toLowerCase();
+
+  const requestCode = async (email: string) => {
+    denied = null;
+    const { error } = await client.auth.signInWithOtp({ email: normalize(email) });
+    if (error) throw mapClientError(error);
+  };
+
+  const auth: SandboxAuth = {
+    requestCode: (email) => guard(() => requestCode(email)),
+    verifyCode: (email, token) =>
+      guard(async () => {
+        const error = await serial(async () => {
+          generation += 1;
+          // The earlier denial and its pending cleanup stay until the Auth client confirms a new session.
+          const { error: rejected } = await client.auth.verifyOtp({ email: normalize(email), token: token.trim(), type: "email" });
+          if (!rejected) { denied = null; unconfirmed = null; }
+          return rejected;
+        });
+        if (error) {
+          const failure = mapClientError(error);
+          if (failure.code === "not_invited" || failure.code === "revoked") denied = failure.code;
+          throw failure;
+        }
+        return resolveSession();
+      }),
+    needsProfile: () =>
+      guard(async () => {
+        const session = await currentSession();
+        return session ? (await readProfile(session.user.id)) === null : false;
+      }),
+    createProfile: (input) => guard(() => writeProfile(input, "create")),
+    updateProfile: (input) => guard(() => writeProfile(input, "update")),
+    signOut: async () => {
+      // Throws only when the session is still on the device, so the caller can tell the user.
+      if (!(await dropLocalSession())) throw new SandboxRepositoryError("network");
+    },
+    switchAccount: (email) =>
+      guard(async () => {
+        if (!(await dropLocalSession())) throw new SandboxRepositoryError("network");
+        await requestCode(email);
+      }),
+    mediaRequest: (ref): Promise<MediaRequest | null> =>
+      guard(async () => {
+        const uri = resolveUrl(ref.url);
+        const session = uri ? await currentSession() : null;
+        return uri && session ? { uri, headers: { Authorization: `Bearer ${session.access_token}` } } : null;
+      }),
+  };
+
+  const asBeat = (value: unknown): Beat => {
+    const post = mapPost(value);
+    return post.kind === "beat" ? post : reject("not_found");
+  };
+
+  const reactions: SandboxReactions = {
+    likePost: (id) => guard(async () => mapPost(await read("like_post_v1", { post_id: id }))),
+    unlikePost: (id) => guard(async () => mapPost(await read("unlike_post_v1", { post_id: id }))),
+    saveBeat: (id) => guard(async () => asBeat(await read("save_beat_v1", { post_id: id }))),
+    unsaveBeat: (id) => guard(async () => asBeat(await read("unsave_beat_v1", { post_id: id }))),
+    listSavedBeats: (options) =>
+      guard(async () => {
+        const page = mapPage(await read("list_saved_beats_v1", pageArgs(options)));
+        return { items: page.items.map((post) => (post.kind === "beat" ? post : reject("not_found"))), nextCursor: page.nextCursor };
+      }),
+  };
+
+  const moderation: SandboxModeration = {
+    reportPost: (postId, reason: ReportReason, note = null) =>
+      guard(async () => { await read("report_post_v1", { post_id: postId, reason_code: reason, note }); }),
+    setBlock: (targetId, enabled) => guard(async () => { await read("set_block_v1", { target_id: targetId, enabled }); }),
+    setMute: (targetId, enabled) => guard(async () => { await read("set_mute_v1", { target_id: targetId, enabled }); }),
+  };
+
+  return {
+    auth,
+    reactions,
+    moderation,
+    getSession: () => guard(resolveSession),
+    listPosts: (lane: Lane, options) =>
+      guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),
+    getPost: (id) => guard(async () => mapPost(await read("get_post_v1", { post_id: id }))),
+    listDemosForBeat: (beatId, options) =>
+      guard(async () => mapPage(await read("list_demos_for_beat_v1", { beat_id: beatId, ...pageArgs(options) }))),
+  };
+}

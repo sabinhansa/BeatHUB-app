@@ -1,0 +1,100 @@
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { messageWithRoute, SearchField, threadRoute } from "@/src/components/messages/parts";
+import { PeoplePickerSheet } from "@/src/components/messages/PeoplePicker";
+import { ThreadRow } from "@/src/components/messages/ThreadRow";
+import { useToast } from "@/src/components/ToastProvider";
+import { AppText, EmptyState, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { useData } from "@/src/store/DataContext";
+import { color, layout, spacing } from "@/src/theme";
+import type { ChatProfile } from "@/src/types/messages";
+
+/** Messages tab home: search, conversations newest first, and New message. */
+export function InboxScreen() {
+  const router = useRouter();
+  const { listThreads, messagesReady, chatPeople, setThreadMuted, deleteThread } = useData();
+  const { showToast } = useToast();
+  const [query, setQuery] = useState("");
+  const [picker, setPicker] = useState(false);
+  const pending = React.useRef<ChatProfile | null>(null);
+  const all = listThreads();
+  const rows = query ? listThreads(query) : all;
+
+  const pick = (p: ChatProfile) => {
+    pending.current = p;
+    setPicker(false);
+  };
+  // Navigate once the sheet has gone, so the conversation never slides in under a closing sheet.
+  const afterPicker = () => {
+    const p = pending.current;
+    pending.current = null;
+    if (p) router.push(messageWithRoute(p.id));
+  };
+
+  return (
+    <SafeAreaView style={styles.root} edges={["top"]} testID="messages-inbox">
+      <Header title="Messages" right={<IconButton icon="create-outline" size={layout.headerIcon} label="New message" onPress={() => setPicker(true)} testID="messages-new" />} />
+      {!messagesReady ? (
+        <LoadingState label="Loading messages…" />
+      ) : all.length === 0 ? (
+        <EmptyState
+          fill
+          icon="chatbubbles-outline"
+          title="No conversations yet"
+          message="Send a beat, a kit or an offer to anyone on BeatHUB."
+          action={{ label: "New message", onPress: () => setPicker(true), testID: "messages-empty-new" }}
+        />
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(s) => s.thread.id}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.search}>
+              <SearchField value={query} onChange={setQuery} placeholder="Search messages" label="Search messages" testID="messages-search" />
+            </View>
+          }
+          ListEmptyComponent={<AppText variant="body" tone="secondary" align="center" style={styles.none}>No conversations match “{query}”.</AppText>}
+          renderItem={({ item, index }) => (
+            <ThreadRow
+              summary={item}
+              index={index}
+              onOpen={() => router.push(threadRoute(item.thread.id))}
+              onToggleMute={() => {
+                setThreadMuted(item.thread.id, !item.thread.muted);
+                showToast(item.thread.muted ? `Unmuted ${item.peer.name}` : `Muted ${item.peer.name}`, "success");
+              }}
+              onDelete={() => {
+                deleteThread(item.thread.id);
+                showToast(`Deleted your chat with ${item.peer.name}`, "info");
+              }}
+            />
+          )}
+          contentContainerStyle={styles.list}
+          testID="messages-list"
+        />
+      )}
+      <PeoplePickerSheet
+        visible={picker}
+        onClose={() => setPicker(false)}
+        onPick={pick}
+        people={chatPeople}
+        recentIds={all.map((s) => s.peer.id)}
+        onDismissed={afterPicker}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.canvas },
+  flex: { flex: 1 },
+  search: { paddingHorizontal: layout.gutter, paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  list: { paddingBottom: layout.scrollEnd },
+  none: { paddingVertical: spacing["2xl"], paddingHorizontal: layout.gutter },
+});

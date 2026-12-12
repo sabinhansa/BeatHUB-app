@@ -1,0 +1,185 @@
+// Issue 33 clamp and copy rules for one feed post, plus the post-text helpers.
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import React from "react";
+import { StyleSheet, TextStyle } from "react-native";
+
+import { artworkFor } from "@/src/components/feed/FeedArtwork";
+import { FeedPostCard, FeedPostCardProps } from "@/src/components/feed/FeedPostCard";
+import type { Beat, Demo } from "@/src/contracts/m1";
+import { FIXTURE_BEATS, FIXTURE_DEMOS } from "@/src/data/sandboxFixtures";
+import { creatorLine, metadataLine, shareMessage, tagLine } from "@/src/feed/postText";
+import { priceLabel } from "@/src/data/shopPricing";
+import { SHOP_LISTINGS } from "@/src/data/shopFixtures";
+import { fitPostTitle } from "@/src/theme";
+
+const noop = () => undefined;
+const LONG_BEAT = FIXTURE_BEATS.find((beat) => beat.id === "beat_fx_22")!;
+const SHORT_BEAT = FIXTURE_BEATS.find((beat) => beat.id === "beat_fx_24")!;
+const LONG_DEMO = FIXTURE_DEMOS.find((demo) => demo.id === "demo_fx_05")!;
+const LISTING = SHOP_LISTINGS.find((listing) => listing.id === "kit_low_end_theory")!;
+
+function card(post: Beat | Demo, overrides: Partial<FeedPostCardProps> = {}) {
+  return render(
+    <FeedPostCard
+      post={post}
+      height={760}
+      bottomInset={0}
+      active
+      playing
+      reduceMotion={false}
+      onTogglePlay={noop}
+      onLike={noop}
+      onOpenHub={noop}
+      onGestureLock={noop}
+      registerSurface={noop}
+      {...overrides}
+    />,
+  );
+}
+
+const style = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style) as TextStyle;
+
+describe("post copy: creator, product, caption (lane S social post model)", () => {
+  test("title fit helper still steps by length (detail screens use it)", () => {
+    expect(fitPostTitle("Last Train Out")).toEqual({ fontSize: 16, lineHeight: 21, numberOfLines: 2 });
+    expect(fitPostTitle(LONG_BEAT.title)).toEqual({ fontSize: 14, lineHeight: 18, numberOfLines: 2 });
+  });
+
+  test("no Beat or Demo framing: no type label, BPM chips, source pill or Use this beat", () => {
+    card(LONG_DEMO, { product: LISTING });
+    const copy = screen.getByTestId(`feed-copy-${LONG_DEMO.id}`);
+    expect(copy).not.toHaveTextContent(/^(Beat|Demo)$/);
+    expect(screen.queryByText("Demo")).toBeNull();
+    expect(screen.queryByText("Use this beat")).toBeNull();
+    expect(screen.queryByTestId(`feed-source-${LONG_DEMO.id}`)).toBeNull();
+    screen.unmount();
+    card(LONG_BEAT);
+    expect(screen.queryByText("Beat")).toBeNull();
+    expect(screen.queryByTestId(`feed-chips-${LONG_BEAT.id}`)).toBeNull();
+  });
+
+  test("creator is one 14 sp line; the caption is the post's text, two lines, at 14 sp", () => {
+    card(LONG_BEAT);
+    expect(screen.getByTestId(`feed-creator-${LONG_BEAT.id}`)).toHaveProp("numberOfLines", 1);
+    expect(style(`feed-creator-${LONG_BEAT.id}`).fontSize).toBe(14);
+    expect(screen.getByTestId(`feed-caption-${LONG_BEAT.id}`)).toHaveTextContent(LONG_BEAT.caption!);
+    expect(screen.getByTestId(`feed-caption-${LONG_BEAT.id}`)).toHaveProp("numberOfLines", 2);
+    expect(style(`feed-caption-${LONG_BEAT.id}`).fontSize).toBe(14);
+    const open = screen.getByTestId(`feed-open-${LONG_BEAT.id}`);
+    expect(open.props.accessibilityLabel).toContain(LONG_BEAT.caption!);
+    expect(open.props.accessibilityLabel).toContain(LONG_BEAT.author.displayName);
+  });
+
+  test("a post without a caption falls back to its title", () => {
+    card({ ...SHORT_BEAT, caption: null });
+    expect(screen.getByTestId(`feed-caption-${SHORT_BEAT.id}`)).toHaveTextContent(SHORT_BEAT.title);
+  });
+
+  test("a long caption expands with more and collapses with less", () => {
+    const long = { ...SHORT_BEAT, caption: "A long caption on purpose. ".repeat(5).trim() };
+    card(long);
+    fireEvent.press(screen.getByTestId(`feed-caption-more-${long.id}`));
+    expect(screen.getByTestId(`feed-caption-${long.id}`)).toHaveProp("numberOfLines", 6);
+    fireEvent.press(screen.getByRole("button", { name: "Show less" }));
+    expect(screen.getByTestId(`feed-caption-${long.id}`)).toHaveProp("numberOfLines", 2);
+  });
+
+  test("an attached product shows as a chip above the caption and a Shop rail action, both opening the listing", () => {
+    const onOpenProduct = jest.fn();
+    card(SHORT_BEAT, { product: LISTING, onOpenProduct });
+    const chip = screen.getByTestId(`feed-product-${SHORT_BEAT.id}`);
+    expect(chip).toHaveProp("accessibilityLabel", `${LISTING.title}, Drum kit, ${priceLabel(LISTING)}`);
+    expect(chip).toHaveTextContent(new RegExp(`${LISTING.title}.*Drum kit`));
+    fireEvent.press(chip);
+    expect(onOpenProduct).toHaveBeenLastCalledWith(LISTING.id);
+    fireEvent.press(screen.getByRole("button", { name: "Shop" }));
+    expect(onOpenProduct).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "License" })).toBeNull();
+  });
+
+  test("no product: no chip and no Shop action", () => {
+    card(SHORT_BEAT, { product: null });
+    expect(screen.queryByTestId(`feed-product-${SHORT_BEAT.id}`)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Shop" })).toBeNull();
+  });
+
+  test("video posts render the player with its poster; audio posts render artwork", () => {
+    card(SHORT_BEAT); // session video (portrait)
+    expect(screen.getByTestId("feed-video-v_0913", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId("feed-poster-v_0913", { includeHiddenElements: true })).toHaveProp("resizeMode", "cover");
+    screen.unmount();
+    card(LONG_DEMO); // landscape clip: letterboxed
+    expect(screen.getByTestId("feed-poster-v_they_upset", { includeHiddenElements: true })).toHaveProp("resizeMode", "contain");
+  });
+
+  test("text scales with the system setting: no copy disables font scaling", () => {
+    card(LONG_DEMO);
+    for (const id of ["caption", "creator"]) {
+      const node = screen.getByTestId(`feed-${id}-${LONG_DEMO.id}`);
+      expect(node.props.allowFontScaling).not.toBe(false);
+    }
+  });
+
+  test("the paused indicator only appears on the active post while paused", () => {
+    card(SHORT_BEAT, { playing: false });
+    expect(screen.getByTestId(`feed-paused-${SHORT_BEAT.id}`, { includeHiddenElements: true })).toBeTruthy();
+    screen.unmount();
+    card(SHORT_BEAT, { playing: false, active: false });
+    expect(screen.queryByTestId(`feed-paused-${SHORT_BEAT.id}`, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId(`feed-progress-${SHORT_BEAT.id}`, { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe("post text helpers", () => {
+  const parent = FIXTURE_BEATS.find((beat) => beat.id === LONG_DEMO.beatId)!;
+
+  test("creator line names a demo's source beat", () => {
+    expect(creatorLine(SHORT_BEAT, null)).toBe(SHORT_BEAT.author.displayName);
+    expect(creatorLine(LONG_DEMO, parent)).toBe(`${LONG_DEMO.author.displayName} · on ${parent.title}`);
+    expect(creatorLine(LONG_DEMO, null)).toBe(LONG_DEMO.author.displayName);
+  });
+
+  test("metadata and tags", () => {
+    expect(metadataLine(SHORT_BEAT, null)).toMatch(/^146 BPM · D♯ minor · Drill · Dark · \d:\d\d$/);
+    expect(metadataLine(LONG_DEMO, parent)).toMatch(new RegExp(`^Demo on ${parent.title} by ${parent.author.displayName} · \\d:\\d\\d$`));
+    expect(tagLine(SHORT_BEAT)).toBe("#strings #hard #slide");
+    expect(tagLine(LONG_DEMO)).toBeNull();
+  });
+
+  test("share text attributes the creator and, for demos, the source beat", () => {
+    expect(shareMessage(SHORT_BEAT, null)).toBe(`"Last Train Out" by ${SHORT_BEAT.author.displayName} (@${SHORT_BEAT.author.handle}), a beat on BeatHUB.`);
+    expect(shareMessage(LONG_DEMO, parent)).toBe(
+      `"${LONG_DEMO.title}" by ${LONG_DEMO.author.displayName} (@${LONG_DEMO.author.handle}), a demo on "${parent.title}" by ${parent.author.displayName} (@${parent.author.handle}) on BeatHUB.`,
+    );
+  });
+});
+
+describe("fixtures (issue 33)", () => {
+  test("at least 12 posts across beats and demos, with very long titles", () => {
+    expect(FIXTURE_BEATS.length + FIXTURE_DEMOS.length).toBeGreaterThanOrEqual(12);
+    const long = [...FIXTURE_BEATS, ...FIXTURE_DEMOS].filter((post) => post.title.length > 60);
+    expect(long.length).toBeGreaterThanOrEqual(3);
+    expect(long.some((post) => post.kind === "demo")).toBe(true);
+  });
+
+  test("artwork covers both bright and dark looks", () => {
+    const tones = FIXTURE_BEATS.map((beat) => artworkFor(beat.id).tone);
+    expect(tones.filter((tone) => tone === "bright").length).toBeGreaterThanOrEqual(4);
+    expect(tones.filter((tone) => tone === "dark").length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("creator (lane U)", () => {
+  test("the creator's name and avatar open their profile; the caption opens details", () => {
+    const onOpenProfile = jest.fn();
+    const onOpenDetails = jest.fn();
+    card(SHORT_BEAT, { onOpenProfile, onOpenDetails });
+    const creator = screen.getByTestId(`feed-profile-${SHORT_BEAT.id}`);
+    expect(creator).toHaveProp("accessibilityLabel", `${SHORT_BEAT.author.displayName}, open profile`);
+    fireEvent.press(creator);
+    expect(onOpenProfile).toHaveBeenCalledWith(SHORT_BEAT.author.id);
+    expect(onOpenDetails).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByTestId(`feed-open-${SHORT_BEAT.id}`));
+    expect(onOpenDetails).toHaveBeenCalledTimes(1);
+  });
+});

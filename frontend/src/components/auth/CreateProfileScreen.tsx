@@ -1,0 +1,127 @@
+import { useRouter } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import { TextInput } from "react-native";
+import Animated from "react-native-reanimated";
+
+import { EntryField, EntryLayout, EntryStage, entryStyles } from "@/src/components/auth/EntryParts";
+import { AppText, Button, StaggerItem } from "@/src/components/ui";
+import { haptic, usePulse } from "@/src/motion";
+import type { ProductRole } from "@/src/contracts/m1";
+import { ROUTES, roleHome } from "@/src/navigation/routes";
+import { ProfileInputError, toRepoError } from "@/src/repositories/sandboxRepository";
+import { useApp } from "@/src/store/AppContext";
+import { useData } from "@/src/store/DataContext";
+
+/**
+ * Everybody has the same kind of profile, so sign-up asks for no role. The backend contract still
+ * stores one; every new profile gets the unified default (anyone can post and sell).
+ */
+const DEFAULT_ROLE: ProductRole = "producer";
+
+const HANDLE = /^[a-z0-9_]{3,24}$/;
+
+/** Forgiving handle input: a leading @, capitals and spaces are fine; spaces become underscores. */
+export function handleFromInput(raw: string): string {
+  return raw.replace(/^\s*@+/, "").replace(/\s+/g, "_").toLowerCase();
+}
+
+export function profileInputMessage(reason: ProfileInputError["reason"]): string {
+  switch (reason) {
+    case "invalid_handle": return "Handle: 3 to 24 letters, numbers or _.";
+    case "invalid_display_name": return "Enter a name.";
+    case "handle_taken": return "That handle is taken.";
+    case "invalid_avatar": return "Something went wrong.";
+  }
+}
+
+/** One screen for an admitted tester with no profile yet: handle and name. Then Home. */
+export function CreateProfileScreen() {
+  const router = useRouter();
+  const { user, role: appRole } = useApp();
+  const { sandboxAuth, sandboxSession, profilePending } = useData();
+  const [handle, setHandle] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const nameInput = useRef<TextInput>(null);
+  const done = usePulse();
+
+  const status = sandboxSession?.status;
+  useEffect(() => {
+    if (status === "signed_in" && user && appRole) router.replace(roleHome(appRole));
+    else if (status === "denied" || (status === "signed_out" && !profilePending)) router.replace(ROUTES.signIn);
+  }, [appRole, profilePending, router, status, user]);
+
+  if (!sandboxAuth) return null;
+
+  const submit = async () => {
+    const clean = handle.trim().replace(/^@/, "").toLowerCase();
+    if (!HANDLE.test(clean)) return setError(profileInputMessage("invalid_handle"));
+    if (displayName.trim().length === 0) return setError(profileInputMessage("invalid_display_name"));
+    setBusy(true);
+    setError(null);
+    try {
+      await sandboxAuth.createProfile({ handle: clean, displayName: displayName.trim(), role: DEFAULT_ROLE, avatar: null });
+      done.pulse();
+      haptic("success");
+    } catch (cause) {
+      setError(cause instanceof ProfileInputError ? profileInputMessage(cause.reason) : toRepoError(cause).retryable ? "Can't reach BeatHUB." : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const useAnother = () => {
+    // The retirement gate shows progress and Retry, and opens Welcome once removal is confirmed.
+    void sandboxAuth.signOut().catch(() => undefined);
+  };
+
+  const handleError = error === profileInputMessage("invalid_handle") || error === profileInputMessage("handle_taken");
+  const nameError = error === profileInputMessage("invalid_display_name");
+
+  return (
+    <EntryLayout title="Create your profile" line="Pick the handle people will find you by." testID="create-profile">
+      <EntryField
+        label="Handle"
+        icon="at"
+        value={handle}
+        onChangeText={(text) => { setHandle(handleFromInput(text)); setError(null); }}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username"
+        textContentType="username"
+        maxLength={25}
+        returnKeyType="next"
+        onSubmitEditing={() => nameInput.current?.focus()}
+        invalid={handleError}
+        testID="profile-handle"
+      />
+      <EntryField
+        ref={nameInput}
+        label="Display name"
+        icon="person-outline"
+        value={displayName}
+        onChangeText={(text) => { setDisplayName(text); setError(null); }}
+        autoComplete="name"
+        textContentType="name"
+        maxLength={60}
+        returnKeyType="done"
+        invalid={nameError}
+        testID="profile-name"
+      />
+      {error ? (
+        <StaggerItem index={0}>
+          <AppText variant="meta" tone="error" accessibilityRole="alert" accessibilityLiveRegion="polite" testID="profile-error">{error}</AppText>
+        </StaggerItem>
+      ) : null}
+      <EntryStage slot={3}>
+        <Animated.View style={done.style}>
+          <Button label="Continue" fullWidth loading={busy} onPress={() => void submit()} style={entryStyles.cta} testID="profile-continue" />
+        </Animated.View>
+      </EntryStage>
+      <EntryStage slot={4}>
+        <Button label="Use another email" variant="link" size="sm" onPress={useAnother} testID="profile-other-email" />
+      </EntryStage>
+    </EntryLayout>
+  );
+}

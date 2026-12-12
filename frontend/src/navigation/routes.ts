@@ -10,6 +10,8 @@ export const ROUTES = {
   artistFeed: "/artist/feed",
   /** Your Profile. Holds Posts, Shop, Saved, Purchases, drafts and settings. */
   artistProfile: "/artist/profile",
+  /** Profile settings: photo, name, handle, bio, music links. Pushed over the tabs. */
+  profileSettings: "/profile-settings",
   /** Beat Editor, pushed over the tabs from the Create menu or a beat draft. */
   beatEditor: "/beat-editor",
   betaReview: "/admin",

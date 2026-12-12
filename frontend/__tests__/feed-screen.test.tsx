@@ -78,7 +78,7 @@ function swipeTo(post: Post | undefined) {
 /** A long press opens the post hub (details, share, save, report). Comments opens the comments sheet. */
 async function openHubWithMore(id: string) {
   const handlers = holdHandlers(id);
-  act(() => handlers.onBegin!({} as never));
+  act(() => handlers.onBegin?.({} as never));
   act(() => handlers.onStart!({} as never));
   act(() => handlers.onFinalize!({} as never, true));
   await waitFor(() => expect(hub()).toBeTruthy());
@@ -320,9 +320,10 @@ describe("gesture arbitration (PM gate: holding or the hub never pages or toggle
     const before = likeCount(id);
     expect(pager().props.scrollEnabled).toBe(true);
     const handlers = holdHandlers(id);
-    act(() => handlers.onBegin!({} as never));
-    expect(pager().props.scrollEnabled).toBe(false); // held: the pager cannot move
+    act(() => handlers.onBegin?.({} as never));
+    expect(pager().props.scrollEnabled).toBe(true); // touch-down alone never blocks a swipe
     act(() => handlers.onStart!({} as never));
+    expect(pager().props.scrollEnabled).toBe(false); // held: the pager cannot move
     act(() => handlers.onFinalize!({} as never, true));
     expect(hub()).toBeTruthy();
     expect(pager().props.scrollEnabled).toBe(true);
@@ -331,16 +332,22 @@ describe("gesture arbitration (PM gate: holding or the hub never pages or toggle
     expect(likeCount(id)).toBe(before);
   });
 
-  test("a hold that is released early unfreezes paging and opens nothing", async () => {
+  test("touch-down never freezes paging; a hold released early opens nothing", async () => {
     await mount();
     await waitFor(() => expect(cards().length).toBeGreaterThan(0));
     const id = cardIds()[0];
     const handlers = holdHandlers(id);
-    act(() => handlers.onBegin!({} as never));
-    expect(pager().props.scrollEnabled).toBe(false);
+    act(() => handlers.onBegin?.({} as never));
+    expect(pager().props.scrollEnabled).toBe(true); // a swipe that starts on the artwork can page at once
     act(() => handlers.onFinalize!({} as never, false)); // released before 450 ms: onStart never runs
     expect(pager().props.scrollEnabled).toBe(true);
     expect(hub()).toBeNull();
+  });
+
+  test("the pager keeps neighbouring posts attached so their media is ready mid-swipe", async () => {
+    await mount();
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    expect(pager().props.removeClippedSubviews).toBeFalsy();
   });
 
   test("Comments opens the comments sheet, not the hub, and keeps the active post playing", async () => {

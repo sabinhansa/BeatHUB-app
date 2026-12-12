@@ -2,11 +2,11 @@
 // A clip is a key (listing id plus mode), a bundled audio asset and a [start, end] range in seconds:
 //   - "window" plays only the producer's preview window (rows, tiles, the listing header, the editor);
 //   - "full" plays the whole track with free seeking (the listing and license page players).
-// The UI clock is the source of truth (smooth progress on the UI thread, exact window stops); the
+// The UI clock is the source of truth (per-frame progress on the UI thread, exact window stops); the
 // native player follows it and is nudged back if it drifts. Screens call useStopPreviewOnBlur().
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { cancelAnimation, Easing, useSharedValue, withTiming } from "react-native-reanimated";
+import { SharedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 import { clampSeek, formatClock, previewWindowFor } from "@/src/data/shopPricing";
 import type { MediaAsset } from "@/src/media/catalog";
@@ -233,44 +233,57 @@ export function usePreview(id: string) {
   return useClip(windowKey(id));
 }
 
+interface LiveRun {
+  playing: boolean;
+  /** Track position (seconds) at `startedAt`, or the held position while paused. */
+  offset: number;
+  startedAt: number;
+  start: number;
+  end: number;
+}
+
 /**
- * The clip's position in seconds as a shared value, moved linearly on the UI thread while playing.
- * Reads `idle` (default: the clip start) while another clip is active.
+ * Mirrors the store clock on the UI thread and recomputes it every frame from wall time, so a line
+ * or knob moves in real time while playing and lands exactly where the clock is on pause and seek.
+ * Driven by a frame callback rather than one long `withTiming` to the clip end: that tween jumps
+ * straight to the end when the system reduces motion and drifts from the clock after seeks.
  */
-export function useClipPosition(key: string, idle = 0) {
+function useLiveClip(key: string, idle: number, ratio: boolean): SharedValue<number> {
   const s = useShopAudio();
-  const position = useSharedValue(idle);
+  const value = useSharedValue(ratio ? 0 : idle);
+  const live = useSharedValue<LiveRun>({ playing: false, offset: idle, startedAt: 0, start: 0, end: 0 });
+  const frames = useFrameCallback(() => {
+    "worklet";
+    const r = live.value;
+    if (!r.playing) return;
+    const sec = Math.min(r.end, r.offset + (Date.now() - r.startedAt) / 1000);
+    value.value = ratio ? (sec - r.start) / Math.max(0.001, r.end - r.start) : sec;
+  }, false);
   const active = s.clip?.key === key;
   useEffect(() => {
-    cancelAnimation(position);
-    if (!active || !s.clip) {
-      position.value = idle;
-      return;
-    }
-    const now = positionOf(s);
-    position.value = now;
-    if (s.playing) position.value = withTiming(s.clip.end, { duration: Math.max(0, (s.clip.end - now) * 1000), easing: Easing.linear });
-  }, [active, idle, position, s]);
-  return position;
+    const clip = active ? s.clip : null;
+    const playing = !!clip && s.playing;
+    const sec = clip ? positionOf(s) : idle;
+    live.value = { playing, offset: clip ? s.offset : idle, startedAt: s.startedAt, start: clip?.start ?? 0, end: clip?.end ?? 0 };
+    value.value = !ratio ? sec : clip ? (sec - clip.start) / Math.max(0.001, clip.end - clip.start) : 0;
+    frames.setActive(playing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, idle, ratio, s]);
+  useEffect(() => () => frames.setActive(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return value;
+}
+
+/**
+ * The clip's position in seconds as a shared value, updated every frame on the UI thread while
+ * playing. Reads `idle` (default 0) while another clip is active.
+ */
+export function useClipPosition(key: string, idle = 0) {
+  return useLiveClip(key, idle, false);
 }
 
 /** 0..1 progress through the clip `key` as a shared value (for rings and lines). */
 export function useClipProgress(key: string) {
-  const s = useShopAudio();
-  const progress = useSharedValue(0);
-  const active = s.clip?.key === key;
-  useEffect(() => {
-    cancelAnimation(progress);
-    if (!active || !s.clip) {
-      progress.value = 0;
-      return;
-    }
-    const span = Math.max(0.001, s.clip.end - s.clip.start);
-    const now = (positionOf(s) - s.clip.start) / span;
-    progress.value = now;
-    if (s.playing) progress.value = withTiming(1, { duration: Math.max(0, (1 - now) * span * 1000), easing: Easing.linear });
-  }, [active, progress, s]);
-  return progress;
+  return useLiveClip(key, 0, true);
 }
 
 /** Back-compat: progress through a listing's preview window. */

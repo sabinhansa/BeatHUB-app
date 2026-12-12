@@ -51,11 +51,22 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
     },
   ]).current;
 
+  // A new lane reuses the same list, so cells (and their warm players) shared by both lanes are
+  // kept instead of every player being rebuilt. The list starts again from the top post.
+  const listRef = useRef<FlatList<Post>>(null);
+  const lastKey = useRef(listKey);
+  useEffect(() => {
+    if (lastKey.current === listKey) return;
+    lastKey.current = listKey;
+    setActiveId(postsRef.current[0]?.id ?? null);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [listKey]);
+
   const setGestureLock = useCallback((value: boolean) => setLocked(value), []);
 
   return (
     <FlatList
-      key={listKey}
+      ref={listRef}
       data={posts}
       extraData={[extraData, activeId]}
       keyExtractor={(post) => post.id}
@@ -77,8 +88,9 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
       onEndReachedThreshold={0.6}
       initialNumToRender={2}
       maxToRenderPerBatch={2}
+      // No removeClippedSubviews: with a three-page window it saves nothing, and on Android it detaches
+      // the neighbouring VideoView, whose surface then has to be rebuilt mid-swipe.
       windowSize={3}
-      removeClippedSubviews
       renderItem={({ item }) => renderPost(item, { active: item.id === activeId, height, setGestureLock })}
       testID="feed-pager"
     />

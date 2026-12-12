@@ -50,7 +50,15 @@
         }
       ],
       "expo-system-ui",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BeatHUB uses your photos so you can pick a profile picture.",
+          "cameraPermission": "BeatHUB uses the camera so you can take a profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

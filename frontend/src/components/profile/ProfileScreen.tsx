@@ -400,7 +400,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
       <Header inset onBack={own && !profileId ? undefined : back} right={headerRight} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.identity}>
-          <ProfileAvatar name={name} seed={handle} testID="profile-avatar" />
+          <ProfileAvatar name={name} seed={handle} uri={own ? viewerProfile.avatarUri : profile?.avatarUri} testID="profile-avatar" />
           <View style={styles.names}>
             <AppText variant="title" numberOfLines={1} testID="profile-name">{name}</AppText>
             <AppText variant="caption" tone="secondary" numberOfLines={1} testID="profile-handle">@{handle}</AppText>
@@ -418,7 +418,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
 
           {own ? (
             <View style={styles.actions}>
-              <Button label="Edit profile" variant="secondary" size="sm" onPress={() => setLinksOpen(true)} style={styles.action} testID="profile-edit" />
+              <Button label="Edit profile" variant="secondary" size="sm" onPress={() => router.push(ROUTES.profileSettings as Href)} style={styles.action} testID="profile-edit" />
               <Button label="Share profile" variant="secondary" size="sm" onPress={() => void share()} style={styles.action} testID="profile-share" />
             </View>
           ) : (
@@ -475,6 +475,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
             visible={settingsOpen}
             onClose={() => setSettingsOpen(false)}
             onEditLinks={() => setLinksOpen(true)}
+            onEditProfile={() => router.push(ROUTES.profileSettings as Href)}
             onDismissed={() => {
               const node = findNodeHandle(settingsRef.current);
               if (node) AccessibilityInfo.setAccessibilityFocus(node);

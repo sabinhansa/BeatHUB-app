@@ -11,6 +11,7 @@ import {
   FeedItem,
   FeedLane,
   ProfileDetails,
+  ProfileEdit,
   ProfileLinks,
   Role,
   SessionUser,
@@ -208,6 +209,27 @@ export class MockRepository {
     const clean = Object.fromEntries(Object.entries(links).filter(([, value]) => typeof value === "string" && value.trim())) as ProfileLinks;
     const next: ProfileDetails = { ...current, links: clean };
     await this.store.setItem(profileKey(userId, role), next);
+    return next;
+  }
+
+  /**
+   * Stores name, handle, bio and photo on a profile. Rejects when storage fails. With
+   * `localIdentity: false` (a live session, where the server owns name and handle) the stored copy
+   * drops any name and handle override, so the session's values show.
+   */
+  async setProfileDetails(userId: string, role: Role, edit: ProfileEdit, { localIdentity = true }: { localIdentity?: boolean } = {}): Promise<ProfileDetails> {
+    const current = await this.loadProfile(userId, role);
+    const next: ProfileDetails = { ...current, bio: edit.bio.trim() };
+    if (localIdentity) {
+      next.displayName = edit.displayName.trim();
+      next.handle = edit.handle.trim().replace(/^@/, "");
+    } else {
+      delete next.displayName;
+      delete next.handle;
+    }
+    if (edit.avatarUri) next.avatarUri = edit.avatarUri;
+    else delete next.avatarUri;
+    if (!(await this.store.setItem(profileKey(userId, role), next))) throw new Error("Couldn't store the profile.");
     return next;
   }
 

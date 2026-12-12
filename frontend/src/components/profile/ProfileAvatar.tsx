@@ -1,5 +1,5 @@
-import React from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Image, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/src/components/ui";
 import { color } from "@/src/theme";
@@ -21,11 +21,21 @@ function initials(name: string): string {
 }
 
 /**
- * Generated avatar: a monogram on a flat tone picked from the handle, with two faint record
- * grooves so it reads as music without artwork. Decorative: the header names the person.
+ * The profile photo when there is one (`uri`), else a generated avatar: a monogram on a flat tone
+ * picked from the handle, with two faint record grooves so it reads as music without artwork. A
+ * photo that fails to load falls back to the monogram. Decorative: the header names the person.
  */
-export function ProfileAvatar({ name, seed, size = 88, testID }: { name: string; seed: string; size?: number; testID?: string }) {
+export function ProfileAvatar({ name, seed, uri, size = 88, testID }: { name: string; seed: string; uri?: string | null; size?: number; testID?: string }) {
   const tone = TONES[hash(seed) % TONES.length];
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [uri]);
+  if (uri && !failed) {
+    return (
+      <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: tone }]} testID={testID}>
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setFailed(true)} testID={testID ? `${testID}-photo` : undefined} />
+      </View>
+    );
+  }
   const ring = (inset: number) => ({ top: inset, left: inset, right: inset, bottom: inset, borderRadius: size });
   return (
     <View

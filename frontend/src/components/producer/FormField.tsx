@@ -13,11 +13,16 @@ export interface FormFieldProps {
   error?: string;
   keyboard?: KeyboardTypeOptions;
   maxLength?: number;
+  /** Grows to a few lines (bio). */
+  multiline?: boolean;
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  /** A quiet line under the field when there is no error (a counter or a rule). */
+  hint?: string;
   testID: string;
 }
 
 /** A compact labelled input: 12 sp label, 44 dp panel field with a 14 sp value, one inline error line. */
-export function FormField({ label, value, onChange, placeholder, error, keyboard, maxLength, testID }: FormFieldProps) {
+export function FormField({ label, value, onChange, placeholder, error, keyboard, maxLength, multiline, autoCapitalize, hint, testID }: FormFieldProps) {
   return (
     <View style={styles.wrap}>
       <AppText variant="meta" tone="secondary">{label}</AppText>
@@ -28,9 +33,12 @@ export function FormField({ label, value, onChange, placeholder, error, keyboard
         placeholderTextColor={color.outline}
         keyboardType={keyboard}
         maxLength={maxLength}
+        multiline={multiline}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCapitalize === "none" ? false : undefined}
         accessibilityLabel={label}
-        accessibilityHint={error}
-        style={[styles.input, error ? styles.invalid : null]}
+        accessibilityHint={error ?? hint}
+        style={[styles.input, multiline ? styles.multiline : null, error ? styles.invalid : null]}
         testID={testID}
       />
       {error ? (
@@ -38,6 +46,8 @@ export function FormField({ label, value, onChange, placeholder, error, keyboard
           <Ionicons name="alert-circle-outline" size={14} color={color.error} />
           <AppText variant="meta" tone="error" style={styles.errorText}>{error}</AppText>
         </View>
+      ) : hint ? (
+        <AppText variant="meta" tone="secondary" testID={`${testID}-hint`}>{hint}</AppText>
       ) : null}
     </View>
   );
@@ -55,6 +65,7 @@ const styles = StyleSheet.create({
     color: color.text,
     ...textStyles.body,
   },
+  multiline: { minHeight: 88, paddingTop: spacing.sm, paddingBottom: spacing.sm, textAlignVertical: "top" },
   invalid: { borderColor: color.error },
   error: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   errorText: { flex: 1 },

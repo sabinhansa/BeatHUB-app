@@ -19,6 +19,8 @@ interface ProfileSettingsSheetProps {
   onDismissed?: () => void;
   /** Opens the music links editor once the sheet has closed. Omit to hide the row. */
   onEditLinks?: () => void;
+  /** Opens Profile settings (photo, name, handle, bio) once the sheet has closed. Omit to hide the row. */
+  onEditProfile?: () => void;
 }
 
 /** Sheet rows settle in one after another (30 ms stagger) each time the sheet opens. */
@@ -28,10 +30,10 @@ function Staggered({ index, children }: { index: number; children: React.ReactNo
 }
 
 /**
- * The one Profile settings menu: music links, beta feedback, Beta Review when the tester flag is
+ * The one Profile settings menu: edit profile (photo, name, handle, bio), music links, beta feedback, Beta Review when the tester flag is
  * on, and sign out. Everybody has the same kind of profile, so there is no role switch.
  */
-export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLinks }: ProfileSettingsSheetProps) {
+export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLinks, onEditProfile }: ProfileSettingsSheetProps) {
   const router = useRouter();
   const { logout } = useApp();
   const { openFeedback } = useFeedback();
@@ -57,20 +59,25 @@ export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLink
       testID="profile-settings"
     >
       <Staggered index={0}><AppText variant="heading" style={styles.title}>Settings</AppText></Staggered>
-      {onEditLinks ? (
+      {onEditProfile ? (
         <Staggered index={1}>
+          <SheetRow icon="person-circle-outline" label="Edit profile" onPress={() => closeThen(onEditProfile)} testID="settings-edit-profile" />
+        </Staggered>
+      ) : null}
+      {onEditLinks ? (
+        <Staggered index={2}>
           <SheetRow icon="musical-notes-outline" label="Music links" onPress={() => closeThen(onEditLinks)} testID="settings-links" />
         </Staggered>
       ) : null}
-      <Staggered index={2}>
+      <Staggered index={3}>
         <SheetRow icon="chatbubble-outline" label="Give feedback" onPress={() => closeThen(openFeedback)} testID="settings-feedback" />
       </Staggered>
       {betaReviewEnabled() ? (
-        <Staggered index={3}>
+        <Staggered index={4}>
           <SheetRow icon="shield-checkmark-outline" label="Beta Review" onPress={() => closeThen(() => router.push(ROUTES.betaReview as Href))} testID="settings-beta-review" />
         </Staggered>
       ) : null}
-      <Staggered index={4}>
+      <Staggered index={5}>
         <SheetRow
           icon="log-out-outline"
           label="Sign out"

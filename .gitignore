@@ -1,0 +1,59 @@
+# dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+__pycache__/
+.venv/
+venv/
+*.pyc
+
+# build output
+.expo/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# env files
+.env
+.env.*
+*.env
+!.env.example
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Supabase local
+**/supabase/.branches/
+**/supabase/.temp/
+/apps/web-dashboard/.playground/
+
+# engineering control runtime data
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# secrets
+*.pem
+*.key
+*credentials.json*
+*token.json*
+
+# media is ignored except the app's bundled demo media
+*.wav
+*.mp3
+*.aiff
+*.flac
+*.m4a
+*.mov
+*.mp4
+!frontend/assets/media/**

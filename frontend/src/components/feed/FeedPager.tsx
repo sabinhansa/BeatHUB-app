@@ -51,11 +51,22 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
     },
   ]).current;
 
+  // A new lane reuses the same list, so cells (and their warm players) shared by both lanes are
+  // kept instead of every player being rebuilt. The list starts again from the top post.
+  const listRef = useRef<FlatList<Post>>(null);
+  const lastKey = useRef(listKey);
+  useEffect(() => {
+    if (lastKey.current === listKey) return;
+    lastKey.current = listKey;
+    setActiveId(postsRef.current[0]?.id ?? null);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [listKey]);
+
   const setGestureLock = useCallback((value: boolean) => setLocked(value), []);
 
   return (
     <FlatList
-      key={listKey}
+      ref={listRef}
       data={posts}
       extraData={[extraData, activeId]}
       keyExtractor={(post) => post.id}

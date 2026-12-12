@@ -50,6 +50,8 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
     p.loop = true;
     p.muted = false;
     p.timeUpdateEventInterval = TICK_SEC;
+    // Bundled clips are local: start on the first decoded frames instead of waiting for a deep buffer.
+    try { p.bufferOptions = { ...p.bufferOptions, minBufferForPlayback: 0.5, waitsToMinimizeStalling: false }; } catch { /* not supported here */ }
   });
   const latestPlaying = useLatest(playing);
   const [frame, setFrame] = useState(false);
@@ -111,7 +113,7 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
       {/* Poster until the first frame draws, with the same fit, so letterboxing never jumps. */}
       {asset.poster ? (
         <Animated.View style={[StyleSheet.absoluteFill, posterStyle, { pointerEvents: "none" }]}>
-          <Image source={asset.poster} style={StyleSheet.absoluteFill} resizeMode={fit} testID={`feed-poster-${asset.id}`} />
+          <Image source={asset.poster} style={styles.fill} resizeMode={fit} testID={`feed-poster-${asset.id}`} />
         </Animated.View>
       ) : null}
     </View>
@@ -196,7 +198,9 @@ function SimulatedMedia({ durationSec, playing, artId, onClock }: { durationSec:
 
 const styles = StyleSheet.create({
   // Black, not canvas: letterbox bars read as part of the video.
-  // Explicit size: on web a <video> with only edge offsets keeps its intrinsic width.
+  // Explicit size: with only edge offsets, a <video> on web and an Image of a bundled asset (which
+  // gets the file's pixel size as its default width and height, on native and web) keep their
+  // intrinsic size. The poster then drew at 640x402 or 360x640 from the top-left corner.
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   video: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000000", alignItems: "center", justifyContent: "center" },
 });

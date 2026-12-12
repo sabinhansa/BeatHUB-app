@@ -21,6 +21,8 @@ export interface PublicProfile {
   following: number;
   plays: number;
   links: ProfileLinks;
+  /** Profile photo, when one was chosen. Absent shows the generated avatar. */
+  avatarUri?: string;
 }
 
 /** A beat or demo on someone's Posts grid. */

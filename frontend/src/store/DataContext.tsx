@@ -23,6 +23,7 @@ import {
   FeedLane,
   ProfileDetails,
   Listing,
+  ProfileEdit,
   ProfileLinks,
   Submission,
 } from "@/src/types";
@@ -95,6 +96,13 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   viewerProfile: ProfileDetails;
   /** Stores the music links on the viewer's profile (fixture repository). Rejects when storage fails. */
   saveProfileLinks: (links: ProfileLinks) => Promise<ProfileDetails>;
+  /**
+   * Profile settings: name, handle, bio and photo. Fixture mode stores all four on the device. A live
+   * session writes name and handle through `updateProfile` (keeping the stored avatar and role, and
+   * rejecting with `ProfileInputError` for a taken or invalid handle); bio and photo stay on the
+   * device until the contract carries a bio and an avatar upload.
+   */
+  saveProfileDetails: (edit: ProfileEdit) => Promise<ProfileDetails>;
   /** Anyone's public profile (lane U). The signed-in user's own id returns their header details. */
   getProfile: (id: string) => PublicProfile | null;
   /** Published beats and demos by one profile, newest first. */
@@ -606,6 +614,20 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     setViewerProfile(next);
     return next;
   }, [profileRole, user]);
+  const saveProfileDetails = useCallback(async (edit: ProfileEdit) => {
+    if (!user) throw new Error("A session is required to edit a profile.");
+    const live = sandboxAuth && sandboxSession?.status === "signed_in" ? sandboxSession.profile : null;
+    if (live && sandboxAuth) {
+      const handle = edit.handle.trim().replace(/^@/, "");
+      const displayName = edit.displayName.trim();
+      if (handle !== live.handle || displayName !== live.displayName) {
+        await sandboxAuth.updateProfile({ handle, displayName, role: live.role, avatar: live.avatar });
+      }
+    }
+    const next = await mockRepository.setProfileDetails(user.id, profileRole, edit, { localIdentity: !live });
+    setViewerProfile(next);
+    return next;
+  }, [profileRole, sandboxAuth, sandboxSession, user]);
   // Shop (lane D): catalog, cart and purchases from the shop repository.
   const shop = useShopState(user);
   // Comments (lane E): seeded per post, additions and likes stored by the mock repository.
@@ -624,6 +646,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
         following: viewerProfile.following,
         plays: viewerProfile.plays,
         links: { ...(viewerProfile.links ?? {}) },
+        avatarUri: viewerProfile.avatarUri,
       };
     }
     return findProfile(id, snapshot.beats);
@@ -694,12 +717,13 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     retirement,
     viewerProfile,
     saveProfileLinks,
+    saveProfileDetails,
     getProfile,
     profilePosts,
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

@@ -151,6 +151,16 @@ export interface ProfileDetails {
   following: number;
   plays: number;
   links?: ProfileLinks;
+  /** Profile photo chosen on this device (a local image URI). Absent shows the generated avatar. */
+  avatarUri?: string;
+}
+
+/** What Profile settings saves. `avatarUri: null` removes the photo. */
+export interface ProfileEdit {
+  displayName: string;
+  handle: string;
+  bio: string;
+  avatarUri: string | null;
 }
 
 export * from "./shop";

@@ -118,7 +118,7 @@ export function NightVoltTabBar({
         style={[styles.item, slotStyle]}
       >
         <View style={styles.iconBox}>
-          <TabBubble slot={slotOf(i)} activeSlot={activeSlot} reduce={reduce} testID={focused ? "tab-indicator" : undefined} />
+          <TabBubble slot={slotOf(i)} active={focused} activeSlot={activeSlot} reduce={reduce} testID={focused ? "tab-indicator" : undefined} />
           <AnimatedIconSwap icon={focused ? spec.iconFocused : spec.icon} size={layout.tabIconSize} color={focused ? color.primary : color.outline} />
           {options.tabBarBadge ? <TabBadge value={options.tabBarBadge} testID={`${spec.testID}-badge`} /> : null}
         </View>
@@ -144,15 +144,17 @@ export function NightVoltTabBar({
  * bubble shrinks and fades out (ease-in, exit timing) while the new tab's pops in from a smaller
  * size (ease-out), with no overshoot. Reduce Motion switches it with no animation.
  */
-function TabBubble({ slot, activeSlot, reduce, testID }: { slot: number; activeSlot: SharedValue<number>; reduce: boolean; testID?: string }) {
-  const on = useSharedValue(activeSlot.value === slot ? 1 : 0);
+function TabBubble({ slot, active, activeSlot, reduce, testID }: { slot: number; active: boolean; activeSlot: SharedValue<number>; reduce: boolean; testID?: string }) {
+  // Starts from the focus React already knows, never from `activeSlot.value`: reading a shared
+  // value during render warns and can block on the UI thread.
+  const on = useSharedValue(active ? 1 : 0);
   useAnimatedReaction(
     () => activeSlot.value === slot,
     (active, previous) => {
       if (previous === null || active === previous) return;
       if (reduce) on.value = active ? 1 : 0;
-      else if (active) on.value = withTiming(1, { duration: duration.base, easing: easing.enter });
-      else on.value = withTiming(0, { duration: exit(duration.base), easing: easing.exit });
+      else if (active) on.value = withTiming(1, { duration: BUBBLE_IN_MS, easing: easing.enter });
+      else on.value = withTiming(0, { duration: BUBBLE_OUT_MS, easing: easing.exit });
     },
     [reduce, slot],
   );
@@ -165,6 +167,13 @@ function TabBubble({ slot, activeSlot, reduce, testID }: { slot: number; activeS
 
 /** The size a bubble pops in from and shrinks back to. */
 const BUBBLE_FROM = 0.6;
+/**
+ * Bubble timings, worked out on the JS thread. The reaction above runs on the UI thread, where
+ * calling a plain JS helper such as `exit()` throws and crashes the app on iOS and Android
+ * (web runs worklets as plain JS, so it never showed there). Worklets may only read constants.
+ */
+const BUBBLE_IN_MS = duration.base;
+const BUBBLE_OUT_MS = exit(duration.base);
 
 /** Unread count on a tab (Messages): a small volt dot with the count, pinned to the glyph's corner. */
 function TabBadge({ value, testID }: { value: string | number; testID?: string }) {

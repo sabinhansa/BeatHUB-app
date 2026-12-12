@@ -1,0 +1,107 @@
+import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
+
+/** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
+export interface SandboxRepository {
+  getSession(): Promise<Session>;
+  listPosts(lane: Lane, options?: PageOptions): Promise<Page<Post>>;
+  getPost(id: string): Promise<Post>;
+  listDemosForBeat(beatId: string, options?: PageOptions): Promise<Page<Post>>;
+  /** Present only on adapters that own real sign-in (the live adapter). Fixtures leave it undefined. */
+  readonly auth?: SandboxAuth;
+  /** Server-side likes and saves (docs/sandbox-reactions.md). Fixtures leave it undefined and keep local state. */
+  readonly reactions?: SandboxReactions;
+  /** Server-side reports, blocks and mutes (docs/sandbox-moderation.md). Fixtures leave it undefined. */
+  readonly moderation?: SandboxModeration;
+}
+
+/** Idempotent reaction writes. Every method returns the post as the server now sees it (viewer flags and counts). */
+export interface SandboxReactions {
+  likePost(id: string): Promise<Post>;
+  unlikePost(id: string): Promise<Post>;
+  /** A demo id saves its parent beat; the result is always the canonical beat. */
+  saveBeat(id: string): Promise<Beat>;
+  unsaveBeat(id: string): Promise<Beat>;
+  listSavedBeats(options?: PageOptions): Promise<Page<Beat>>;
+}
+
+export type ReportReason = "spam" | "harassment" | "inappropriate_content" | "copyright" | "other";
+
+/** Typed seam for moderation. The post hub only reports today; block and mute have no UI yet. */
+export interface SandboxModeration {
+  reportPost(postId: string, reason: ReportReason, note?: string | null): Promise<void>;
+  setBlock(targetId: string, enabled: boolean): Promise<void>;
+  setMute(targetId: string, enabled: boolean): Promise<void>;
+}
+
+/** Everything a caller needs to play a private media object: the absolute URL and the session header. */
+export interface MediaRequest {
+  uri: string;
+  headers: { Authorization: string };
+}
+
+export interface ProfileInput {
+  handle: string;
+  displayName: string;
+  role: ProductRole;
+  avatar: MediaRef | null;
+}
+
+/** Thrown for profile input the database would reject. Not a `RepoError`: the form shows it, retry never helps. */
+export class ProfileInputError extends Error {
+  constructor(readonly reason: "invalid_handle" | "invalid_display_name" | "invalid_avatar" | "handle_taken") {
+    super(`profile input rejected: ${reason}`);
+    this.name = "ProfileInputError";
+  }
+}
+
+export interface SandboxAuth {
+  /** Sends a one-time code to an allowlisted address. */
+  requestCode(email: string): Promise<void>;
+  /** Redeems the code and returns the resulting session (`signed_in`, `denied`, or `signed_out` while a profile is still required). */
+  verifyCode(email: string, token: string): Promise<Session>;
+  /** True after an admitted sign-in that has no profile row yet. */
+  needsProfile(): Promise<boolean>;
+  createProfile(input: ProfileInput): Promise<Profile>;
+  updateProfile(input: ProfileInput): Promise<Profile>;
+  /** Drops the local session, tokens and every in-memory remnant. Always completes locally. */
+  signOut(): Promise<void>;
+  /** Signs out, then requests a code for another allowlisted address. */
+  switchAccount(email: string): Promise<void>;
+  /** Absolute URL plus bearer header for a signed media reference, or null when it cannot be played. */
+  mediaRequest(ref: MediaRef): Promise<MediaRequest | null>;
+}
+
+export class SandboxRepositoryError extends Error implements RepoError {
+  readonly retryable: boolean;
+  /**
+   * `retryable` defaults to true for `network` only. A denial whose local session removal could not
+   * be confirmed is the one retryable denial: the access verdict stands, the retry repeats removal.
+   */
+  constructor(readonly code: ErrorCode, retryable: boolean = code === "network") {
+    super(`sandbox repository error: ${code}`);
+    this.name = "SandboxRepositoryError";
+    this.retryable = retryable;
+  }
+}
+
+export function toRepoError(cause: unknown): RepoError {
+  if (cause instanceof SandboxRepositoryError) return { code: cause.code, retryable: cause.retryable };
+  return { code: "network", retryable: true };
+}
+
+/** Retries only retryable errors (network). Other codes surface immediately. */
+export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3): Promise<Value> {
+  let last: unknown;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await run();
+    } catch (cause) {
+      last = cause;
+      if (!toRepoError(cause).retryable) throw cause;
+    }
+  }
+  throw last;
+}
+
+export const DEFAULT_PAGE_LIMIT = 20;
+export const MAX_PAGE_LIMIT = 50;

@@ -1,0 +1,78 @@
+// M1 shared contract (sandbox identity, profiles and posts), pinned by the Technical Lead.
+// Do not change without the Technical Lead. Maps one to one to the Postgres tables the backend writes.
+
+export type ProductRole = "producer" | "artist"; // switchable profile role, never an authorization level
+export type Lane = "for_you" | "beats" | "demos";
+export type ErrorCode = "not_invited" | "code_expired" | "revoked" | "forbidden" | "not_found" | "network";
+export interface RepoError {
+  code: ErrorCode;
+  retryable: boolean; // network is the only retryable code
+}
+
+export interface MediaRef {
+  path: string;
+  url: string | null; // short-lived signed URL, null when unavailable
+  contentType: string;
+  bytes: number;
+  durationSec: number | null;
+}
+
+export interface Profile {
+  id: string;
+  handle: string; // unique, lowercase, 3-24 of [a-z0-9_]
+  displayName: string;
+  avatar: MediaRef | null;
+  role: ProductRole;
+}
+
+export type Session =
+  | { status: "signed_out" }
+  | { status: "signed_in"; profile: Profile }
+  | { status: "denied"; error: RepoError }; // not invited, revoked or suspended
+
+/**
+ * What a post shows (demo lane S, additive). `assetId` names bundled demo media (`src/media/catalog.ts`);
+ * posts without `media` show generated artwork and play `audio`.
+ */
+export interface PostMedia {
+  kind: "video" | "audio";
+  assetId: string;
+}
+
+export interface PostBase {
+  id: string;
+  author: Pick<Profile, "id" | "handle" | "displayName" | "avatar">;
+  title: string;
+  caption: string | null;
+  createdAt: string; // ISO 8601 UTC
+  audio: MediaRef;
+  cover: MediaRef | null;
+  counts: { likes: number; saves: number; demos: number };
+  viewer: { liked: boolean; saved: boolean };
+  /** Optional media (video, or audio over artwork). Additive; adapters that do not send it leave it out. */
+  media?: PostMedia;
+  /** Optional Shop listing attached to the post (one product). */
+  productId?: string | null;
+}
+export interface Beat extends PostBase {
+  kind: "beat";
+  bpm: number;
+  musicalKey: string | null;
+  genre: string;
+  mood: string;
+  tags: string[]; // audio.durationSec <= 90
+}
+export interface Demo extends PostBase {
+  kind: "demo";
+  beatId: string; // audio.durationSec <= 60
+}
+export type Post = Beat | Demo;
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null; // opaque, ordered createdAt desc then id desc
+}
+export interface PageOptions {
+  cursor?: string | null;
+  limit?: number; // 1-50, default 20
+}

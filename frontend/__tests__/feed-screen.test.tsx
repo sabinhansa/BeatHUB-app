@@ -28,6 +28,7 @@ interface MountOptions {
   failNext?: number;
   onOpenDetails?: (id: string) => void;
   focused?: boolean;
+  onSwipeToProfile?: () => void;
 }
 
 function tree(scenario: FixtureScenario, options: MountOptions, posts?: Post[]) {
@@ -37,7 +38,7 @@ function tree(scenario: FixtureScenario, options: MountOptions, posts?: Post[]) 
       <AppProvider>
         <DataProvider sandbox={sandbox}>
           <ToastProvider>
-            <FeedScreen bottomInset={0} focused={options.focused ?? true} onOpenDetails={options.onOpenDetails} />
+            <FeedScreen bottomInset={0} focused={options.focused ?? true} onOpenDetails={options.onOpenDetails} onSwipeToProfile={options.onSwipeToProfile} />
             <SavedProbe />
           </ToastProvider>
         </DataProvider>
@@ -162,6 +163,84 @@ describe("lanes", () => {
     expect(list).toHaveProp("disableIntervalMomentum", true);
     expect(list).toHaveProp("windowSize", 3);
     expect(list.props.getItemLayout(null, 2)).toEqual({ length: 760, offset: 1520, index: 2 });
+  });
+});
+
+describe("horizontal swipes: edge to Profile, middle between tabs", () => {
+  /** One horizontal pan on the feed, starting at `x` (the screen is 390 wide). */
+  const pan = (x: number, translationX: number, velocityX = 0) => act(() => fireGestureHandler(getByGestureTestId("feed-swipe"), [
+    { state: State.BEGAN, x, translationX: 0 },
+    { state: State.ACTIVE, x: x + translationX / 2, translationX: translationX / 2 },
+    { state: State.END, x: x + translationX, translationX, velocityX },
+  ]));
+  const selected = (name: string) => screen.getByRole("tab", { name }).props.accessibilityState.selected;
+
+  test("a left swipe in the middle moves For You to Following, and a right swipe comes back", async () => {
+    const toProfile = jest.fn();
+    await mount(undefined, { onSwipeToProfile: toProfile });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    pan(200, -140);
+    await waitFor(() => expect(selected("Following")).toBe(true));
+    pan(150, 140);
+    await waitFor(() => expect(selected("For You")).toBe(true));
+    expect(toProfile).not.toHaveBeenCalled();
+  });
+
+  test("a short, slow drag springs back without changing tab; a quick flick commits", async () => {
+    await mount(undefined, { onSwipeToProfile: jest.fn() });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    pan(200, -40, -100);
+    expect(selected("For You")).toBe(true);
+    pan(200, -40, -900);
+    await waitFor(() => expect(selected("Following")).toBe(true));
+  });
+
+  test("a right swipe on For You and a left swipe on Following lead nowhere", async () => {
+    await mount(undefined, { onSwipeToProfile: jest.fn() });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    pan(150, 160);
+    expect(selected("For You")).toBe(true);
+    fireEvent.press(screen.getByRole("tab", { name: "Following" }));
+    await waitFor(() => expect(selected("Following")).toBe(true));
+    pan(200, -160);
+    expect(selected("Following")).toBe(true);
+  });
+
+  test("a left swipe from the right edge opens Profile, from either tab", async () => {
+    jest.useFakeTimers();
+    try {
+      const toProfile = jest.fn();
+      await mount(undefined, { onSwipeToProfile: toProfile });
+      await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+      pan(380, -150);
+      act(() => { jest.runOnlyPendingTimers(); });
+      expect(toProfile).toHaveBeenCalledTimes(1);
+      expect(selected("For You")).toBe(true);
+      fireEvent.press(screen.getByRole("tab", { name: "Following" }));
+      pan(370, -150);
+      act(() => { jest.runOnlyPendingTimers(); });
+      expect(toProfile).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("without a Profile handler an edge swipe just changes tab", async () => {
+    await mount();
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    pan(380, -150);
+    await waitFor(() => expect(selected("Following")).toBe(true));
+  });
+
+  test("the swipe stays off while the post hub is open and never reaches the scrub strip", async () => {
+    await mount(undefined, { onSwipeToProfile: jest.fn() });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    const config = (getByGestureTestId("feed-swipe") as unknown as { config: { enabled?: boolean; hitSlop?: { bottom?: number }; failOffsetYStart?: number; failOffsetYEnd?: number } }).config;
+    expect(config.hitSlop?.bottom).toBeLessThan(0);
+    expect(config.enabled).not.toBe(false);
+    await openHubWithMore(cardIds()[0]);
+    const open = (getByGestureTestId("feed-swipe") as unknown as { config: { enabled?: boolean } }).config;
+    expect(open.enabled).toBe(false);
   });
 });
 

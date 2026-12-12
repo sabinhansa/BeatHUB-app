@@ -1,5 +1,6 @@
 // Real demo media supplied by the owner (Dec 2026). Bundled with the app so the demo works offline.
-// Audio: owner beats, MP3 128k. Video: owner session clips (mostly beats being built in the DAW), H.264 720p.
+// Audio: owner beats, MP3 128k. Video: owner session clips (mostly beats being built in the DAW), H.264 30 fps at 540x960 (portrait)
+// or 960x604 (landscape), 2 s keyframes, AAC 112k, faststart: light enough to start fast on a tab switch.
 // Landscape clips must be shown letterboxed (contain-fit on black) inside the portrait feed card.
 
 export type MediaKind = "audio" | "video";
@@ -58,17 +59,17 @@ const POSTER_SOURCES: Record<string, number> = {
   "they-upset": require("../../assets/media/poster/they-upset.jpg"),
 };
 
-/** Landscape clips (1280x804) are DAW screen recordings; portrait clips are phone captures. */
+/** Landscape clips (960x604) are DAW screen recordings; portrait clips are phone captures. */
 export const VIDEO = {
-  crankThat: v("v_crank_that", "crank-that", 23.2, 1280, 804, "crank that.mp4"),
-  idkItSoundedCool: v("v_idk", "idk-it-sounded-cool", 38.4, 1280, 804, "idk it sounded cool.mov"),
-  moreBass: v("v_more_bass", "more-bass", 31.0, 720, 1280, "more bass?.mov"),
-  session0521: v("v_0521", "session-0521", 37.1, 720, 1280, "0521.mp4"),
-  session0521b: v("v_0521b", "session-0521b", 37.1, 720, 1280, "0521(3).mp4"),
-  session0827: v("v_0827", "session-0827", 26.5, 720, 1280, "0827(3).mp4"),
-  session0913: v("v_0913", "session-0913", 51.2, 720, 1280, "0913.mp4"),
-  swagRespectfully: v("v_swag_respectfully", "swag-respectfully", 39.4, 1280, 804, "swag respectfully.mov"),
-  theyUpset: v("v_they_upset", "they-upset", 37.2, 1280, 804, "they upset.mov"),
+  crankThat: v("v_crank_that", "crank-that", 23.2, 960, 604, "crank that.mp4"),
+  idkItSoundedCool: v("v_idk", "idk-it-sounded-cool", 38.4, 960, 604, "idk it sounded cool.mov"),
+  moreBass: v("v_more_bass", "more-bass", 31.0, 540, 960, "more bass?.mov"),
+  session0521: v("v_0521", "session-0521", 37.1, 540, 960, "0521.mp4"),
+  session0521b: v("v_0521b", "session-0521b", 37.1, 540, 960, "0521(3).mp4"),
+  session0827: v("v_0827", "session-0827", 26.5, 540, 960, "0827(3).mp4"),
+  session0913: v("v_0913", "session-0913", 51.2, 540, 960, "0913.mp4"),
+  swagRespectfully: v("v_swag_respectfully", "swag-respectfully", 39.4, 960, 604, "swag respectfully.mov"),
+  theyUpset: v("v_they_upset", "they-upset", 37.2, 960, 604, "they upset.mov"),
 } satisfies Record<string, MediaAsset>;
 
 export const ALL_MEDIA: MediaAsset[] = [...Object.values(AUDIO), ...Object.values(VIDEO)];

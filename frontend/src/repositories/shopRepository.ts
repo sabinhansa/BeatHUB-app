@@ -1,3 +1,4 @@
+import { avatarTones } from "@/src/theme/palette";
 // Shop repository (lane D). Fixture catalog plus everything posted, carted and bought on this
 // device, persisted through the same storage the mock repository uses. Works offline. A live
 // backend can replace this class behind DataContext without touching screens.
@@ -39,7 +40,7 @@ const localId = (prefix: string) => `${prefix}_${Date.now().toString(36)}_${Math
 export function shopIdentity(user: Pick<SessionUser, "id" | "name" | "handle">): ShopProducer {
   const known = SHOP_PRODUCERS.find((p) => p.id === user.id);
   if (known) return known;
-  return { id: user.id, name: user.name, handle: user.handle, bio: "Independent creator on BeatHUB.", location: "", followers: 0, color: "#2B1F3D" };
+  return { id: user.id, name: user.name, handle: user.handle, bio: "Independent creator on BeatHUB.", location: "", followers: 0, color: avatarTones[0] };
 }
 
 /** Lowercase, accent-free and punctuation-free, so "lofi", "Lo-Fi" and "lo fi" all match. */

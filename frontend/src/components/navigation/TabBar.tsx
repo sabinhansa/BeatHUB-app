@@ -45,7 +45,7 @@ export const TAB_PILL = { width: 56, height: 30, top: 6 } as const;
  * the centre Create button), each 48 dp+ wide with its icon and label centred. The selected tab
  * sits on a pill (Material 3 style) that pops in under it while the previous tab's pill shrinks and
  * fades out, never sliding or bouncing; its icon crossfades from outline to
- * filled volt and the label turns white and semibold, so selection never depends on colour alone.
+ * filled cyan and the label turns white and semibold, so selection never depends on colour alone.
  * Tabs render in `specs` order; `center` sits after `centerAfter` tabs. Exposed as a tablist; owns
  * the bottom safe-area inset.
  */
@@ -175,7 +175,7 @@ const BUBBLE_FROM = 0.6;
 const BUBBLE_IN_MS = duration.base;
 const BUBBLE_OUT_MS = exit(duration.base);
 
-/** Unread count on a tab (Messages): a small volt dot with the count, pinned to the glyph's corner. */
+/** Unread count on a tab (Messages): a small cyan dot with the count, pinned to the glyph's corner. */
 function TabBadge({ value, testID }: { value: string | number; testID?: string }) {
   const n = typeof value === "number" && value > 9 ? "9+" : String(value);
   return (
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     width: TAB_PILL.width,
     height: TAB_PILL.height,
     borderRadius: TAB_PILL.height / 2,
-    // Volt at low alpha: a quiet surface under the volt filled icon (contrast holds on canvas).
-    backgroundColor: "rgba(204, 255, 0, 0.16)",
+    // A subtle cyan surface behind the selected glyph.
+    backgroundColor: color.selectedIconBackground,
   },
 });

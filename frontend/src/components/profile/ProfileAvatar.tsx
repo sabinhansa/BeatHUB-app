@@ -3,9 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/src/components/ui";
 import { color } from "@/src/theme";
-
-/** Muted flat tones for generated avatars. Each keeps white text above 4.5:1. */
-const TONES = ["#2F4B47", "#4D3527", "#3B4423", "#2B3651", "#4A2A3D", "#3F3A2A", "#23434F"] as const;
+import { avatarTones } from "@/src/theme/palette";
 
 function hash(text: string): number {
   let value = 7;
@@ -26,7 +24,7 @@ function initials(name: string): string {
  * photo that fails to load falls back to the monogram. Decorative: the header names the person.
  */
 export function ProfileAvatar({ name, seed, uri, size = 88, testID }: { name: string; seed: string; uri?: string | null; size?: number; testID?: string }) {
-  const tone = TONES[hash(seed) % TONES.length];
+  const tone = avatarTones[hash(seed) % avatarTones.length];
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [uri]);
   if (uri && !failed) {

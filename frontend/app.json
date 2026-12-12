@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "beathub",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#0F0A1A",
+    "backgroundColor": "#05080B",
     "newArchEnabled": true,
     "androidStatusBar": {
       "barStyle": "light-content"
@@ -27,7 +27,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#0F0A1A"
+        "backgroundColor": "#05080B"
       },
       "edgeToEdgeEnabled": true
     },
@@ -35,8 +35,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "themeColor": "#0F0A1A",
-      "backgroundColor": "#0F0A1A"
+      "themeColor": "#05080B",
+      "backgroundColor": "#05080B"
     },
     "plugins": [
       "expo-router",
@@ -46,7 +46,7 @@
           "image": "./assets/images/splash-image.png",
           "imageWidth": 280,
           "resizeMode": "contain",
-          "backgroundColor": "#0F0A1A"
+          "backgroundColor": "#05080B"
         }
       ],
       "expo-system-ui",

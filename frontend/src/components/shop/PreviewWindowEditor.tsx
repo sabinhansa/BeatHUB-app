@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   strip: { height: STRIP, justifyContent: "center", borderRadius: radius.md, backgroundColor: color.panel, overflow: "hidden" },
   bars: { ...StyleSheet.absoluteFillObject, flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: spacing.sm },
   bar: { flex: 1, borderRadius: 1 },
-  window: { position: "absolute", top: 0, bottom: 0, left: 0, overflow: "hidden", borderRadius: radius.md, borderWidth: 2, borderColor: color.text, backgroundColor: "#241B36" },
+  window: { position: "absolute", top: 0, bottom: 0, left: 0, overflow: "hidden", borderRadius: radius.md, borderWidth: 2, borderColor: color.text, backgroundColor: color.selected },
   windowBars: { position: "absolute", top: -2, bottom: -2, left: -2 },
   playhead: { position: "absolute", top: 0, bottom: 0, left: 0, width: 2, backgroundColor: color.text },
   grip: { position: "absolute", top: STRIP / 2 - 12, width: 4, height: 20, borderRadius: 2, backgroundColor: color.text },

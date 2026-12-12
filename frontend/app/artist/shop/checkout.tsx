@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center" },
   method: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  methodOn: { backgroundColor: "#241B36" },
+  methodOn: { backgroundColor: color.selected },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.outline, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: color.primary },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.primary },

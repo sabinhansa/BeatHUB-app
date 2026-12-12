@@ -1,22 +1,15 @@
-// BeatHUB theme entry point. Night Volt is the only palette (issue 32); see ./tokens.
-// Contract: docs/frontend-architecture.md#night-volt-theme-and-primitives.
-
 import { Platform } from "react-native";
 
 import { color } from "./tokens";
 
-export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, nightVolt, radius, spacing, TYPE_SCALE, weight } from "./tokens";
+export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, radius, spacing, TYPE_SCALE, weight } from "./tokens";
+export { palette } from "./palette";
 export type { ColorRole } from "./tokens";
 export { fitPostTitle, fitTitle, POST_TITLE_STEPS, textStyles, TITLE_MAX_LINES, TITLE_STEPS, wordmarkStyle, wordmarkTracking } from "./typography";
 export type { FittedTitle, TextVariant } from "./typography";
 export { contrast, luminance, overBlack } from "./contrast";
 
-/**
- * Legacy role names kept so screens that tasks 2, 3A and 3B have not rebuilt yet render in Night
- * Volt unchanged. Every value maps onto a Night Volt role; the old greens, greys and light palette
- * are retired. New code uses `color`.
- * @deprecated Use `color`.
- */
+/** @deprecated Use the semantic roles in `color`. */
 export const colors = {
   bg: color.canvas,
   bgAlt: color.canvas,

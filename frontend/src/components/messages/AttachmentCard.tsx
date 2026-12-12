@@ -12,7 +12,7 @@ import type { ListingType } from "@/src/types/shop";
 
 export interface AttachmentCardProps {
   attachment: MessageAttachment;
-  /** Own cards sit on the volt bubble and use onPrimary ink. */
+  /** Own cards sit on the cyan bubble and use onPrimary ink. */
   own: boolean;
   onOpen: () => void;
   /** Offers you received and have not answered yet. */
@@ -75,7 +75,7 @@ export function AttachmentCard({ attachment: a, own, onOpen, onAccept, onDecline
         <Ionicons name="chevron-forward" size={16} color={sub} />
       </PressableScale>
       {offer ? (
-        <View style={[styles.offer, { borderTopColor: own ? "rgba(15,10,26,0.18)" : color.divider }]}>
+        <View style={[styles.offer, { borderTopColor: own ? "rgba(5,8,11,0.18)" : color.divider }]}>
           <View style={styles.priceLine}>
             <Text style={[styles.price, { color: ink }]}>{formatPrice(offer.priceCents)}</Text>
             {offer.listCents > offer.priceCents ? <Text style={[styles.list, { color: sub }]}>{formatPrice(offer.listCents)}</Text> : null}
@@ -95,7 +95,7 @@ export function AttachmentCard({ attachment: a, own, onOpen, onAccept, onDecline
           ) : null}
           {offer.state === "accepted" && onAddToCart ? (
             own ? (
-              // On the volt bubble the action inverts: canvas fill with volt ink keeps full contrast.
+              // On the cyan bubble the action inverts: canvas fill with cyan ink keeps full contrast.
               <PressableScale onPress={onAddToCart} haptics="light" accessibilityRole="button" accessibilityLabel="Add to cart" style={styles.inkButton} testID={`${testID}-cart`}>
                 <Ionicons name="bag-add-outline" size={16} color={color.primary} />
                 <Text style={styles.inkLabel}>Add to cart</Text>

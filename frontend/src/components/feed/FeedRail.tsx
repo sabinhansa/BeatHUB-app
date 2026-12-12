@@ -22,9 +22,9 @@ export interface RailButtonProps {
   /** Small text under the glyph: a count or a one-word label. */
   caption?: string;
   active?: boolean;
-  /** Fill colour of the active glyph. Defaults to volt. */
+  /** Fill colour of the active glyph. Defaults to cyan. */
   activeColor?: string;
-  /** Draw the glyph inside a solid volt disc (the rail's one commercial action). */
+  /** Draw the glyph inside a solid cyan disc (the rail's one commercial action). */
   emphasis?: boolean;
   accessibilityValue?: string;
   accessibilityHint?: string;
@@ -42,7 +42,7 @@ function haptic() {
  * they turn on (success feedback).
  */
 export const RailButton = forwardRef<RailButtonHandle, RailButtonProps>(function RailButton(
-  { icon, activeIcon, label, caption, active, activeColor = color.primary, emphasis, accessibilityValue, accessibilityHint, onPress, testID },
+  { icon, activeIcon, label, caption, active, activeColor = color.artAccent, emphasis, accessibilityValue, accessibilityHint, onPress, testID },
   ref,
 ) {
   const press = usePressScale();

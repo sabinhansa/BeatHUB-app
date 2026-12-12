@@ -1,3 +1,4 @@
+import { coverColors } from "@/src/theme/palette";
 import { MOCK_BEATS } from "@/src/data/mockBeats";
 import { EMPTY_PROFILE, MOCK_RESPONSES, MOCK_SUBMISSIONS, PRODUCER_PROFILE, SEED_DRAFTS, SEED_PROFILES } from "@/src/data/mockData";
 import { storage } from "@/src/utils/storage";
@@ -155,7 +156,7 @@ export class MockRepository {
       genre: input.genre || "Unspecified",
       mood: input.mood.trim() || "Unspecified",
       tags: input.tags.split(/[\s,]+/).filter(Boolean).map((tag) => tag.startsWith("#") ? tag : `#${tag}`),
-      gradient: existing?.gradient ?? ["#0e2a1c", "#55E36B"],
+      gradient: existing?.gradient ?? [...coverColors[0]],
       previewDuration: existing?.previewDuration ?? 30,
       price: Number(input.price) || 0,
       licenseType: input.licenseType,

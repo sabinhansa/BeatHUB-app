@@ -21,15 +21,15 @@ describe("app icon assets (scripts/generate-app-icons.js)", () => {
     expect(fresh.equals(committed)).toBe(true);
   });
 
-  test("app.json points at the generated assets on the Night Volt canvas", () => {
+  test("app.json points at the generated assets on the black canvas", () => {
     const app = JSON.parse(readFileSync(join(process.cwd(), "app.json"), "utf8")).expo;
     expect(app.icon).toBe("./assets/images/icon.png");
-    expect(app.backgroundColor).toBe("#0F0A1A");
+    expect(app.backgroundColor).toBe("#05080B");
     expect(app.userInterfaceStyle).toBe("dark");
-    expect(app.android.adaptiveIcon).toEqual({ foregroundImage: "./assets/images/adaptive-icon.png", backgroundColor: "#0F0A1A" });
+    expect(app.android.adaptiveIcon).toEqual({ foregroundImage: "./assets/images/adaptive-icon.png", backgroundColor: "#05080B" });
     expect(app.web.favicon).toBe("./assets/images/favicon.png");
     const splash = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === "expo-splash-screen")[1];
-    expect(splash).toMatchObject({ image: "./assets/images/splash-image.png", imageWidth: 280, backgroundColor: "#0F0A1A" });
+    expect(splash).toMatchObject({ image: "./assets/images/splash-image.png", imageWidth: 280, backgroundColor: "#05080B" });
   });
 
   test("the rasterizer refuses curves instead of rendering them wrong", () => {

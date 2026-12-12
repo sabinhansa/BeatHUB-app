@@ -1,0 +1,59 @@
+import { setAudioModeAsync } from "expo-audio";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
+
+import type { Post } from "@/src/contracts/m1";
+import { audiblePost, feedPlayer } from "@/src/feed/playback";
+import { useLivePreview } from "@/src/feed/useLivePreview";
+
+/** Keeps the app's foreground state, so the feed pauses when the app goes to the background. */
+function useAppActive(): boolean {
+  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => setActive(next === "active"));
+    return () => sub.remove();
+  }, []);
+  return active;
+}
+
+export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused: boolean, live: boolean) {
+  const appActive = useAppActive();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [pausedId, setPausedId] = useState<string | null>(null);
+  // Bundled media play even with the ring/silent switch on, like any social feed.
+  useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); }, []);
+
+  const currentActive = activeId && byId.has(activeId) ? activeId : posts[0]?.id ?? null;
+  const audible = audiblePost(currentActive, pausedId, focused && appActive);
+
+  // One player for the feed: a new active post stops the previous one before it starts.
+  useEffect(() => {
+    if (audible) feedPlayer.play(audible);
+    else feedPlayer.stop();
+  }, [audible]);
+  useEffect(() => () => feedPlayer.stop(), []);
+
+  // Live sessions play the signed preview (ticket renewed once on expiry); fixtures keep the stand-in.
+  const livePreview = useLivePreview(live, audible ? byId.get(audible) ?? null : null);
+
+  const activeRef = useRef<string | null>(null);
+  const onActiveChange = useCallback((post: Post | null) => {
+    const id = post?.id ?? null;
+    if (id === activeRef.current) return; // viewability can repeat the same post; only a new one counts
+    activeRef.current = id;
+    setActiveId(id);
+    setPausedId(null); // a newly reached post always starts playing
+  }, []);
+
+  const onTogglePlay = useCallback((post: Post) => {
+    setPausedId((current) => (current === post.id ? null : post.id));
+  }, []);
+
+  const resetPlayback = useCallback(() => {
+    activeRef.current = null;
+    setActiveId(null);
+    setPausedId(null);
+  }, []);
+
+  return { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback };
+}

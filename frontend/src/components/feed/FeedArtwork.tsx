@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View, ViewStyle } from "react-native";
 
+import { palette, tone } from "@/src/theme/palette";
+
 // Deterministic flat artwork. No cover URL is ever loaded, so the feed works offline and the
 // fixture `fixtures.invalid` references are never requested. Each id picks one of ten flat palettes
 // and one of eight poster compositions (sunset, vinyl, bauhaus tiles, equaliser, scallop waves,
 // stripes, orbit, checker), so neighbouring posts never look alike. Flat fills only: no gradients,
-// glow or blur (Night Volt). Bright and dark palettes are both seeded on purpose: overlay legibility
+// glow or blur. Bright and dark palettes are both seeded on purpose: overlay legibility
 // has to hold over the worst case, not just a flattering one.
 
 export interface ArtworkLook {
@@ -19,16 +21,16 @@ export interface ArtworkLook {
 }
 
 export const ARTWORK_LOOKS: ArtworkLook[] = [
-  { colors: ["#FFE8A3", "#1F2A6B"], accent: "#FF6B4A", detail: "#FFFFFF", tone: "bright" },
-  { colors: ["#BFF5DC", "#10231D"], accent: "#0E7C66", detail: "#FF5DA2", tone: "bright" },
-  { colors: ["#FFC9B0", "#2B1B3D"], accent: "#E23E57", detail: "#FFE66D", tone: "bright" },
-  { colors: ["#E4D4FF", "#1A1033"], accent: "#FF8A3D", detail: "#FFFFFF", tone: "bright" },
-  { colors: ["#A8E0FF", "#003F7D"], accent: "#FFD23F", detail: "#FFFFFF", tone: "bright" },
-  { colors: ["#14112B", "#3D2C8D"], accent: "#FF4D6D", detail: "#FFD6E0", tone: "dark" },
-  { colors: ["#0B2E23", "#1D6E52"], accent: "#F2C14E", detail: "#F7F3E3", tone: "dark" },
-  { colors: ["#3A0D17", "#7A1E35"], accent: "#FF8C61", detail: "#FFE3D3", tone: "dark" },
-  { colors: ["#061A26", "#0E4D64"], accent: "#3DDBD9", detail: "#F5F5F5", tone: "dark" },
-  { colors: ["#24160F", "#5C3A21"], accent: "#FF9F1C", detail: "#FDF0D5", tone: "dark" },
+  { colors: [tone.ice, palette.slate], accent: palette.cyan, detail: palette.white, tone: "bright" },
+  { colors: [tone.frost, tone.deep], accent: tone.ocean, detail: palette.white, tone: "bright" },
+  { colors: [palette.white, tone.selected], accent: palette.cyan, detail: tone.sky, tone: "bright" },
+  { colors: [tone.mist, tone.raised], accent: tone.ocean, detail: palette.white, tone: "bright" },
+  { colors: [tone.sky, palette.black], accent: palette.white, detail: tone.ocean, tone: "bright" },
+  { colors: [palette.black, tone.edge], accent: palette.cyan, detail: tone.frost, tone: "dark" },
+  { colors: [palette.slate, tone.ocean], accent: tone.sky, detail: palette.white, tone: "dark" },
+  { colors: [tone.deep, tone.steel], accent: tone.frost, detail: palette.cyan, tone: "dark" },
+  { colors: [tone.raised, tone.ocean], accent: palette.cyan, detail: tone.ice, tone: "dark" },
+  { colors: [palette.black, tone.selected], accent: palette.white, detail: tone.sky, tone: "dark" },
 ];
 
 export const ARTWORK_STYLES = ["sunset", "vinyl", "bauhaus", "eq", "waves", "stripes", "orbit", "checker"] as const;

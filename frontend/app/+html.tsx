@@ -9,7 +9,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <title>BeatHUB</title>
-        <meta name="theme-color" content="#000000" />
+        <meta name="theme-color" content="#05080B" />
         <meta
           name="description"
           content="Discover beats, record demos and trade with other creators on BeatHUB."

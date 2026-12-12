@@ -4,21 +4,17 @@
 import { defaultLicenseTiers } from "@/src/data/shopPricing";
 import { AUDIO } from "@/src/media/catalog";
 import type { Listing, ListingArtwork } from "@/src/types/shop";
+import { coverColors } from "@/src/theme/palette";
 
 const KAIYO = { producerId: "producer_kaiyo", producerName: "Kaiyo", producerHandle: "@kaiyo" } as const;
 
 /** Rounds to a .99 price point (same rule as the Shop catalog). */
 const point = (cents: number) => Math.max(99, Math.round(cents / 500) * 500 - 1);
 
-const ART: ListingArtwork[] = [
-  { color: "#2B1F3D", ink: "#CCFF00", motif: 0 },
-  { color: "#17302A", ink: "#9FF2D7", motif: 1 },
-  { color: "#3D1E1E", ink: "#FFB199", motif: 2 },
-  { color: "#1E2B3D", ink: "#A9C8FF", motif: 3 },
-  { color: "#3A3217", ink: "#F5DD8A", motif: 0 },
-  { color: "#2E1530", ink: "#F2A7E6", motif: 1 },
-  { color: "#33241A", ink: "#F7C59F", motif: 2 },
-];
+const ART: ListingArtwork[] = [0, 6, 2, 3, 4, 5, 7].map((seed, index) => {
+  const [color, ink] = coverColors[seed];
+  return { color, ink, motif: index % 4 };
+});
 
 interface OwnerSeed {
   id: string;

@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
     bottom: 6,
     height: feedLayout.laneUnderline.height,
     borderRadius: 1,
-    backgroundColor: color.artText,
+    backgroundColor: color.artAccent,
   },
 });

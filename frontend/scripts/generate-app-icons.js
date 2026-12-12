@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * Generates the BeatHUB app icon, Android adaptive foreground, splash mark, in-app mark and web
- * favicon from the owner-approved Play B / Night Volt SVG (issue 32).
+ * favicon from the owner-approved cyan Play B SVG.
  *
  *   node ./scripts/generate-app-icons.js          write the PNGs into assets/images/
  *   node ./scripts/generate-app-icons.js --check  exit 1 if a committed PNG differs from a fresh render
  *
  * The source is flat geometry: one ground <rect> and <path>s made only of straight segments
  * (M/L/H/V/Z), filled nonzero or evenodd, plus one thin stroke that seals the seams between the
- * lime face and the purple side. This script rasterizes that subset directly (16 sub-scanlines per
+ * cyan face and its shaded side. This script rasterizes that subset directly (16 sub-scanlines per
  * pixel with exact horizontal span coverage) and encodes PNGs with Node's zlib, so it needs no
  * native image library and gives byte-identical output on every machine. Anything outside the
  * subset throws, so a changed source cannot render silently wrong.
@@ -17,10 +17,10 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const zlib = require("node:zlib");
+const { encodePng } = require("./encode-png");
 
 const FRONTEND = path.resolve(__dirname, "..");
-const SOURCE = path.resolve(FRONTEND, "../design/app-icon/play-b-volt.svg");
+const SOURCE = path.resolve(FRONTEND, "../design/app-icon/play-b-cyan.svg");
 const OUT_DIR = path.join(FRONTEND, "assets/images");
 
 /** Every output: size in px, the source window it shows, and whether the ground is painted. */
@@ -254,59 +254,6 @@ function render(parsed, { size, window, ground }) {
     rgba[p * 4 + 3] = Math.round(a * 255);
   }
   return rgba;
-}
-
-// ---------------------------------------------------------------------------------------------
-// PNG encoding (8-bit RGB when opaque, RGBA otherwise)
-
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(buffer) {
-  let c = 0xffffffff;
-  for (const byte of buffer) c = CRC_TABLE[(c ^ byte) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function chunk(type, data) {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-}
-
-function encodePng(rgba, size, opaque) {
-  const channels = opaque ? 3 : 4;
-  const raw = Buffer.alloc((size * channels + 1) * size);
-  for (let y = 0; y < size; y++) {
-    const rowStart = y * (size * channels + 1);
-    raw[rowStart] = 0; // filter: none
-    for (let x = 0; x < size; x++) {
-      const src = (y * size + x) * 4;
-      const dst = rowStart + 1 + x * channels;
-      for (let ch = 0; ch < channels; ch++) raw[dst + ch] = rgba[src + ch];
-    }
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header[8] = 8;
-  header[9] = opaque ? 2 : 6;
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", zlib.deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
 }
 
 // ---------------------------------------------------------------------------------------------

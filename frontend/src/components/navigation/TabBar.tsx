@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
 
@@ -71,24 +71,51 @@ export function NightVoltTabBar({
   const x = useSharedValue(0);
   const stretch = useSharedValue(1);
   const shown = useSharedValue(0);
+  /** The slot the pill is on or travelling to, so a press and the focus change never start the same slide twice. */
+  const target = useRef(-1);
+
+  /**
+   * Slides the pill to a slot. A press calls it before navigating, so the pill leaves at once on the
+   * UI thread even while the next screen mounts (a cold tab used to hold the JS thread and the pill
+   * then jumped late); the focus effect below calls it too and settles any other change of tab.
+   */
+  const slideTo = useCallback(
+    (slot: number) => {
+      if (slot === target.current || slotWidth <= 0) return;
+      const from = target.current;
+      target.current = slot;
+      const to = slot * slotWidth + (slotWidth - TAB_PILL.width) / 2;
+      if (reduce || from < 0) {
+        x.value = to;
+      } else {
+        // Shared layout move: ease-in-out, a little longer for longer trips so a jump across the bar
+        // still reads as a slide, stretching along the travel and settling back, no overshoot.
+        const span = Math.min(1, (Math.abs(slot - from) - 1) / Math.max(1, slotCount - 2));
+        const ms = Math.round(duration.base + (duration.slow - duration.base) * span);
+        x.value = withTiming(to, { duration: ms, easing: easing.move });
+        stretch.value = withSequence(
+          withTiming(1 + (scale.knobStretch - 1) * 1.5, { duration: ms / 2, easing: easing.move }),
+          withTiming(1, { duration: ms / 2, easing: easing.move }),
+        );
+      }
+      shown.value = withTiming(1, { duration: duration.fast, easing: easing.enter });
+    },
+    [reduce, shown, slotCount, slotWidth, stretch, x],
+  );
+
   useEffect(() => {
     if (focusedSlot < 0 || slotWidth <= 0) {
+      target.current = -1;
       shown.value = withTiming(0, { duration: exit(duration.fast), easing: easing.exit });
       return;
     }
-    const to = focusedSlot * slotWidth + (slotWidth - TAB_PILL.width) / 2;
-    if (reduce || shown.value === 0) {
-      x.value = to;
-    } else {
-      // Shared layout move: ease-in-out, stretching along the travel and settling back, no overshoot.
-      x.value = withTiming(to, { duration: duration.base, easing: easing.move });
-      stretch.value = withSequence(
-        withTiming(1 + (scale.knobStretch - 1) * 1.5, { duration: duration.base / 2, easing: easing.move }),
-        withTiming(1, { duration: duration.base / 2, easing: easing.move }),
-      );
-    }
-    shown.value = withTiming(1, { duration: duration.fast, easing: easing.enter });
-  }, [focusedSlot, reduce, shown, slotWidth, stretch, x]);
+    slideTo(focusedSlot);
+  }, [focusedSlot, shown, slideTo, slotWidth]);
+
+  // A new width (rotation, split screen) moves the pill under its slot without a slide.
+  useEffect(() => {
+    if (slotWidth > 0 && target.current >= 0) x.value = target.current * slotWidth + (slotWidth - TAB_PILL.width) / 2;
+  }, [slotWidth, x]);
 
   const indicator = useAnimatedStyle(() => ({
     opacity: shown.value,
@@ -102,7 +129,7 @@ export function NightVoltTabBar({
 
   // Exactly equal slots once the row is measured; equal flex shares until then.
   const slotStyle = slotWidth > 0 ? { width: slotWidth, flexGrow: 0, flexShrink: 0 } : styles.slotFlex;
-  const centerNode = center ? <View key="__center" style={[styles.center, slotStyle]} testID="tab-slot-center">{center}</View> : null;
+  const centerNode = center ? <View key="__center" style={[styles.center, slotStyle]} testID="tab-slot-center"><View style={styles.centerBox}>{center}</View></View> : null;
 
   const items: React.ReactNode[] = [];
   specs.forEach((spec, i) => {
@@ -117,7 +144,9 @@ export function NightVoltTabBar({
     const { options } = descriptors[route.key];
     const onPress = () => {
       const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-      if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+      if (focused || event.defaultPrevented) return;
+      slideTo(slotOf(i));
+      navigation.navigate(route.name, route.params);
     };
     const onLongPress = () => navigation.emit({ type: "tabLongPress", target: route.key });
     items.push(
@@ -182,8 +211,10 @@ const styles = StyleSheet.create({
   },
   // The icon sits in a box the size of the pill, so icon, pill and label share one centre line.
   iconBox: { width: TAB_PILL.width, height: TAB_PILL.height, alignItems: "center", justifyContent: "center" },
-  // The Create button shares the icons' centre line (pill top + half the pill).
-  center: { minHeight: layout.tabBarHeight, alignItems: "center", justifyContent: "flex-start", paddingTop: TAB_PILL.top + (TAB_PILL.height - 32) / 2 },
+  // The Create slot has the same box as a tab (pill top inset, pill, gap, one label line) and
+  // centres the button in it, so the button lines up with the tabs' icon-and-label stacks.
+  center: { minHeight: layout.tabBarHeight, alignItems: "center", justifyContent: "flex-start", paddingTop: TAB_PILL.top },
+  centerBox: { height: TAB_PILL.height + 1 + (textStyles.tab.lineHeight ?? 14), alignItems: "center", justifyContent: "center" },
   label: { ...textStyles.tab, textAlign: "center" },
   labelOn: { ...weight.semibold },
   badge: {

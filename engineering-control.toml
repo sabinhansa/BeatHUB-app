@@ -1,0 +1,155 @@
+[project]
+repo = "sabinhansa/BeatHUB-app"
+profile = "local-personal"
+base_ref = "main"
+
+[policy]
+reserve_percent = 15
+prediction_margin_percent = 30
+refresh_seconds = 40
+freshness_seconds = 300
+max_workers = 2
+significant_change_points = 5
+
+[routes.backend.low]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "low"
+estimate = 3
+
+[routes.backend.standard]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "medium"
+estimate = 6
+
+[routes.backend.complex]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "high"
+estimate = 10
+
+[routes.frontend.low]
+provider = "claude"
+model = "claude-haiku-5-5"
+effort = "low"
+estimate = 3
+
+[routes.frontend.standard]
+provider = "claude"
+model = "claude-sonnet-5-5"
+effort = "medium"
+estimate = 6
+
+[routes.frontend.complex]
+provider = "claude"
+model = "claude-sonnet-5-5"
+effort = "high"
+estimate = 10
+
+[routes.qa.low]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "low"
+estimate = 3
+
+[routes.qa.standard]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "medium"
+estimate = 6
+
+[routes.qa.complex]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "high"
+estimate = 10
+
+# Cross-provider failover is opt-in. It stays disabled until simulations are validated and the operator
+# enables it. Each alternate needs its own approval fingerprint and a one-shot confirmation. Complex backend
+# and QA work (security, schema, authentication) has no alternate by design.
+[failover]
+enabled = false
+reserve_percent = 25
+max_workers = 1
+min_wait_seconds = 2700
+outage_grace_seconds = 900
+
+[failover.routes.backend.low]
+provider = "claude"
+model = "claude-haiku-5-5"
+effort = "low"
+estimate = 3
+
+[failover.routes.backend.standard]
+provider = "claude"
+model = "claude-sonnet-5-5"
+effort = "medium"
+estimate = 6
+
+[failover.routes.qa.low]
+provider = "claude"
+model = "claude-haiku-5-5"
+effort = "low"
+estimate = 3
+
+[failover.routes.qa.standard]
+provider = "claude"
+model = "claude-sonnet-5-5"
+effort = "medium"
+estimate = 6
+
+[failover.routes.frontend.low]
+provider = "codex"
+model = "gpt-6-luna"
+effort = "low"
+estimate = 3
+
+[failover.routes.frontend.standard]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "medium"
+estimate = 6
+
+# Exclusive management roles rotate to a fresh session before context or quota runs out.
+# Successor admission may use the coordination reserve down to the floor.
+[management]
+roles = ["technical-lead", "project-manager", "resource-control"]
+warn_percent = 60
+rotate_percent = 75
+context_freshness_seconds = 900
+floor_percent = 5
+handoff_cost_percent = 3
+lease_seconds = 1800
+preference = ["claude", "codex"]
+
+# Context is read natively from each CLI's own session record. Absolute token ceilings keep long sessions sharp on
+# very large windows. When no fresh reading exists, a session rotates after milestone_checkpoints handoff commits
+# or max_session_seconds, whichever comes first.
+rotate_tokens = 450000
+warn_tokens = 350000
+milestone_checkpoints = 3
+max_session_seconds = 21600
+handoff_timeout_seconds = 900
+
+# Windows the session record does not state. Orca workspaces (display names) are reused when safe.
+[management.context_windows]
+claude-opus-5-5 = 1000000
+claude-sonnet-5-5 = 1000000
+claude-haiku-5-5 = 1000000
+
+[management.workspaces.technical-lead]
+codex = "technical lead"
+claude = "technical lead reserve"
+
+[management.routes.claude]
+provider = "claude"
+model = "claude-sonnet-5-5"
+effort = "high"
+estimate = 6
+
+[management.routes.codex]
+provider = "codex"
+model = "gpt-6.2-sol"
+effort = "high"
+estimate = 6

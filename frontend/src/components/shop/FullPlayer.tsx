@@ -18,14 +18,18 @@ const KNOB = 14;
 const SKIP = 10;
 
 /** Full-track player for a listing: scrubber, elapsed and total time, -10 s, play, +10 s. */
-export function FullPlayer({ listing, testID = "full-player" }: { listing: Listing; testID?: string }) {
+/**
+ * `onScrubbingChange` reports when the knob is held, so a parent ScrollView can stop scrolling and
+ * leave the horizontal drag to the scrubber.
+ */
+export function FullPlayer({ listing, onScrubbingChange, testID = "full-player" }: { listing: Listing; onScrubbingChange?: (held: boolean) => void; testID?: string }) {
   const clip = useMemo(() => fullClip(listing), [listing]);
   const win = previewWindowFor(listing);
   if (!clip || !win) return null;
-  return <FullPlayerInner clip={clip} windowStart={win.startSec} windowEnd={win.endSec} title={listing.title} testID={testID} />;
+  return <FullPlayerInner clip={clip} windowStart={win.startSec} windowEnd={win.endSec} title={listing.title} onScrubbingChange={onScrubbingChange} testID={testID} />;
 }
 
-function FullPlayerInner({ clip, windowStart, windowEnd, title, testID }: { clip: Clip; windowStart: number; windowEnd: number; title: string; testID: string }) {
+function FullPlayerInner({ clip, windowStart, windowEnd, title, onScrubbingChange, testID }: { clip: Clip; windowStart: number; windowEnd: number; title: string; onScrubbingChange?: (held: boolean) => void; testID: string }) {
   const { playing } = useClip(clip.key);
   const fade = useCrossfade(playing);
   const total = clip.end;
@@ -41,7 +45,7 @@ function FullPlayerInner({ clip, windowStart, windowEnd, title, testID }: { clip
   return (
     <View style={styles.root} testID={testID}>
       <AppText variant="meta" tone="secondary">Full preview</AppText>
-      <Scrubber clip={clip} windowStart={windowStart} windowEnd={windowEnd} title={title} onDrag={setDragSec} testID={`${testID}-scrubber`} />
+      <Scrubber clip={clip} windowStart={windowStart} windowEnd={windowEnd} title={title} onDrag={setDragSec} onScrubbingChange={onScrubbingChange} testID={`${testID}-scrubber`} />
       <View style={styles.times}>
         <AppText variant="meta" tone="secondary" testID={`${testID}-elapsed`}>{formatClock(elapsed)}</AppText>
         <AppText variant="meta" tone="secondary" testID={`${testID}-total`}>{formatClock(total)}</AppText>
@@ -79,7 +83,7 @@ function FullPlayerInner({ clip, windowStart, windowEnd, title, testID }: { clip
  * on release (clamped to [0, duration - 0.1]) before playback resumes if it was playing. The knob
  * stretches 12% along the track while held. The producer's preview window is a faint band.
  */
-export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, testID }: { clip: Clip; windowStart?: number; windowEnd?: number; title: string; onDrag?: (sec: number | null) => void; testID?: string }) {
+export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, onScrubbingChange, testID }: { clip: Clip; windowStart?: number; windowEnd?: number; title: string; onDrag?: (sec: number | null) => void; onScrubbingChange?: (held: boolean) => void; testID?: string }) {
   const reduce = useReducedMotion();
   const s = useShopAudio();
   const total = Math.max(0.1, clip.end);
@@ -92,7 +96,9 @@ export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, testID }
 
   const begin = useCallback(() => {
     wasPlaying.current = pauseClip(clip.key);
-  }, [clip.key]);
+    onScrubbingChange?.(true);
+  }, [clip.key, onScrubbingChange]);
+  const unlock = useCallback(() => onScrubbingChange?.(false), [onScrubbingChange]);
   const drag = useCallback((sec: number) => onDrag?.(sec), [onDrag]);
   const release = useCallback((sec: number) => {
     seekClip(clip, sec, wasPlaying.current);
@@ -111,6 +117,7 @@ export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, testID }
       return Math.max(0, Math.min(raw, total - 0.1));
     };
     const pan = Gesture.Pan()
+      .withTestId(`${testID ?? "scrubber"}-pan`)
       .activeOffsetX([-3, 3])
       .failOffsetY([-14, 14])
       .onStart((e) => {
@@ -130,6 +137,7 @@ export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, testID }
       })
       .onFinalize(() => {
         dragging.value = withTiming(0, { duration: reduce ? 0 : duration.fast, easing: easing.exit });
+        runOnJS(unlock)();
       });
     const tap = Gesture.Tap()
       .maxDistance(8)
@@ -140,7 +148,7 @@ export function Scrubber({ clip, windowStart, windowEnd, title, onDrag, testID }
         runOnJS(tapTo)(sec);
       });
     return Gesture.Race(pan, tap);
-  }, [begin, drag, dragX, dragging, position, reduce, release, tapTo, total, width]);
+  }, [begin, drag, dragX, dragging, position, reduce, release, tapTo, testID, total, unlock, width]);
 
   const headX = useAnimatedStyle(() => {
     const held = dragging.value > 0.001;

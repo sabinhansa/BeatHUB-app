@@ -35,6 +35,7 @@ export default function ListingScreen() {
   const [compare, setCompare] = useState(false);
   const [offer, setOffer] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
   const cartPulse = usePulse();
 
   useEffect(() => { if (listing) setOption(defaultOptionId(listing)); }, [listing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -95,7 +96,7 @@ export default function ListingScreen() {
         </Animated.View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} scrollEnabled={!scrubbing}>
         <View style={styles.hero}>
           <View>
             <ListingArt artwork={listing.artwork} type={listing.type} size={124} rounded={radius.lg} />
@@ -118,7 +119,7 @@ export default function ListingScreen() {
 
         {win ? (
           <View style={styles.gutter}>
-            <FullPlayer listing={listing} testID="listing-player" />
+            <FullPlayer listing={listing} onScrubbingChange={setScrubbing} testID="listing-player" />
           </View>
         ) : null}
 

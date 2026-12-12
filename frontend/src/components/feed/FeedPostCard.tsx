@@ -176,8 +176,11 @@ function FeedPostCardBase({
       .minDuration(feedLayout.holdMs)
       .maxDistance(10)
       .runOnJS(true)
-      .onBegin(() => latest.current.onGestureLock(true))
+      // Lock paging only once the hold is recognised (finger still for 450 ms). Locking on touch-down
+      // flipped scrollEnabled off at the start of every swipe, and depending on when that JS update
+      // landed the native scroll gesture was cancelled, so some swipes needed a second try.
       .onStart(() => {
+        latest.current.onGestureLock(true);
         haptic();
         latest.current.onOpenHub(latest.current.post, "hold");
       })

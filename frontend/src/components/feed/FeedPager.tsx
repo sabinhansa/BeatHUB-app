@@ -77,8 +77,9 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
       onEndReachedThreshold={0.6}
       initialNumToRender={2}
       maxToRenderPerBatch={2}
+      // No removeClippedSubviews: with a three-page window it saves nothing, and on Android it detaches
+      // the neighbouring VideoView, whose surface then has to be rebuilt mid-swipe.
       windowSize={3}
-      removeClippedSubviews
       renderItem={({ item }) => renderPost(item, { active: item.id === activeId, height, setGestureLock })}
       testID="feed-pager"
     />

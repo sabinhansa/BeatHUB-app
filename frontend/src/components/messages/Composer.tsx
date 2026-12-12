@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
-import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { Platform, StyleSheet, TextInput, View, type NativeSyntheticEvent, type TextInputKeyPressEventData } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { AnimatedIconSwap, PressableScale } from "@/src/components/ui";
@@ -21,7 +21,7 @@ export interface ComposerProps {
 /**
  * Chat composer: attach (+), a growing text field and Send. Send masks from panel to volt as soon
  * as there is something to send (the glyph crossfades with it) and pulses once the message is
- * stored.
+ * stored. Return/Enter sends; on web Shift+Enter still adds a new line.
  */
 export const Composer = forwardRef<TextInput, ComposerProps>(function Composer({ value, onChange, onSend, onAttach, sentKey, peerName }, ref) {
   const ready = value.trim().length > 0;
@@ -31,6 +31,15 @@ export const Composer = forwardRef<TextInput, ComposerProps>(function Composer({
   useEffect(() => {
     if (sentKey > 0) run();
   }, [run, sentKey]);
+  // Web: a multiline field would insert a newline on Enter. Send instead, keep focus in the field,
+  // and leave Shift+Enter and IME composition alone.
+  const onKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData & { shiftKey?: boolean; isComposing?: boolean }>) => {
+    if (Platform.OS !== "web") return;
+    const { key, shiftKey, isComposing } = e.nativeEvent;
+    if (key !== "Enter" || shiftKey || isComposing) return;
+    e.preventDefault();
+    if (ready) onSend();
+  };
   return (
     <View style={styles.row}>
       <PressableScale onPress={onAttach} haptics="light" accessibilityRole="button" accessibilityLabel="Attach" accessibilityHint="Share a beat, listing, demo, offer or service request" style={styles.attach} testID="composer-attach">
@@ -44,6 +53,14 @@ export const Composer = forwardRef<TextInput, ComposerProps>(function Composer({
           placeholder={`Message ${peerName}`}
           placeholderTextColor={color.outline}
           multiline
+          // Native: Return sends and the keyboard stays up for the next message.
+          submitBehavior="submit"
+          returnKeyType="send"
+          enablesReturnKeyAutomatically
+          onSubmitEditing={() => {
+            if (ready) onSend();
+          }}
+          onKeyPress={onKeyPress}
           numberOfLines={Platform.OS === "web" ? 1 : undefined}
           maxLength={MESSAGE_MAX_LENGTH}
           style={styles.input}

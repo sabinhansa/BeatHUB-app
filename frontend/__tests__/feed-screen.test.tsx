@@ -256,6 +256,24 @@ describe("liking", () => {
 });
 
 describe("playback (PM gate: only the active post plays, swiping stops the prior audio)", () => {
+  test("a post reached by swiping starts playing with no play or pause icon over it", async () => {
+    await mount();
+    await waitFor(() => expect(cards().length).toBeGreaterThan(1));
+    const posts = pager().props.data as Post[];
+    const glyph = (id: string) =>
+      screen.queryByTestId(`feed-paused-${id}`, { includeHiddenElements: true }) ??
+      screen.queryByTestId(`feed-resumed-${id}`, { includeHiddenElements: true });
+    swipeTo(posts[1]);
+    expect(feedPlayer.current()).toBe(posts[1].id);
+    expect(glyph(posts[1].id)).toBeNull();
+    swipeTo(posts[0]);
+    expect(glyph(posts[0].id)).toBeNull();
+    // Resuming the post already on screen still confirms with a brief Pause icon.
+    tap(posts[0].id);
+    tap(posts[0].id);
+    expect(screen.getByTestId(`feed-resumed-${posts[0].id}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
   test("the first post plays; a single tap pauses and resumes it without liking", async () => {
     await mount();
     await waitFor(() => expect(cards().length).toBeGreaterThan(0));

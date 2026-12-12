@@ -89,8 +89,13 @@ function haptic() {
 function PlayGlyph({ postId, active, playing }: { postId: string; active: boolean; playing: boolean }) {
   const [flash, setFlash] = useState(false);
   const wasPlaying = useRef(playing);
+  const wasActive = useRef(active);
   useEffect(() => {
-    if (active && playing && !wasPlaying.current) {
+    // Only a resume on the post already on screen flashes Pause. A post that just became active
+    // (after a swipe) starts playing with nothing over it.
+    const resumed = active && wasActive.current && playing && !wasPlaying.current;
+    wasActive.current = active;
+    if (resumed) {
       setFlash(true);
       const timer = setTimeout(() => setFlash(false), 450);
       wasPlaying.current = playing;
@@ -106,7 +111,7 @@ function PlayGlyph({ postId, active, playing }: { postId: string; active: boolea
   if (!active) return null;
   return (
     <View style={[styles.center, { pointerEvents: "none" }]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[styles.playDisc, wrap]} testID={!playing ? `feed-paused-${postId}` : undefined}>
+      <Animated.View style={[styles.playDisc, wrap]} testID={!playing ? `feed-paused-${postId}` : flash ? `feed-resumed-${postId}` : undefined}>
         <Animated.View style={[styles.stack, fade.offStyle]}>
           <Ionicons name="play" size={feedLayout.pausedGlyph + 8} color={color.artText} style={styles.playNudge} />
         </Animated.View>

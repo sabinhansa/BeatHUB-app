@@ -24,6 +24,7 @@ export default function PurchaseDetail() {
   const routes = useShopRoutes();
   const { purchases, getListing } = useData();
   const purchase = purchases.find((p) => p.id === String(id));
+  const [scrubbing, setScrubbing] = useState(false);
   useStopPreviewOnBlur();
   // Opened from Profile > Purchases: Back returns to that tab, not to the Shop stack underneath.
   const back = () => {
@@ -46,7 +47,7 @@ export default function PurchaseDetail() {
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="shop-purchase">
       <Header title="Purchase" onBack={back} />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} scrollEnabled={!scrubbing}>
         <View style={styles.hero}>
           {listing ? <ListingArt artwork={listing.artwork} type={listing.type} size={64} /> : null}
           <View style={styles.flex}>
@@ -55,7 +56,7 @@ export default function PurchaseDetail() {
           </View>
         </View>
 
-        {listing ? <FullPlayer listing={listing} testID="purchase-player" /> : null}
+        {listing ? <FullPlayer listing={listing} onScrubbingChange={setScrubbing} testID="purchase-player" /> : null}
 
         <View style={styles.card}>
           <AppText variant="bodyStrong">{purchase.optionName}</AppText>

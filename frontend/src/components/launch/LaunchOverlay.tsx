@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { InteractionManager, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   interpolate,
@@ -32,6 +32,11 @@ const SPIN_MS = 700;
 const WORD_DELAY_MS = 360;
 const WORD_MS = motionTokens.launchMs - WORD_DELAY_MS;
 const HOLD_MS = 120;
+/**
+ * Pause between the destination mounting and the spin starting. It covers the native splash's own
+ * hide fade (200 ms in builds, Expo Go's is similar) so the spin is never played behind it.
+ */
+const PRE_ROLL_MS = 260;
 
 interface LaunchOverlayProps {
   motion: Exclude<LaunchMotion, "none">;
@@ -41,8 +46,8 @@ interface LaunchOverlayProps {
 }
 
 /**
- * Cold-start brand moment, drawn over the navigator on the UI thread. "spin": the Play B mark
- * spins once while it swipes up into the lockup and the wordmark swipes in (about 1 s), then the
+ * Cold-start brand moment, drawn over the navigator on the UI thread. "spin": once the destination
+ * has rendered underneath, the Play B mark spins once while it swipes up into the lockup and the wordmark swipes in (about 1 s), then the
  * overlay fades to the destination. "fade" (Reduce Motion): the static mark fades out.
  */
 export function LaunchOverlay({ motion, ready, onDone }: LaunchOverlayProps) {
@@ -51,16 +56,35 @@ export function LaunchOverlay({ motion, ready, onDone }: LaunchOverlayProps) {
   const veil = useSharedValue(1);
   const [settled, setSettled] = useState(motion === "fade");
 
+  // The spin waits, with the mark held exactly where the native splash drew it, until the
+  // destination has mounted underneath and the first frames after it are painted. Starting on the
+  // first JS frame played the whole spin behind the native splash, or while the UI thread was busy
+  // laying out the feed, so on a phone only the settled lockup was ever seen.
+  const [started, setStarted] = useState(false);
   useEffect(() => {
-    if (motion !== "spin") return;
-    spin.value = withTiming(1, { duration: SPIN_MS, easing: Easing.bezier(0.6, 0, 0.25, 1) });
+    if (motion !== "spin" || !ready || started) return;
+    let frame = 0;
+    const task = InteractionManager.runAfterInteractions(() => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => setStarted(true));
+      });
+    });
+    return () => {
+      task.cancel();
+      cancelAnimationFrame(frame);
+    };
+  }, [motion, ready, started]);
+
+  useEffect(() => {
+    if (motion !== "spin" || !started) return;
+    spin.value = withDelay(PRE_ROLL_MS, withTiming(1, { duration: SPIN_MS, easing: Easing.bezier(0.6, 0, 0.25, 1) }));
     word.value = withDelay(
-      WORD_DELAY_MS,
+      PRE_ROLL_MS + WORD_DELAY_MS,
       withTiming(1, { duration: WORD_MS, easing: Easing.out(Easing.cubic) }, (finished) => {
         if (finished) runOnJS(setSettled)(true);
       }),
     );
-  }, [motion, spin, word]);
+  }, [motion, started, spin, word]);
 
   useEffect(() => {
     if (!ready || !settled) return;

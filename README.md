@@ -84,9 +84,22 @@ frontend/               Expo mobile app (screens in app/, components and data la
 apps/web-dashboard/     Landing page, waitlists and admin dashboard
 fixtures/               SQL catalog fixture for the dashboard
 design/app-icon/        Source SVG for the app icon
-docs/screenshots/       Screenshots used in this README
+docs/                   Architecture, decisions, project state, demo script and screenshots
+tools/, tests/          Engineering control service that ran the AI workers, and its tests
 ```
 
 ## How it was built
 
 BeatHUB was built by one person working with AI coding agents. Claude Code did the frontend, UX and animation work and Codex did backend and data work, with a technical-lead agent splitting the work into small tasks, reviewing each one and merging it through pull requests. Every change in this repository's history came in as a reviewed pull request. The AI conversation history from the build is included with the hand-in.
+
+The rules the agents worked under are in [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md), and the [model routing policy](docs/MODEL_ROUTING.md) says which model did what.
+
+## Engineering docs
+
+- [Architecture](docs/ARCHITECTURE.md), [frontend architecture](docs/frontend-architecture.md) and [decisions](docs/DECISIONS.md)
+- [Project state](docs/PROJECT_STATE.md), [tasks](docs/TASKS.md) and [latest handoff](docs/HANDOFF.md)
+- [Demo script](docs/DEMO_SCRIPT.md) and [motion rules](docs/motion.md)
+- [Engineering workflow](docs/engineering-workflow.md) and [model routing](docs/MODEL_ROUTING.md)
+- [Product roadmap](docs/management/ROADMAP.md) and [pilot checklist](docs/todo.md)
+- [Multi-user playground](docs/playground.md), [sandbox media ingest](docs/sandbox-ingest.md) and [sandbox moderation](docs/sandbox-moderation.md)
+- [Orca control service and dashboard](tools/engineering_control/README.md), [project management](docs/management/PROJECT_MANAGER.md) and [resource plan](docs/management/RESOURCE_PLAN.md)

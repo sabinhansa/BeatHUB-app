@@ -32,7 +32,7 @@ export default function Purchases() {
         contentContainerStyle={purchases.length ? styles.list : styles.fill}
         renderItem={({ item, index }) => <PurchaseRow purchase={item} index={index} />}
         ListEmptyComponent={
-          <EmptyState fill icon="library-outline" title="No purchases yet" message="Licenses, kits and services you buy land here with their files." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+          <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
         }
       />
     </SafeAreaView>

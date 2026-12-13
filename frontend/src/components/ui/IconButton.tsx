@@ -6,7 +6,7 @@ import Animated from "react-native-reanimated";
 import { AnimatedIconSwap } from "@/src/components/ui/AnimatedIconSwap";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { HapticKind, useChangePulse } from "@/src/motion";
-import { color, layout, textStyles } from "@/src/theme";
+import { artShadow, color, layout, textStyles } from "@/src/theme";
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -108,6 +108,6 @@ export function IconButton({
 const styles = StyleSheet.create({
   base: { minWidth: layout.minTouch, minHeight: layout.minTouch, alignItems: "center", justifyContent: "center", gap: 2 },
   count: { ...textStyles.count, textAlign: "center" },
-  shadow: { textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
+  shadow: artShadow.text,
   disabled: { opacity: 0.45 },
 });

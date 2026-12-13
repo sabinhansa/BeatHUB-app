@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const TICK_MS = 250;
+/** How often the stand-in player advances. Progress lines glide between ticks (GlideFill). */
+export const PLAYBACK_TICK_MS = 250;
+const TICK_MS = PLAYBACK_TICK_MS;
 
 /**
  * Stand-in player for screens that show "play the take" before real audio exists (same idea as

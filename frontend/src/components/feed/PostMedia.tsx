@@ -10,6 +10,7 @@ import { createEmitter, PlaybackClock } from "@/src/feed/clock";
 import { registerPlaybackStopper } from "@/src/feed/playback";
 import { postAsset, postDuration } from "@/src/feed/postMedia";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
+import { color } from "@/src/theme";
 import { duration, easing } from "@/src/motion";
 
 export { postAsset, postDuration };
@@ -202,5 +203,5 @@ const styles = StyleSheet.create({
   // gets the file's pixel size as its default width and height, on native and web) keep their
   // intrinsic size. The poster then drew at 640x402 or 360x640 from the top-left corner.
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
-  video: { ...StyleSheet.absoluteFillObject, backgroundColor: "#000000", alignItems: "center", justifyContent: "center" },
+  video: { ...StyleSheet.absoluteFillObject, backgroundColor: color.canvas, alignItems: "center", justifyContent: "center" },
 });

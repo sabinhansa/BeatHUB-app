@@ -13,7 +13,7 @@ import { ProfileSettingsSheet } from "@/src/components/profile/ProfileSettingsSh
 import { ProfileTabs, ProfileTabSpec } from "@/src/components/profile/ProfileTabs";
 import { ListingArt } from "@/src/components/shop/common";
 import { useShopRoutes } from "@/src/components/shop/routes";
-import { AppText, Button, EmptyState, ErrorState, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { AppText, Button, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
 import { usePressScale, usePulse, useStaggeredEntrance } from "@/src/motion";
 import { beatEditorRoute, beatRoute, demoRoute, messagesWithPath, ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
@@ -309,7 +309,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           <EmptyState
             icon="bookmark-outline"
             title="Nothing saved yet"
-            message="Beats you save from the feed land here."
+            message="Tap Save on a beat in the feed and it waits for you here."
             action={{ label: "Open Home", onPress: () => router.navigate(ROUTES.artistFeed), testID: "profile-saved-empty-home" }}
             fill={false}
             testID="profile-saved-empty"
@@ -320,7 +320,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           <EmptyState
             icon="pricetag-outline"
             title="Nothing in your Shop yet"
-            message="Sell beats, kits and services from your profile."
+            message="List a beat, kit or service today and start selling from your profile."
             action={{ label: "Post to Shop", icon: "add", onPress: () => router.push(shopRoutes.post), testID: "profile-shop-empty-new" }}
             fill={false}
             testID="profile-shop-empty"
@@ -344,7 +344,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           <EmptyState
             icon="musical-notes-outline"
             title="No posts yet"
-            message="Post a beat, or record a demo over one from the feed."
+            message="Post a beat now, or record a demo over one from the feed."
             action={{ label: "Find a beat", onPress: () => router.navigate(ROUTES.artistFeed), testID: "profile-posts-empty-home" }}
             fill={false}
             testID="profile-posts-empty"
@@ -374,11 +374,11 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
         {tab === "posts" && own ? (
           <View style={styles.drafts} testID="profile-drafts">
             {hasDrafts ? <AppText variant="meta" tone="secondary" style={styles.draftsLabel}>Drafts</AppText> : null}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.draftsRow}>
+            <FadeScroll contentContainerStyle={styles.draftsRow}>
               {drafts.map((draft, index) => (
                 <DraftChip key={draft.id} draft={draft} index={index} />
               ))}
-            </ScrollView>
+            </FadeScroll>
           </View>
         ) : null}
         {tab === "shop" && ownListings.length > 0 ? (

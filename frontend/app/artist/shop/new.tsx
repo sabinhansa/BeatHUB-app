@@ -1,24 +1,26 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { haptic, ListingArt, PressableScale, Toggle, TYPE_ICON } from "@/src/components/shop/common";
+import { haptic, ListingArt, PressableScale, TYPE_ICON } from "@/src/components/shop/common";
 import { LicenseEditor, LicenseOptions, PriceInput } from "@/src/components/shop/LicenseEditor";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { PreviewWindowEditor } from "@/src/components/shop/PreviewWindowEditor";
 import { AUDIO, mediaById, type MediaAsset } from "@/src/media/catalog";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, Chip, IconButton } from "@/src/components/ui";
+import { AppText, Button, IconButton } from "@/src/components/ui";
 import { artworkFor, SHOP_GENRES, SHOP_MOODS } from "@/src/data/shopFixtures";
-import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, formatPrice, parsePrice, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
-import { duration, easing, useCrossfade, usePulse } from "@/src/motion";
+import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
+import { duration, easing, usePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius, spacing, textStyles } from "@/src/theme";
-import type { ListingDraft, ListingType, ServicePackage } from "@/src/types/shop";
+import { color, layout, radius } from "@/src/theme";
+import type { ListingDraft, ListingType } from "@/src/types/shop";
+import { ChipGroup, Field, FilePick, FILES, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
+import { styles } from "@/src/components/shop/listingFormStyles";
 
 const TYPES: { type: ListingType; hint: string }[] = [
   { type: "beat", hint: "Lease it with license tiers" },
@@ -33,17 +35,6 @@ const TYPES: { type: ListingType; hint: string }[] = [
 
 const STEPS = ["Type", "Details", "Look", "Price"] as const;
 const ARTWORKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => artworkFor(i));
-const FILES: Record<ListingType, { name: string; size: string }> = {
-  beat: { name: "untitled_master.wav", size: "48 MB" },
-  acapella: { name: "lead_vocal_dry.wav", size: "62 MB" },
-  loop: { name: "loop_140bpm.wav", size: "9 MB" },
-  sample_pack: { name: "sample_pack.zip", size: "380 MB" },
-  drum_kit: { name: "drum_kit.zip", size: "240 MB" },
-  midi_kit: { name: "midi_kit.zip", size: "2 MB" },
-  preset: { name: "preset_bank.zip", size: "16 MB" },
-  service: { name: "portfolio_reel.mp3", size: "11 MB" },
-};
-
 /** The picker is simulated: each type stands in one of the owner's beats as the picked file. */
 const FILE_AUDIO: Record<ListingType, MediaAsset> = {
   beat: AUDIO.george,
@@ -227,7 +218,7 @@ export default function PostToShop() {
         {step > 0 ? (
           <Animated.View style={[styles.footer, success.style]}>
             <Button
-              label={step === STEPS.length - 1 ? "Publish to Shop" : "Continue"}
+              label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
               icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
               fullWidth
               disabled={!canContinue}
@@ -248,120 +239,3 @@ function typeDefaults(type: ListingType): Partial<ListingDraft> {
   const lengthSec = Math.min(DEFAULT_PREVIEW_LENGTH, Math.floor(audio.durationSec));
   return { type, fileName: null, audioId: audio.id, previewLengthSec: lengthSec, previewStart: defaultPreviewStart(audio.durationSec, lengthSec) };
 }
-
-function OptionToggles({ draft, set, bulkOnly }: { draft: ListingDraft; set: (p: Partial<ListingDraft>) => void; bulkOnly?: boolean }) {
-  return (
-    <View style={styles.toggles}>
-      {!bulkOnly ? <Toggle label="Free download" hint="Anyone can download it for free" value={draft.freeDownload} onChange={(freeDownload) => set({ freeDownload })} testID="post-free" /> : null}
-      <Toggle label="Buy 2 get 1 free" hint="Applies across everything you sell" value={draft.bulkDeal} onChange={(bulkDeal) => set({ bulkDeal })} testID="post-bulk" />
-    </View>
-  );
-}
-
-function PackagesEditor({ packages, onChange }: { packages: ServicePackage[]; onChange: (p: ServicePackage[]) => void }) {
-  const patch = (id: string, next: Partial<ServicePackage>) => onChange(packages.map((p) => (p.id === id ? { ...p, ...next } : p)));
-  return (
-    <View style={styles.group}>
-      {packages.map((p) => (
-        <View key={p.id} style={styles.pkg}>
-          <View style={styles.priceRow}>
-            <View style={styles.flex}>
-              <AppText variant="bodyStrong">{p.name}</AppText>
-              <AppText variant="meta" tone="secondary" numberOfLines={1}>{p.includes.join(", ")}</AppText>
-            </View>
-            <PriceInput cents={p.priceCents} label={`${p.name} price`} onChange={(priceCents) => patch(p.id, { priceCents })} />
-          </View>
-          <View style={styles.wrap}>
-            {[1, 2, 3, 5, 7].map((d) => (
-              <Chip key={d} label={`${d} ${d === 1 ? "day" : "days"}`} role="radio" selected={p.deliveryDays === d} onPress={() => patch(p.id, { deliveryDays: d })} />
-            ))}
-          </View>
-        </View>
-      ))}
-      <AppText variant="meta" tone="muted">Buyers see {packages.map((p) => `${p.name} ${formatPrice(p.priceCents)}`).join(", ")}.</AppText>
-    </View>
-  );
-}
-
-function FilePick({ type, fileName, onPick }: { type: ListingType; fileName: string | null; onPick: () => void }) {
-  const fade = useCrossfade(fileName !== null);
-  const label = type === "service" ? "Add a sample of your work" : type === "beat" || type === "acapella" || type === "loop" ? "Choose audio file" : "Choose ZIP file";
-  return (
-    <PressableScale onPress={() => { haptic(); onPick(); }} accessibilityRole="button" accessibilityLabel={fileName ? `File ${fileName} added. Choose another` : label} style={styles.file} testID="post-file">
-      <View style={styles.fileIcon}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.offStyle]}><Ionicons name="cloud-upload-outline" size={24} color={color.text} /></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.onStyle]}><Ionicons name="checkmark-circle" size={24} color={color.primary} /></Animated.View>
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="bodyStrong" numberOfLines={1}>{fileName ?? label}</AppText>
-        <AppText variant="meta" tone="secondary">{fileName ? `${FILES[type].size}  ·  Ready` : type === "service" ? "Optional. MP3 or WAV" : "Simulated picker for the demo"}</AppText>
-      </View>
-    </PressableScale>
-  );
-}
-
-function ChipGroup({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
-  return (
-    <View style={styles.group} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      <AppText variant="bodyStrong">{label}</AppText>
-      <View style={styles.wrap}>
-        {options.map((o) => <Chip key={o} label={o} role="radio" selected={value === o} onPress={() => onChange(value === o ? "" : o)} />)}
-      </View>
-    </View>
-  );
-}
-
-function Field({ label, value, onChange, placeholder, hint, numeric, multiline, style, testID }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; hint?: string; numeric?: boolean; multiline?: boolean; style?: object; testID?: string }) {
-  return (
-    <View style={[styles.field, style]}>
-      <AppText variant="bodyStrong">{label}</AppText>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={color.outline}
-        keyboardType={numeric ? "number-pad" : "default"}
-        inputMode={numeric ? "numeric" : "text"}
-        multiline={multiline}
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        style={[styles.input, multiline && styles.multiline]}
-        testID={testID}
-      />
-      {hint ? <AppText variant="meta" tone="muted">{hint}</AppText> : null}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.canvas },
-  flex: { flex: 1 },
-  center: { alignItems: "center", justifyContent: "center" },
-  header: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.xs, paddingRight: layout.gutter, minHeight: layout.headerHeight, gap: spacing.xs },
-  stepCount: { marginLeft: spacing.sm },
-  progress: { height: 2, marginHorizontal: layout.gutter, backgroundColor: color.divider, borderRadius: 1, overflow: "hidden" },
-  progressFill: { height: 2, backgroundColor: color.primary },
-  body: { padding: layout.gutter, paddingBottom: layout.scrollEnd },
-  stepBody: { gap: spacing.lg },
-  types: { gap: spacing.sm },
-  typeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  typeRowOn: { backgroundColor: "#241B36" },
-  typeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.canvas, alignItems: "center", justifyContent: "center" },
-  file: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 64, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  fileIcon: { width: 32, height: 32 },
-  pair: { flexDirection: "row", gap: spacing.md },
-  field: { gap: spacing.xs + 2 },
-  input: { ...textStyles.body, color: color.text, minHeight: layout.minTouch, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: layout.controlBorder, borderColor: color.outline },
-  multiline: { minHeight: 96, textAlignVertical: "top" },
-  group: { gap: spacing.sm },
-  wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  lookRow: { flexDirection: "row", gap: spacing.lg, alignItems: "center" },
-  swatches: { flex: 1, flexDirection: "row", flexWrap: "wrap" },
-  swatchTarget: { width: layout.minTouch, height: layout.minTouch, alignItems: "center", justifyContent: "center" },
-  swatch: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  swatchOn: { borderWidth: 2, borderColor: color.text },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  pkg: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  toggles: { gap: spacing.xs },
-  footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
-});

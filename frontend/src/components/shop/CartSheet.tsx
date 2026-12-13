@@ -57,7 +57,7 @@ export function CartSheet({ visible, onClose }: { visible: boolean; onClose: () 
             ) : null}
             <Row label="Total" value={formatPrice(totals.totalCents)} strong />
             <Button
-              label="Checkout"
+              label="Check out now"
               fullWidth
               icon="lock-closed"
               onPress={() => { onClose(); router.push(routes.checkout); }}

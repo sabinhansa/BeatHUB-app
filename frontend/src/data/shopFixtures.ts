@@ -6,37 +6,24 @@ import { FIXTURE_BEATS } from "@/src/data/sandboxFixtures";
 import { OWNER_LISTING_MEDIA, OWNER_LISTINGS } from "@/src/data/ownerListings";
 import { audioFor, audioIdFor, DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages } from "@/src/data/shopPricing";
 import type { LicenseTier, Listing, ListingArtwork, ServicePackage, ShopProducer } from "@/src/types/shop";
-
-/** Flat artwork fills. Muted, distinct hues with a light ink; never a gradient. */
-const ART: [string, string][] = [
-  ["#2B1F3D", "#CCFF00"],
-  ["#123B34", "#9FF2D7"],
-  ["#3D1E1E", "#FFB199"],
-  ["#1E2B3D", "#A9C8FF"],
-  ["#3A3217", "#F5DD8A"],
-  ["#2E1530", "#F2A7E6"],
-  ["#17302A", "#CCFF00"],
-  ["#33241A", "#F7C59F"],
-  ["#1F1F2E", "#D8D2FF"],
-  ["#3B1F2B", "#FFC2D4"],
-];
+import { avatarTones, coverColors } from "@/src/theme/palette";
 
 export function artworkFor(seed: number): ListingArtwork {
-  const [colorValue, ink] = ART[Math.abs(seed) % ART.length];
+  const [colorValue, ink] = coverColors[Math.abs(seed) % coverColors.length];
   return { color: colorValue, ink, motif: Math.abs(seed) % 4 };
 }
 
 export const SHOP_PRODUCERS: ShopProducer[] = [
-  { id: "producer_kaiyo", name: "Kaiyo", handle: "@kaiyo", bio: "Atlanta producer. Dark trap, drill and slow ambient textures.", location: "Atlanta", followers: 18400, color: "#2B1F3D" },
-  { id: "producer_veyra", name: "Veyra", handle: "@veyra", bio: "Rage and boom bap from a basement in Detroit.", location: "Detroit", followers: 9200, color: "#3D1E1E" },
-  { id: "producer_lumen", name: "Lumen", handle: "@lumen", bio: "Bright pop, pluggnb and afro grooves. Every kit is tested in real sessions.", location: "London", followers: 26100, color: "#123B34" },
-  { id: "producer_mojo", name: "Mojo", handle: "@mojo", bio: "West coast bounce and late night R&B.", location: "Long Beach", followers: 7400, color: "#3A3217" },
-  { id: "profile_ada", name: "Ada Nightshift", handle: "@adanightshift", bio: "Trap, ambient and house. Stems on request.", location: "Berlin", followers: 3100, color: "#1E2B3D" },
-  { id: "profile_dex", name: "Dex Kairo", handle: "@dexkairo", bio: "Lo-fi and boom bap, recorded to tape first.", location: "Toronto", followers: 2400, color: "#33241A" },
-  { id: "profile_eli", name: "Eli Marlowe", handle: "@elimarlowe", bio: "Ambient, afrobeat and phonk. Bulk deals all year.", location: "Lagos", followers: 4800, color: "#17302A" },
-  { id: "producer_nadia", name: "Nadia Rae", handle: "@nadiarae", bio: "Session singer. Clean, dry vocals ready to chop.", location: "Nashville", followers: 5600, color: "#3B1F2B" },
-  { id: "producer_hollis", name: "Hollis Grant", handle: "@hollismix", bio: "Mix and master engineer. 400+ released records.", location: "New York", followers: 11200, color: "#1F1F2E" },
-  { id: "producer_lowfield", name: "Lowfield", handle: "@lowfield", bio: "Sound designer. Drum kits, presets and MIDI for fast sessions.", location: "Melbourne", followers: 21300, color: "#2E1530" },
+  { id: "producer_kaiyo", name: "Kaiyo", handle: "@kaiyo", bio: "Atlanta producer. Dark trap, drill and slow ambient textures.", location: "Atlanta", followers: 18400, color: avatarTones[0] },
+  { id: "producer_veyra", name: "Veyra", handle: "@veyra", bio: "Rage and boom bap from a basement in Detroit.", location: "Detroit", followers: 9200, color: avatarTones[1] },
+  { id: "producer_lumen", name: "Lumen", handle: "@lumen", bio: "Bright pop, pluggnb and afro grooves. Every kit is tested in real sessions.", location: "London", followers: 26100, color: avatarTones[2] },
+  { id: "producer_mojo", name: "Mojo", handle: "@mojo", bio: "West coast bounce and late night R&B.", location: "Long Beach", followers: 7400, color: avatarTones[3] },
+  { id: "profile_ada", name: "Ada Nightshift", handle: "@adanightshift", bio: "Trap, ambient and house. Stems on request.", location: "Berlin", followers: 3100, color: avatarTones[4] },
+  { id: "profile_dex", name: "Dex Kairo", handle: "@dexkairo", bio: "Lo-fi and boom bap, recorded to tape first.", location: "Toronto", followers: 2400, color: avatarTones[5] },
+  { id: "profile_eli", name: "Eli Marlowe", handle: "@elimarlowe", bio: "Ambient, afrobeat and phonk. Bulk deals all year.", location: "Lagos", followers: 4800, color: avatarTones[6] },
+  { id: "producer_nadia", name: "Nadia Rae", handle: "@nadiarae", bio: "Session singer. Clean, dry vocals ready to chop.", location: "Nashville", followers: 5600, color: avatarTones[0] },
+  { id: "producer_hollis", name: "Hollis Grant", handle: "@hollismix", bio: "Mix and master engineer. 400+ released records.", location: "New York", followers: 11200, color: avatarTones[1] },
+  { id: "producer_lowfield", name: "Lowfield", handle: "@lowfield", bio: "Sound designer. Drum kits, presets and MIDI for fast sessions.", location: "Melbourne", followers: 21300, color: avatarTones[2] },
 ];
 
 const producer = (id: string) => SHOP_PRODUCERS.find((p) => p.id === id)!;

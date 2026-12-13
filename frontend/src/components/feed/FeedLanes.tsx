@@ -3,7 +3,7 @@ import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-nati
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { duration, easing, usePressScale } from "@/src/motion";
-import { color, feedLayout, layout, spacing, textStyles, weight } from "@/src/theme";
+import { artShadow, color, feedLayout, layout, spacing, textStyles, weight } from "@/src/theme";
 
 /** The feed's two tabs. Following shows posts from profiles the viewer follows. */
 export type FeedTab = "for_you" | "following";
@@ -126,9 +126,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...textStyles.bodyStrong,
-    textShadowColor: "rgba(0, 0, 0, 0.6)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 1,
+    ...artShadow.text,
   },
   labelOn: { ...weight.semibold, color: color.artText },
   labelOff: { color: color.artTextSecondary },
@@ -138,6 +136,6 @@ const styles = StyleSheet.create({
     bottom: 6,
     height: feedLayout.laneUnderline.height,
     borderRadius: 1,
-    backgroundColor: color.artText,
+    backgroundColor: color.artAccent,
   },
 });

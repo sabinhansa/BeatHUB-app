@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { entryMessage, EntryState } from "@/src/auth/entryMachine";
 import { AppText, Button, PressableScale, StaggerItem } from "@/src/components/ui";
 import { duration, easing, hit, stagger } from "@/src/motion";
-import { color, layout, radius, spacing, textStyles } from "@/src/theme";
+import { codeStyle, color, layout, radius, spacing, textStyles } from "@/src/theme";
 
 const MARK = require("../../../assets/images/play-b-mark.png");
 const MARK_SIZE = 56;
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  otpDigit: { color: color.text },
+  otpDigit: { ...codeStyle, color: color.text },
   caret: { width: 2, height: 24, borderRadius: 1, backgroundColor: color.primary },
   // The real input covers the row invisibly, so taps, paste and autofill reach it on every platform.
   otpInput: {

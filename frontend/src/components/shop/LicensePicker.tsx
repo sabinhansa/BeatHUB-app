@@ -179,8 +179,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: "600" },
   list: { gap: spacing.sm },
-  tier: { borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden" },
-  tierOn: { backgroundColor: "#241B36" },
+  tier: { borderRadius: radius.lg, backgroundColor: color.panel, overflow: "hidden", borderWidth: 2, borderColor: color.transparent },
+  // The chosen tier stands out: a cyan ring on the selected fill, not just a slightly lighter panel.
+  tierOn: { backgroundColor: color.selected, borderColor: color.primary },
   tierHead: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.outline, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: color.primary },

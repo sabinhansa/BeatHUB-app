@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
-import { clock } from "@/src/hooks/useSimulatedPlayback";
+import { GlideFill } from "@/src/components/ui/GlideFill";
+import { clock, PLAYBACK_TICK_MS } from "@/src/hooks/useSimulatedPlayback";
 import { duration, easing, stagger, useCrossfade, usePressScale } from "@/src/motion";
-import { color, layout, radius, spacing, textStyles, weight } from "@/src/theme";
+import { color, layout, numericStyle, radius, spacing, textStyles, weight } from "@/src/theme";
 
 /**
  * Staged entrance for detail screens: index 0 is the artwork (scales up from 0.96 over the slow
@@ -79,7 +80,7 @@ export function DetailHero({ artId, media, label, playing, progress, elapsed, to
           accessibilityLabel="Playback position"
           accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
         >
-          <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
+          <GlideFill progress={progress} tickMs={PLAYBACK_TICK_MS} style={styles.fill} />
         </View>
         <Text style={styles.time}>{clock(elapsed)} / {clock(total)}</Text>
       </Animated.View>
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   track: { flex: 1, height: 3, backgroundColor: color.divider, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, backgroundColor: color.text },
-  time: { ...textStyles.meta, color: color.textSecondary, fontVariant: ["tabular-nums"] },
+  time: { ...textStyles.meta, ...numericStyle, color: color.textSecondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   chip: { height: 28, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: color.panel, justifyContent: "center" },
   chipText: { ...textStyles.meta, ...weight.medium, color: color.text },

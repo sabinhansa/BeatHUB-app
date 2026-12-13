@@ -16,7 +16,7 @@ import type { PlaybackClock } from "@/src/feed/clock";
 import { formatCount, pluralize } from "@/src/feed/format";
 import { commentCount, initialOf } from "@/src/feed/postText";
 import { duration, easing, exit, stagger, useCrossfade, useVisibility } from "@/src/motion";
-import { color, feedLayout, spacing, textStyles, weight } from "@/src/theme";
+import { artShadow, color, easedFade, feedLayout, hangingQuote, scrimAlpha, spacing, textStyles, veil, weight } from "@/src/theme";
 import type { Listing } from "@/src/types";
 
 export type LikeSource = "double_tap" | "button" | "accessibility" | "hub";
@@ -61,7 +61,9 @@ export interface FeedPostCardProps {
 const RAIL_RESERVE = feedLayout.railTarget + feedLayout.railInset + feedLayout.copyRailGap;
 /** Height of the scrub line's touch strip at the bottom of the card. */
 const PROGRESS_TOUCH = 28;
-const SHADOW = { textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 } as const;
+const SHADOW = artShadow.text;
+/** Eased ramp from clear to the 70% scrim, so the copy band has no visible top edge. */
+const BOTTOM_FADE = easedFade([0, 0, 0], 0, scrimAlpha(color.scrim));
 
 /**
  * Details settle in one after another when the card becomes the active post (staging), and fade
@@ -321,7 +323,7 @@ function FeedPostCardBase({
 
       {/* Copy on the 70% bottom scrim. */}
       <View style={[styles.bottom, { pointerEvents: "box-none" }]}>
-        <LinearGradient colors={["rgba(0,0,0,0)", color.scrim]} style={[styles.fade, { pointerEvents: "none" }]} />
+        <LinearGradient {...BOTTOM_FADE} style={[styles.fade, { pointerEvents: "none" }]} />
         <View style={[styles.copy, { paddingBottom: copyBottom, pointerEvents: "box-none" }]} testID={`feed-copy-${post.id}`}>
           <View style={styles.head}>
             {/* The creator opens their profile (lane U); the title opens the post details. */}
@@ -357,7 +359,7 @@ function FeedPostCardBase({
               style={styles.captionPress}
               testID={`feed-open-${post.id}`}
             >
-              <Text style={[styles.caption, SHADOW]} numberOfLines={expanded ? 6 : 2} testID={`feed-caption-${post.id}`}>{caption}</Text>
+              <Text style={[styles.caption, SHADOW, hangingQuote(caption, styles.caption.fontSize ?? 14)]} numberOfLines={expanded ? 6 : 2} testID={`feed-caption-${post.id}`}>{caption}</Text>
             </Pressable>
             {caption.length > 88 ? (
               <Pressable
@@ -407,7 +409,7 @@ export const FeedPostCard = memo(FeedPostCardBase);
 const styles = StyleSheet.create({
   card: { width: "100%", overflow: "hidden", backgroundColor: color.canvas },
   center: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  playDisc: { width: 72, height: 72, borderRadius: 36, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
+  playDisc: { width: 72, height: 72, borderRadius: 36, backgroundColor: veil, alignItems: "center", justifyContent: "center" },
   stack: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   playNudge: { marginLeft: 4 },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0 },

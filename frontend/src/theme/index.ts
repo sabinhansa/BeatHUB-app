@@ -1,22 +1,17 @@
-// BeatHUB theme entry point. Night Volt is the only palette (issue 32); see ./tokens.
-// Contract: docs/frontend-architecture.md#night-volt-theme-and-primitives.
-
 import { Platform } from "react-native";
 
 import { color } from "./tokens";
 
-export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, nightVolt, radius, spacing, TYPE_SCALE, weight } from "./tokens";
+export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, radius, spacing, TYPE_SCALE, weight } from "./tokens";
+export { palette } from "./palette";
 export type { ColorRole } from "./tokens";
-export { fitPostTitle, fitTitle, POST_TITLE_STEPS, textStyles, TITLE_MAX_LINES, TITLE_STEPS, wordmarkStyle, wordmarkTracking } from "./typography";
+export { codeFont, codeStyle, fitPostTitle, fitTitle, hangingQuote, numericStyle, POST_TITLE_STEPS, textStyles, TITLE_MAX_LINES, TITLE_STEPS, wordmarkStyle, wordmarkTracking } from "./typography";
 export type { FittedTitle, TextVariant } from "./typography";
-export { contrast, luminance, overBlack } from "./contrast";
+export { contrast, luminance, overBlack, scrimAlpha } from "./contrast";
+export { easedFade, easeInOutSine, hexToRgb } from "./gradients";
+export type { EasedGradient } from "./gradients";
 
-/**
- * Legacy role names kept so screens that tasks 2, 3A and 3B have not rebuilt yet render in Night
- * Volt unchanged. Every value maps onto a Night Volt role; the old greens, greys and light palette
- * are retired. New code uses `color`.
- * @deprecated Use `color`.
- */
+/** @deprecated Use the semantic roles in `color`. */
 export const colors = {
   bg: color.canvas,
   bgAlt: color.canvas,
@@ -46,10 +41,26 @@ export const colors = {
   white: color.white,
 } as const;
 
-/** Flat UI: no glow or bloom. A single low elevation separates floating toasts from content. */
+/**
+ * Flat UI: no glow or bloom. A single low elevation separates floating toasts from content. The
+ * shadow is tinted with the slate hue (`color.shadow`), never neutral black, so it reads as depth
+ * in the same ink as the surface it falls on.
+ */
 export const shadow = {
   card: Platform.select({
-    web: { boxShadow: "0 2px 4px rgba(0,0,0,0.3)" },
-    default: { elevation: 2, shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 4 },
+    web: { boxShadow: "0 2px 6px rgba(2, 6, 10, 0.45)" },
+    default: { elevation: 2, shadowColor: color.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.45, shadowRadius: 6 },
   })!,
 };
+
+/**
+ * Text and glyph shadow for copy and icons placed straight on artwork (on top of the scrim). Tinted
+ * with the shadow ink instead of black. `soft` is the wider shadow behind the double-tap heart.
+ */
+export const artShadow = {
+  text: { textShadowColor: "rgba(2, 6, 10, 0.65)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  soft: { textShadowColor: "rgba(2, 6, 10, 0.4)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+} as const;
+
+/** A dim, tinted veil behind sheets and over artwork for a paused disc (not a text-protection scrim). */
+export const veil = "rgba(2, 6, 10, 0.5)";

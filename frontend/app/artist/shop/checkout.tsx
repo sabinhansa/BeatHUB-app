@@ -60,7 +60,7 @@ export default function Checkout() {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <Header title="Checkout" onBack={back} />
-        <EmptyState fill icon="bag-outline" title="Nothing to check out" message="Add a license or kit to your cart first." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+        <EmptyState fill icon="bag-outline" title="Nothing to check out" message="Add a license or kit to your cart, then come straight back." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
       </SafeAreaView>
     );
   }
@@ -171,8 +171,9 @@ const styles = StyleSheet.create({
   group: { gap: spacing.md },
   line: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   row: { flexDirection: "row", alignItems: "center" },
-  method: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  methodOn: { backgroundColor: "#241B36" },
+  method: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.transparent },
+  // The chosen method stands out: a cyan ring on the selected fill, not just a slightly lighter panel.
+  methodOn: { backgroundColor: color.selected, borderColor: color.primary },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.outline, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: color.primary },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.primary },

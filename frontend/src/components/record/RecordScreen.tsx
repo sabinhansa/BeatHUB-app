@@ -1,19 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DetailState } from "@/src/components/beat/StatePanels";
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { RecordButton } from "@/src/components/record/RecordButton";
-import { AppText, Button, ClampedTitle, Header } from "@/src/components/ui";
+import { AppText, Button, ClampedTitle, GlideFill, Header } from "@/src/components/ui";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { clock } from "@/src/hooks/useSimulatedPlayback";
-import { duration, usePulse } from "@/src/motion";
+import { duration, easing, usePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius, spacing } from "@/src/theme";
+import { color, layout, numericStyle, radius, spacing } from "@/src/theme";
 
 export interface RecordScreenProps {
   id: string;
@@ -34,6 +34,19 @@ const METER_TICK_MS = 140;
 /** Placeholder level meter: a deterministic wave, still when Reduce Motion is on or not recording. */
 function levelFor(index: number, tick: number): number {
   return 0.2 + 0.8 * Math.abs(Math.sin(index * 0.9 + tick * 0.7) * Math.cos(index * 0.35 + tick * 0.3));
+}
+
+/**
+ * One meter bar. The level changes on a ~7 Hz tick; the height tweens across each tick so the meter
+ * moves on every display frame instead of stepping (motion stays at 24 fps or more).
+ */
+function MeterBar({ height, tint, glide }: { height: number; tint: string; glide: boolean }) {
+  const h = useSharedValue(height);
+  useEffect(() => {
+    h.value = glide ? withTiming(height, { duration: METER_TICK_MS, easing: easing.move }) : height;
+  }, [glide, h, height]);
+  const style = useAnimatedStyle(() => ({ height: h.value }));
+  return <Animated.View style={[styles.bar, { backgroundColor: tint }, style]} />;
 }
 
 /**
@@ -127,22 +140,24 @@ export function RecordScreen({ id, onBack, onKept }: RecordScreenProps) {
           {Array.from({ length: BARS }, (_, index) => {
             const level = recording && !reduceMotion ? levelFor(index, tick) : recording ? 0.5 : stage === "review" ? 0.15 + 0.5 * levelFor(index, 3) : 0.06;
             return (
-              <View
+              <MeterBar
                 key={index}
-                style={[styles.bar, { height: 4 + (METER_HEIGHT - 4) * level, backgroundColor: recording ? color.primary : stage === "review" ? color.textSecondary : color.divider }]}
+                height={4 + (METER_HEIGHT - 4) * level}
+                glide={!reduceMotion}
+                tint={recording ? color.primary : stage === "review" ? color.textSecondary : color.divider}
               />
             );
           })}
         </View>
         <View style={styles.readout}>
           {recording ? <View style={styles.live} accessible={false} /> : null}
-          <AppText variant="title" accessibilityLiveRegion="polite" testID="record-timer" accessibilityLabel={`${recording ? "Recording" : stage === "review" ? "Take length" : "Ready"}, ${clock(seconds)}`}>
+          <AppText variant="title" accessibilityLiveRegion="polite" testID="record-timer" style={numericStyle} accessibilityLabel={`${recording ? "Recording" : stage === "review" ? "Take length" : "Ready"}, ${clock(seconds)}`}>
             {clock(seconds)}
           </AppText>
-          <AppText variant="caption" tone="muted">/ {clock(MAX_TAKE_SECONDS)}</AppText>
+          <AppText variant="caption" tone="muted" style={numericStyle}>/ {clock(MAX_TAKE_SECONDS)}</AppText>
         </View>
         <View style={styles.progress} accessible={false}>
-          <View style={[styles.progressFill, { width: `${Math.min(1, seconds / MAX_TAKE_SECONDS) * 100}%` }]} />
+          <GlideFill progress={Math.min(1, seconds / MAX_TAKE_SECONDS)} tickMs={1000} style={styles.progressFill} />
         </View>
         <AppText variant="caption" tone="secondary" testID="record-status">
           {stage === "idle" ? "Ready when you are." : recording ? "Recording…" : saving === "saved" ? "Saved to drafts" : "Keep this take?"}

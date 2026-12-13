@@ -1,3 +1,4 @@
+import { avatarTones } from "@/src/theme/palette";
 // Messages fixtures (lane M). One people directory built from the feed profiles and the Shop
 // storefronts, so a name reads the same in the feed, the Shop and the inbox. Nobody carries an
 // artist or producer role: everyone is one profile type. Seeded threads are written relative to
@@ -10,16 +11,16 @@ import type { LicenseTierId, Listing, ServicePackageId } from "@/src/types/shop"
 
 /** Avatar fills for feed profiles that have no storefront. Muted, flat, light text stays readable. */
 const PROFILE_COLORS: Record<string, string> = {
-  profile_bo: "#3D1E1E",
-  profile_cy: "#123B34",
-  profile_dee: "#3B1F2B",
+  profile_bo: avatarTones[1],
+  profile_cy: avatarTones[2],
+  profile_dee: avatarTones[0],
 };
 
 /** Everyone you can message. Storefront data wins where a feed profile also sells in the Shop; other handles follow the Shop style (@adanightshift). */
 export const CHAT_PEOPLE: ChatProfile[] = (() => {
   const byId = new Map<string, ChatProfile>();
   for (const p of FIXTURE_PROFILES) {
-    byId.set(p.id, { id: p.id, name: p.displayName, handle: `@${p.displayName.toLowerCase().replace(/[^a-z0-9]/g, "")}`, color: PROFILE_COLORS[p.id] ?? "#2B1F3D" });
+    byId.set(p.id, { id: p.id, name: p.displayName, handle: `@${p.displayName.toLowerCase().replace(/[^a-z0-9]/g, "")}`, color: PROFILE_COLORS[p.id] ?? avatarTones[0] });
   }
   for (const s of SHOP_PRODUCERS) byId.set(s.id, { id: s.id, name: s.name, handle: s.handle, color: s.color });
   return [...byId.values()];

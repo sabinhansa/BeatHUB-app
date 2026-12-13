@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListingRow } from "@/src/components/shop/ListingCards";
 import { useShopRoutes } from "@/src/components/shop/routes";
-import { AppText, Chip, EmptyState, Header } from "@/src/components/ui";
+import { AppText, Chip, EmptyState, FadeScroll, Header } from "@/src/components/ui";
 import { dealLabel, TYPE_LABEL_PLURAL } from "@/src/data/shopPricing";
 import { usePressScale } from "@/src/motion";
 import { profileRoute } from "@/src/navigation/routes";
@@ -76,10 +76,10 @@ export default function Storefront() {
           </View>
         ) : null}
         {types.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <FadeScroll contentContainerStyle={styles.chips}>
             <Chip label="All" role="tab" selected={type === "all"} onPress={() => setType("all")} />
             {types.map((t) => <Chip key={t} label={TYPE_LABEL_PLURAL[t]} role="tab" selected={type === t} onPress={() => setType(t)} />)}
-          </ScrollView>
+          </FadeScroll>
         ) : null}
         <View>
           {shown.length ? shown.map((l, i) => <ListingRow key={l.id} listing={l} index={i} showProducer={false} />) : (

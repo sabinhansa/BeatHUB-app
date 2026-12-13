@@ -48,13 +48,11 @@ export const messagesWithPath = (profileId: string) => `/artist/messages/with/${
  * Home. The stored role is kept only for live auth; it no longer picks a shell. The argument is
  * accepted for older callers and ignored.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function roleHome(_role?: Role | null): typeof ROUTES.artistFeed {
   return ROUTES.artistFeed;
 }
 
 /** Your own Profile, whatever the stored role. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function roleProfile(_role?: Role | null): typeof ROUTES.artistProfile {
   return ROUTES.artistProfile;
 }

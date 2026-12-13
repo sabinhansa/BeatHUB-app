@@ -1,5 +1,5 @@
-// Horizontal swipes on the feed. A left swipe that starts at the right edge opens your Profile (the
-// tab to the right of Home); a swipe that starts anywhere else moves between the two feed tabs,
+// Horizontal swipes on the feed. A left swipe that starts at the right edge opens the visible
+// post’s creator profile. A swipe that starts anywhere else moves between the two feed tabs,
 // laid out left to right as For You, Following. Pure functions, so the gesture and the tests share
 // one rule.
 

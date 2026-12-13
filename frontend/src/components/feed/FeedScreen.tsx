@@ -1,13 +1,12 @@
-import { setAudioModeAsync } from "expo-audio";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, Share, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { AccessibilityInfo, Share, StyleSheet, View } from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CommentsSheet } from "@/src/components/feed/CommentsSheet";
-import { FEED_LANES, FeedLanes, FeedTab } from "@/src/components/feed/FeedLanes";
+import { FeedLanes, FeedTab } from "@/src/components/feed/FeedLanes";
 import { FeedPager } from "@/src/components/feed/FeedPager";
 import { AppText, Button } from "@/src/components/ui";
 import { FeedPostCard, HubSource, LikeSource } from "@/src/components/feed/FeedPostCard";
@@ -15,50 +14,24 @@ import { FeedEmpty, FeedError, FeedLoading } from "@/src/components/feed/FeedSta
 import { PostHubSheet } from "@/src/components/feed/PostHubSheet";
 import type { Post } from "@/src/contracts/m1";
 import * as focus from "@/src/feed/focus";
-import { audiblePost, feedPlayer } from "@/src/feed/playback";
 import { shareMessage } from "@/src/feed/postText";
-import { feedSwipeOutcome, swipeTarget } from "@/src/feed/swipe";
-import { useLivePreview } from "@/src/feed/useLivePreview";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
-import { duration, easing, exit, rubberBand, spring } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
-import { color, feedLayout, spacing } from "@/src/theme";
+import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
+import { useFeedPlayback } from "./useFeedPlayback";
+import { useFeedSwipe } from "./useFeedSwipe";
 
 interface FeedScreenProps {
-  /** False while another tab or screen is on top, so the preview stops. */
   focused?: boolean;
-  /** Override the bottom safe-area padding. Inside the tab bar, pass 0: the bar owns that inset. */
   bottomInset?: number;
   initialLane?: FeedTab;
-  /** The hub's Open details action. The route layer passes navigation in. */
   onOpenDetails?: (postId: string) => void;
-  /** A creator's name or avatar: their public profile. */
   onOpenProfile?: (profileId: string) => void;
-  /** Details for a demo post (demo detail). Falls back to `onOpenDetails` when absent. */
   onOpenDemo?: (postId: string) => void;
-  /** A post's product chip and Shop action: the Shop listing for a listing id. */
   onOpenProduct?: (listingId: string) => void;
-  /** Rail Share sends the post in a BeatHUB chat (Messages). Without it, the system share sheet opens. */
   onShareInChat?: (post: Post) => void;
-  /**
-   * A left swipe from the right edge opens your Profile. Without it, an edge swipe counts as an
-   * ordinary swipe between the feed tabs.
-   */
-  onSwipeToProfile?: () => void;
 }
-
-/** A horizontal drag has to travel this far before it takes over from taps and the pager. */
-const SWIPE_ACTIVE_X = 20;
-/** Moving this far vertically first hands the touch to the pager. */
-const SWIPE_FAIL_Y = 15;
-/** The bottom strip (scrub line and copy) keeps its own horizontal gestures. */
-const SWIPE_BOTTOM_EXCLUDE = 56;
-/** How much of the finger's travel the feed follows, toward a destination and toward nothing. */
-const FOLLOW = 0.5;
-const FOLLOW_NOWHERE = 0.3;
-/** Where the next tab's posts start their slide in, as a share of the width. */
-const ENTER_FROM = 0.25;
 
 interface HubState {
   id: string;
@@ -71,32 +44,14 @@ function announce(message: string) {
   void AccessibilityInfo.announceForAccessibility(message);
 }
 
-/** Keeps the app's foreground state, so the feed pauses when the app goes to the background. */
-function useAppActive(): boolean {
-  const [active, setActive] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (next) => setActive(next === "active"));
-    return () => sub.remove();
-  }, []);
-  return active;
-}
-
-/**
- * Artist Home: the TikTok-style feed. Two text tabs (For You, Following), one full-bleed post per
- * swipe, the rail and the post hub. Every read and action goes through `useData()`. Exactly one
- * post plays (its video or beat): the active one, while the feed is focused and the app is in the
- * foreground.
- */
-export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onSwipeToProfile }: FeedScreenProps) {
+/** Home plays only the focused, visible post while the app is in the foreground. */
+export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, getPostProduct } = useData();
-  const appActive = useAppActive();
   const [lane, setLane] = useState<FeedTab>(initialLane);
   const [height, setHeight] = useState(0);
   const [width, setWidth] = useState(0);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [pausedId, setPausedId] = useState<string | null>(null);
   const [hub, setHub] = useState<HubState | null>(null);
   const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
   const surfaces = useRef(new Map<string, View>());
@@ -111,9 +66,6 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     if (following && hasMore && !loadingMore && feedStatus === "ready") loadMore();
   }, [feedStatus, following, hasMore, loadMore, loadingMore]);
 
-  // Bundled media play even with the ring/silent switch on, like any social feed.
-  useEffect(() => { void setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined); }, []);
-
   // A post the server stopped returning (taken down, blocked, muted) leaves the pager at once.
   const viewerPosts = useMemo(
     () => feed.posts
@@ -122,32 +74,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     [feed.posts, following, isFollowing, removedPostIds, withViewerState],
   );
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
-  const currentActive = activeId && byId.has(activeId) ? activeId : viewerPosts[0]?.id ?? null;
-  const audible = audiblePost(currentActive, pausedId, focused && appActive);
-
-  // One player for the feed: a new active post stops the previous one before it starts.
-  useEffect(() => {
-    if (audible) feedPlayer.play(audible);
-    else feedPlayer.stop();
-  }, [audible]);
-  useEffect(() => () => feedPlayer.stop(), []);
-
-  // Live sessions play the signed preview (ticket renewed once on expiry); fixtures keep the stand-in.
-  const livePreview = useLivePreview(sandboxAuth !== null, audible ? byId.get(audible) ?? null : null);
-
-  const activeRef = useRef<string | null>(null);
-  const onActiveChange = useCallback((post: Post | null) => {
-    const id = post?.id ?? null;
-    if (id === activeRef.current) return; // viewability can repeat the same post; only a new one counts
-    activeRef.current = id;
-    setActiveId(id);
-    setPausedId(null); // a newly reached post always starts playing
-  }, []);
-
-  const onTogglePlay = useCallback((post: Post) => {
-    setPausedId((current) => (current === post.id ? null : post.id));
-  }, []);
-
+  const { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback } =
+    useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null);
   const onLike = useCallback((post: Post, liked: boolean, _source: LikeSource) => {
     setPostLiked(post.id, liked, () => announce(`Couldn't update the like on ${post.title}`));
     announce(liked ? `Liked ${post.title}` : `Removed like from ${post.title}`);
@@ -198,87 +126,16 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   }, []);
 
   const changeLane = useCallback((next: FeedTab) => {
-    activeRef.current = null;
-    setActiveId(null);
-    setPausedId(null);
+    resetPlayback();
     setLane(next);
-  }, []);
+  }, [resetPlayback]);
 
-  // Horizontal swipes -------------------------------------------------------------------------
-  // The feed follows the finger; a committed swipe changes tab (the new posts slide in from the
-  // side the finger left) or slides away to Profile. Vertical paging, taps, the hold and the scrub
-  // line keep working: the swipe only takes over after a clearly horizontal move.
-  const slide = useSharedValue(0);
-  const dim = useSharedValue(1);
-  const swipeStartX = useRef(0);
-  const profileTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (profileTimer.current) clearTimeout(profileTimer.current); }, []);
-  const swipeState = useRef({ lane, width, reduceMotion, onSwipeToProfile, changeLane });
-  swipeState.current = { lane, width, reduceMotion, onSwipeToProfile, changeLane };
-  const sheetOpen = !!hub || !!comments;
-
-  const swipe = useMemo(() => {
-    const settle = () => {
-      slide.value = withSpring(0, spring.ui);
-      dim.value = withTiming(1, { duration: duration.fast, easing: easing.enter });
-    };
-    return Gesture.Pan()
-      .activeOffsetX([-SWIPE_ACTIVE_X, SWIPE_ACTIVE_X])
-      .failOffsetY([-SWIPE_FAIL_Y, SWIPE_FAIL_Y])
-      .hitSlop({ bottom: -SWIPE_BOTTOM_EXCLUDE })
-      .enabled(!sheetOpen)
-      .runOnJS(true)
-      .onBegin((event) => { swipeStartX.current = event.x; })
-      .onUpdate((event) => {
-        const { lane: current, width: w, reduceMotion: reduce, onSwipeToProfile: toProfile } = swipeState.current;
-        if (reduce) return;
-        const target = swipeTarget(swipeStartX.current, w, event.translationX, current, !!toProfile);
-        slide.value = target ? event.translationX * FOLLOW : rubberBand(event.translationX, w) * FOLLOW_NOWHERE;
-      })
-      .onEnd((event) => {
-        const { lane: current, width: w, reduceMotion: reduce, onSwipeToProfile: toProfile, changeLane: change } = swipeState.current;
-        const outcome = feedSwipeOutcome({ startX: swipeStartX.current, width: w, translationX: event.translationX, velocityX: event.velocityX, lane: current, profileEnabled: !!toProfile });
-        if (outcome === null) return settle();
-        if (outcome === "profile") {
-          if (reduce || !toProfile) {
-            slide.value = 0;
-            toProfile?.();
-            return undefined;
-          }
-          const out = exit(duration.fast);
-          slide.value = withTiming(-w * ENTER_FROM, { duration: out, easing: easing.exit });
-          dim.value = withTiming(0.4, { duration: out, easing: easing.exit });
-          if (profileTimer.current) clearTimeout(profileTimer.current);
-          profileTimer.current = setTimeout(() => {
-            profileTimer.current = null;
-            toProfile();
-            // Profile covers the feed by now, so the feed is back in place when you return.
-            slide.value = 0;
-            dim.value = 1;
-          }, out);
-          return undefined;
-        }
-        change(outcome);
-        announce(FEED_LANES.find((item) => item.key === outcome)?.label ?? "");
-        if (reduce) {
-          slide.value = 0;
-          return undefined;
-        }
-        const from = event.translationX < 0 ? 1 : -1;
-        slide.value = from * w * ENTER_FROM;
-        dim.value = 0.4;
-        slide.value = withTiming(0, { duration: duration.base, easing: easing.enter });
-        dim.value = withTiming(1, { duration: duration.base, easing: easing.enter });
-        return undefined;
-      })
-      .onFinalize((_event, success) => {
-        // Cancelled (the pager or the scrub line took the touch): put the feed back.
-        if (!success) settle();
-      })
-      .withTestId("feed-swipe");
-  }, [dim, sheetOpen, slide]);
-
-  const slideStyle = useAnimatedStyle(() => ({ opacity: dim.value, transform: [{ translateX: slide.value }] }));
+  // Capture the visible post's author at release, before the slide animation runs.
+  const creatorId = currentActive ? byId.get(currentActive)?.author.id : undefined;
+  const { swipe, slideStyle } = useFeedSwipe({
+    lane, width, reduceMotion, changeLane, sheetOpen: !!hub || !!comments,
+    openCreator: creatorId && onOpenProfile ? () => onOpenProfile(creatorId) : undefined,
+  });
 
   // Post hub ---------------------------------------------------------------------------------
   const hubPost = hub ? byId.get(hub.id) ?? null : null;
@@ -394,8 +251,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         </Animated.View>
         {/* Status bar and lane labels sit on the 70% scrim, fading out below the lane row. */}
         <LinearGradient
-          colors={[color.scrim, color.scrim, "rgba(0,0,0,0)"]}
-          locations={[0, (laneTop + feedLayout.laneRowHeight) / scrimHeight, 1]}
+          {...easedFade([0, 0, 0], scrimAlpha(color.scrim), 0, { start: (laneTop + feedLayout.laneRowHeight) / scrimHeight })}
           style={[styles.topScrim, { height: scrimHeight, pointerEvents: "none" }]}
           testID="feed-top-scrim"
         />

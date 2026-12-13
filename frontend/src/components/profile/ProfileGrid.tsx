@@ -7,7 +7,7 @@ import Animated from "react-native-reanimated";
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { AppText } from "@/src/components/ui";
 import { usePressScale, useStaggeredEntrance } from "@/src/motion";
-import { color, spacing } from "@/src/theme";
+import { color, easedFade, scrimAlpha, spacing } from "@/src/theme";
 
 export interface GridTile {
   id: string;
@@ -42,7 +42,7 @@ function Tile({ tile, index, width }: { tile: GridTile; index: number; width: nu
       >
         <Animated.View style={[styles.art, { width, height: Math.round(width * 1.25) }, press.style]}>
           <View style={StyleSheet.absoluteFill} accessible={false}>{tile.art ?? <FeedArtwork id={tile.artId} />}</View>
-          <LinearGradient colors={["transparent", color.scrim]} style={styles.scrim} pointerEvents="none" />
+          <LinearGradient {...TILE_FADE} style={styles.scrim} pointerEvents="none" />
           <View style={styles.caption} pointerEvents="none">
             {tile.detail ? (
               <View style={styles.detail}>
@@ -67,6 +67,9 @@ export function ProfileGrid({ tiles, width, testID }: { tiles: GridTile[]; width
     </View>
   );
 }
+
+/** Eased ramp from clear to the 70% scrim behind the tile caption. */
+const TILE_FADE = easedFade([0, 0, 0], 0, scrimAlpha(color.scrim));
 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP },

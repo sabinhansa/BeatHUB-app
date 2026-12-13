@@ -30,6 +30,7 @@ const PEOPLE: Commenter[] = [
 ];
 
 const BEAT_LINES = [
+  "“Two minutes of pure pressure.” That is the review. Wrote a verse on it already",
   "The bounce on this is unreal",
   "Already wrote a hook to this in my notes app",
   "That switch at the second half got me",

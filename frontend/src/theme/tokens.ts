@@ -1,65 +1,40 @@
 import { Platform } from "react-native";
 
-// Night Volt: the one colour source for the BeatHUB mobile app (issue 32).
-//
-// Values come from the owner's direction and docs/management/FRONTEND_REDESIGN.md. Flat fills only:
-// no glow, bloom or decorative gradients. The only gradient allowed is the artwork scrim that
-// protects text over artwork. __tests__/theme-contrast.test.ts asserts every pairing below
-// (4.5:1 for normal text, 3:1 for large text and essential control boundaries).
+import { palette, tone } from "./palette";
 
-/** Raw owner palette. Prefer the semantic `color` roles below in components. */
-export const nightVolt = {
-  canvas: "#0F0A1A",
-  panel: "#1B1429",
-  overlay: "#151021",
-  text: "#FAF7FF",
-  textSecondary: "#CBBFDB",
-  outline: "#8D7C9F",
-  volt: "#CCFF00",
-  onVolt: "#0F0A1A",
-  purple: "#8E2DE2",
-  onPurple: "#FFFFFF",
-  error: "#FF9DA9",
-  /** 70% black, behind any copy or control placed over artwork. */
-  scrim: "rgba(0, 0, 0, 0.70)",
-  /** Primary and secondary text placed over artwork (always on the scrim). */
-  artText: "#FFFFFF",
-  artTextSecondary: "#E5D9F5",
-} as const;
-
-/** Semantic colour roles. Components read these, never raw hex values. */
+/** Semantic roles shared across the Expo app. */
 export const color = {
-  /** App background, system bars, stack and tab scenes. */
-  canvas: nightVolt.canvas,
-  /** Cards, inputs, list rows, the tab bar. */
-  panel: nightVolt.panel,
-  /** Sheets, toasts and opaque controls floating over artwork. */
-  overlay: nightVolt.overlay,
+  canvas: palette.black,
+  panel: palette.slate,
+  overlay: tone.deep,
+  selected: tone.selected,
+  selectedIconBackground: "rgba(0, 180, 240, 0.16)",
+  text: palette.white,
+  textSecondary: tone.mist,
+  outline: tone.muted,
+  divider: tone.edge,
+  /**
+   * Shadow ink: the slate hue at full depth. Shadows and text shadows use it instead of neutral black,
+   * so a shadow on a coloured surface reads as part of that surface, not a grey smudge.
+   */
+  shadow: "#02060A",
 
-  text: nightVolt.text,
-  textSecondary: nightVolt.textSecondary,
-  /** Placeholder text, captions and essential control boundaries (inputs, outlined buttons). */
-  outline: nightVolt.outline,
-  /** Decorative separators only. Never the only boundary of an interactive control. */
-  divider: "#2A2140",
+  primary: palette.cyan,
+  onPrimary: palette.black,
+  accent: tone.ocean,
+  onAccent: palette.white,
+  // Errors retain their icons and labels, with a bright ice tint distinct from actions.
+  error: tone.frost,
+  onError: palette.black,
 
-  /** Main action and selected states. Pair with an icon, underline or label cue. */
-  primary: nightVolt.volt,
-  onPrimary: nightVolt.onVolt,
-  /** Sparse accents and optional filled callouts. Keep purple small text off dark surfaces. */
-  accent: nightVolt.purple,
-  onAccent: nightVolt.onPurple,
+  scrim: "rgba(0, 0, 0, 0.70)",
+  artText: palette.white,
+  artTextSecondary: tone.ice,
+  // Lighter cyan stays legible against a scrim over white artwork.
+  artAccent: tone.sky,
 
-  /** Error text and icons on dark surfaces. Always pair with a message and an icon. */
-  error: nightVolt.error,
-  onError: nightVolt.canvas,
-
-  scrim: nightVolt.scrim,
-  artText: nightVolt.artText,
-  artTextSecondary: nightVolt.artTextSecondary,
-
-  white: "#FFFFFF",
-  black: "#000000",
+  white: palette.white,
+  black: palette.black,
   transparent: "transparent",
 } as const;
 

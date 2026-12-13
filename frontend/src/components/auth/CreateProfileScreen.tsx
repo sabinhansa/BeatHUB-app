@@ -116,7 +116,7 @@ export function CreateProfileScreen() {
       ) : null}
       <EntryStage slot={3}>
         <Animated.View style={done.style}>
-          <Button label="Continue" fullWidth loading={busy} onPress={() => void submit()} style={entryStyles.cta} testID="profile-continue" />
+          <Button label="Create my profile" fullWidth loading={busy} onPress={() => void submit()} style={entryStyles.cta} testID="profile-continue" />
         </Animated.View>
       </EntryStage>
       <EntryStage slot={4}>

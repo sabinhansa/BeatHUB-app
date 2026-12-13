@@ -14,7 +14,7 @@ import Animated, {
 import { AttachmentCard, AttachmentCardProps } from "@/src/components/messages/AttachmentCard";
 import { clockTime } from "@/src/components/messages/parts";
 import { duration, easing } from "@/src/motion";
-import { color, layout, radius, spacing, textStyles } from "@/src/theme";
+import { color, hangingQuote, layout, radius, spacing, textStyles } from "@/src/theme";
 import type { ChatMessage } from "@/src/types/messages";
 
 /** Where a bubble sits in a run of messages from the same sender. Corners tighten inside a run. */
@@ -76,7 +76,7 @@ export function MessageBubble({ message, own, position, animateIn, card, onRetry
       <View style={[styles.bubble, own ? styles.own : styles.theirs, corners(own, position), a && styles.cardBubble, failed && styles.failed]}>
         {a && card ? <AttachmentCard attachment={a} own={own} {...card} /> : null}
         {message.text ? (
-          <Text style={[styles.text, { color: own ? color.onPrimary : color.text }, a && styles.textAfterCard]} selectable>
+          <Text style={[styles.text, { color: own ? color.onPrimary : color.text }, a && styles.textAfterCard, hangingQuote(message.text, styles.text.fontSize ?? 14)]} selectable>
             {message.text}
           </Text>
         ) : null}

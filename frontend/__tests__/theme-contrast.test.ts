@@ -1,29 +1,25 @@
-import { color, colors, contrast, fitTitle, nightVolt, overBlack, TITLE_STEPS } from "@/src/theme";
+import { color, colors, contrast, fitTitle, palette, overBlack, TITLE_STEPS } from "@/src/theme";
+import { avatarTones, coverColors } from "@/src/theme/palette";
 import { scrimAlpha } from "@/src/theme/contrast";
 
 // WCAG 2.2: 4.5:1 for normal text, 3:1 for large text and essential control boundaries.
 const TEXT = 4.5;
 const BOUNDARY = 3;
 
-describe("Night Volt palette", () => {
+describe("BeatHUB palette", () => {
   test("matches the owner's values exactly", () => {
-    expect(nightVolt).toMatchObject({
-      canvas: "#0F0A1A",
-      panel: "#1B1429",
-      overlay: "#151021",
-      text: "#FAF7FF",
-      textSecondary: "#CBBFDB",
-      outline: "#8D7C9F",
-      volt: "#CCFF00",
-      onVolt: "#0F0A1A",
-      purple: "#8E2DE2",
-      onPurple: "#FFFFFF",
-      error: "#FF9DA9",
+    expect(palette).toEqual({ black: "#05080B", slate: "#0E1A24", cyan: "#00B4F0", white: "#FFFFFF" });
+    expect(color).toMatchObject({
+      canvas: palette.black,
+      panel: palette.slate,
+      primary: palette.cyan,
+      onPrimary: palette.black,
+      text: palette.white,
       scrim: "rgba(0, 0, 0, 0.70)",
     });
   });
 
-  const surfaces = { canvas: color.canvas, panel: color.panel, overlay: color.overlay };
+  const surfaces = { canvas: color.canvas, panel: color.panel, overlay: color.overlay, selected: color.selected };
 
   test.each(Object.entries(surfaces))("text roles reach 4.5:1 on %s", (_, surface) => {
     for (const fg of [color.text, color.textSecondary, color.outline, color.primary, color.error]) {
@@ -31,26 +27,21 @@ describe("Night Volt palette", () => {
     }
   });
 
-  test.each(Object.entries(surfaces))("control outline and volt boundary reach 3:1 on %s", (_, surface) => {
+  test.each(Object.entries(surfaces))("control outline and cyan boundary reach 3:1 on %s", (_, surface) => {
     expect(contrast(color.outline, surface)).toBeGreaterThanOrEqual(BOUNDARY);
     expect(contrast(color.primary, surface)).toBeGreaterThanOrEqual(BOUNDARY);
     expect(contrast(color.error, surface)).toBeGreaterThanOrEqual(BOUNDARY);
   });
 
   test("labels on filled roles reach 4.5:1", () => {
-    expect(contrast(color.onPrimary, color.primary)).toBeGreaterThanOrEqual(16);
-    expect(contrast(color.onAccent, color.accent)).toBeCloseTo(5.8, 1);
+    expect(contrast(color.onPrimary, color.primary)).toBeGreaterThanOrEqual(7);
+    expect(contrast(color.onAccent, color.accent)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(color.onError, color.error)).toBeGreaterThanOrEqual(TEXT);
   });
 
-  test("volt on canvas matches the PM's 16.57:1", () => {
-    expect(contrast(color.primary, color.canvas)).toBeCloseTo(16.57, 1);
-  });
-
-  test("purple is a fill, not small text on dark surfaces", () => {
-    // Documented limit: purple text on canvas is below 4.5:1, so it is only used as a fill.
-    expect(contrast(color.accent, color.canvas)).toBeLessThan(TEXT);
-    expect(contrast(color.accent, color.canvas)).toBeGreaterThanOrEqual(BOUNDARY);
+  test("generated covers and initials use contrasting foregrounds", () => {
+    for (const [ground, ink] of coverColors) expect(contrast(ground, ink)).toBeGreaterThanOrEqual(TEXT);
+    for (const ground of avatarTones) expect(contrast(ground, color.text)).toBeGreaterThanOrEqual(TEXT);
   });
 
   test("the 70% scrim keeps art text readable even over pure white artwork", () => {
@@ -58,17 +49,18 @@ describe("Night Volt palette", () => {
     const worst = overBlack("#FFFFFF", scrimAlpha(color.scrim));
     expect(contrast(color.artText, worst)).toBeGreaterThanOrEqual(8.4);
     expect(contrast(color.artTextSecondary, worst)).toBeGreaterThanOrEqual(6.2);
-    expect(contrast(color.primary, worst)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(color.artAccent, worst)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(color.primary, worst)).toBeGreaterThanOrEqual(BOUNDARY);
   });
 
-  test("legacy role names map onto Night Volt only", () => {
+  test("legacy role names map onto BeatHUB only", () => {
     const allowed = new Set<string>(Object.values(color));
     for (const [name, value] of Object.entries(colors)) {
       expect({ name, ok: allowed.has(value) }).toEqual({ name, ok: true });
     }
     // The retired greens, greys and light palette are gone.
     const values = Object.values(colors).map((v) => v.toUpperCase());
-    for (const retired of ["#55E36B", "#050807", "#F5F5F5", "#4A00E0", "#A1A1AA", "#71717A"]) expect(values).not.toContain(retired);
+    for (const retired of ["#CCFF00", "#8E2DE2", "#0F0A1A", "#55E36B", "#050807", "#F5F5F5", "#4A00E0", "#A1A1AA", "#71717A"]) expect(values).not.toContain(retired);
   });
 });
 
@@ -89,7 +81,7 @@ describe("fitTitle (clamp long titles)", () => {
   });
 });
 
-describe("Night Volt on the thin chrome", () => {
+describe("BeatHUB on the thin chrome", () => {
   test("unselected tab labels (outline) and selected (text) read at 4.5:1 on the canvas tab bar", () => {
     expect(contrast(color.outline, color.canvas)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(color.text, color.canvas)).toBeGreaterThanOrEqual(TEXT);
@@ -100,7 +92,7 @@ describe("Night Volt on the thin chrome", () => {
     expect(contrast(color.textSecondary, color.panel)).toBeGreaterThanOrEqual(TEXT);
   });
 
-  test("link buttons (volt text) read on every dark surface", () => {
+  test("link buttons (cyan text) read on every dark surface", () => {
     for (const surface of [color.canvas, color.panel, color.overlay]) expect(contrast(color.primary, surface)).toBeGreaterThanOrEqual(TEXT);
   });
 });

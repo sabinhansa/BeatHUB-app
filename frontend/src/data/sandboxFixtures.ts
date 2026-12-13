@@ -82,7 +82,7 @@ export const FIXTURE_BEATS: Beat[] = BEAT_SEEDS.map(([title, genre, mood, musica
   };
 });
 
-// [caption, beat number, minute]. Minutes spread the demos through the timeline so For You mixes
+// [caption, beat number, minute]. Minutes spread the demos through the timeline so Drops mixes
 // beats and demos instead of clustering them. Demo 5 is the newest post in the fixture set.
 const DEMO_SEEDS: [string, number, number][] = [
   ["Late-night topline over this one", 24, 22],

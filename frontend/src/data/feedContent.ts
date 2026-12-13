@@ -19,7 +19,7 @@ export interface PostContent {
 const video = (asset: { id: string }): PostMedia => ({ kind: "video", assetId: asset.id });
 const audio = (asset: { id: string }): PostMedia => ({ kind: "audio", assetId: asset.id });
 
-/** Hand-written content for the first screens of For You, in feed order. Every clip and beat appears here. */
+/** Hand-written content for the first screens of Drops, in feed order. Every clip and beat appears here. */
 const FEATURED: Record<string, PostContent> = {
   demo_fx_05: { media: video(VIDEO.theyUpset), productId: "beat_fx_23", caption: "They upset. Wrote the hook to Afterglow before the drums were even in." },
   beat_fx_24: { media: video(VIDEO.session0913), productId: "beat_fx_24", caption: "Last Train Out, start to finish in one sitting. Strings first, then the slide." },
@@ -70,7 +70,7 @@ export interface KaiyoPostSeed {
   saves: number;
 }
 
-/** The demo user's own posts. Spread through For You, never in the first three posts. */
+/** The demo user's own posts. Spread through Drops, never in the first three posts. */
 export const KAIYO_POST_SEEDS: KaiyoPostSeed[] = [
   { id: "post_kaiyo_01", at: [22, 45], title: "George", caption: "George. Been sitting on this one since the summer.", content: { media: audio(AUDIO.george), productId: "owner_george" }, genre: "Trap", mood: "Dark", bpm: 140, musicalKey: "C# minor", likes: 2310, saves: 402 },
   { id: "post_kaiyo_02", at: [20, 15], title: "More bass", caption: "More bass? More bass.", content: { media: video(VIDEO.moreBass), productId: "owner_very_much_bass" }, genre: "Trap", mood: "Hype", bpm: 150, musicalKey: "F minor", likes: 1874, saves: 296 },

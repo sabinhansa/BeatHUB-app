@@ -123,7 +123,7 @@ export function FeedEmpty({ lane, onBrowse }: { lane: FeedTab; onBrowse?: () => 
       icon={lane === "following" ? "people-outline" : "musical-notes-outline"}
       title={copy.title}
       body={copy.body}
-      action={lane === "following" && onBrowse ? { label: "Browse For You", onPress: onBrowse, testID: "feed-browse" } : undefined}
+      action={lane === "following" && onBrowse ? { label: "Browse Drops", onPress: onBrowse, testID: "feed-browse" } : undefined}
       testID="feed-empty"
     />
   );

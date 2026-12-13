@@ -11,14 +11,14 @@ describe("feed swipe rule", () => {
     expect(startsAtEdge(10, 0)).toBe(false);
   });
 
-  test("left from the edge opens Profile on either tab; elsewhere it moves For You to Following", () => {
+  test("left from the edge opens Profile on either tab; elsewhere it moves Drops to Following", () => {
     expect(feedSwipeOutcome({ ...base, startX: 380, translationX: -120, lane: "for_you" })).toBe("profile");
     expect(feedSwipeOutcome({ ...base, startX: 380, translationX: -120, lane: "following" })).toBe("profile");
     expect(feedSwipeOutcome({ ...base, startX: 200, translationX: -120, lane: "for_you" })).toBe("following");
     expect(feedSwipeOutcome({ ...base, startX: 200, translationX: -120, lane: "following" })).toBeNull();
   });
 
-  test("right moves Following to For You, wherever it starts", () => {
+  test("right moves Following to Drops, wherever it starts", () => {
     expect(feedSwipeOutcome({ ...base, startX: 380, translationX: 120, lane: "following" })).toBe("for_you");
     expect(feedSwipeOutcome({ ...base, startX: 100, translationX: 120, lane: "following" })).toBe("for_you");
     expect(feedSwipeOutcome({ ...base, startX: 100, translationX: 120, lane: "for_you" })).toBeNull();

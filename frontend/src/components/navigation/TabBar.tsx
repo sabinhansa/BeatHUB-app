@@ -1,10 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import Animated, { SharedValue, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { AnimatedIconSwap } from "@/src/components/ui/AnimatedIconSwap";
+import { AnimatedTabGlyph, TabGlyphName } from "@/src/components/navigation/TabGlyphs";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, easing, exit } from "@/src/motion";
 import { color, layout, textStyles, weight } from "@/src/theme";
@@ -15,20 +14,21 @@ export interface TabSpec {
   /** Route name inside the tab group (e.g. "feed", or "shop" for a folder with its own layout). */
   name: string;
   title: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconFocused: keyof typeof Ionicons.glyphMap;
+  /** Our own glyph (see TabGlyphs): outline when idle, filled volt when selected. */
+  glyph: TabGlyphName;
   testID: string;
 }
 
 /**
- * The one tab bar everybody gets (TikTok layout): Home, Shop, a centre Create button (rendered by the layout through
- * `center`), Messages and Profile. Saved and drafts live in Profile.
+ * The one tab bar everybody gets: Home, Shop, a centre Create (play) button (rendered by the layout through
+ * `center`), Messages and Profile. Saved and drafts live in Profile. Titles are the accessible names;
+ * the bar itself shows glyphs only.
  */
 export const ARTIST_TABS: readonly TabSpec[] = [
-  { name: "feed", title: "Home", icon: "home-outline", iconFocused: "home", testID: "tab-home" },
-  { name: "shop", title: "Shop", icon: "bag-handle-outline", iconFocused: "bag-handle", testID: "tab-shop" },
-  { name: "messages", title: "Messages", icon: "chatbubble-ellipses-outline", iconFocused: "chatbubble-ellipses", testID: "tab-messages" },
-  { name: "profile", title: "Profile", icon: "person-outline", iconFocused: "person", testID: "tab-profile" },
+  { name: "feed", title: "Home", glyph: "home", testID: "tab-home" },
+  { name: "shop", title: "Shop", glyph: "shop", testID: "tab-shop" },
+  { name: "messages", title: "Messages", glyph: "messages", testID: "tab-messages" },
+  { name: "profile", title: "Profile", glyph: "profile", testID: "tab-profile" },
 ];
 
 /** Where the bar puts its centre Create button: after Home and Shop. */
@@ -37,15 +37,16 @@ export const ARTIST_CENTER_AFTER = 2;
 /** A route matches a spec by name; a folder route without its own layout is named "<name>/index". */
 const matches = (routeName: string, spec: TabSpec) => routeName === spec.name || routeName === `${spec.name}/index`;
 
-/** The active indicator: a Material 3 style pill behind the selected icon. */
-export const TAB_PILL = { width: 56, height: 30, top: 6 } as const;
+/** The box every glyph sits in, and the volt dot under the selected glyph. */
+export const TAB_ICON_BOX = { width: 44, height: 28 } as const;
+export const TAB_DOT = { size: 4, gap: 3 } as const;
 
 /**
- * Thin tab bar: a 52 dp body plus the system inset, split into exactly equal slots (four tabs and
- * the centre Create button), each 48 dp+ wide with its icon and label centred. The selected tab
- * sits on a pill (Material 3 style) that pops in under it while the previous tab's pill shrinks and
- * fades out, never sliding or bouncing; its icon crossfades from outline to
- * filled cyan and the label turns white and semibold, so selection never depends on colour alone.
+ * Compact tab bar: a 48 dp body plus the system inset, split into exactly equal slots (four tabs and
+ * the centre play button), each 48 dp+ wide with its glyph centred and no text label (the tab title
+ * is the accessible name). The selected glyph crossfades from grey outline to filled volt and a small
+ * volt dot pops in under it while the previous tab's dot shrinks and fades out, so selection never
+ * depends on colour alone.
  * Tabs render in `specs` order; `center` sits after `centerAfter` tabs. Exposed as a tablist; owns
  * the bottom safe-area inset.
  */
@@ -118,13 +119,10 @@ export function NightVoltTabBar({
         style={[styles.item, slotStyle]}
       >
         <View style={styles.iconBox}>
-          <TabBubble slot={slotOf(i)} active={focused} activeSlot={activeSlot} reduce={reduce} testID={focused ? "tab-indicator" : undefined} />
-          <AnimatedIconSwap icon={focused ? spec.iconFocused : spec.icon} size={layout.tabIconSize} color={focused ? color.primary : color.outline} />
+          <AnimatedTabGlyph name={spec.glyph} focused={focused} size={layout.tabIconSize} color={color.outline} focusedColor={color.primary} cutout={color.canvas} testID={`${spec.testID}-glyph`} />
           {options.tabBarBadge ? <TabBadge value={options.tabBarBadge} testID={`${spec.testID}-badge`} /> : null}
         </View>
-        <Text style={[styles.label, focused && styles.labelOn, { color: focused ? color.text : color.outline }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-          {spec.title}
-        </Text>
+        <TabBubble slot={slotOf(i)} active={focused} activeSlot={activeSlot} reduce={reduce} testID={focused ? "tab-indicator" : undefined} />
       </PressableScale>,
     );
   });
@@ -140,8 +138,8 @@ export function NightVoltTabBar({
 }
 
 /**
- * The selected-tab bubble of one tab. It does not travel: when the selection moves, the old tab's
- * bubble shrinks and fades out (ease-in, exit timing) while the new tab's pops in from a smaller
+ * The selected-tab dot of one tab. It does not travel: when the selection moves, the old tab's
+ * dot shrinks and fades out (ease-in, exit timing) while the new tab's pops in from a smaller
  * size (ease-out), with no overshoot. Reduce Motion switches it with no animation.
  */
 function TabBubble({ slot, active, activeSlot, reduce, testID }: { slot: number; active: boolean; activeSlot: SharedValue<number>; reduce: boolean; testID?: string }) {
@@ -165,8 +163,8 @@ function TabBubble({ slot, active, activeSlot, reduce, testID }: { slot: number;
   return <Animated.View pointerEvents="none" style={[styles.indicator, style]} testID={testID} />;
 }
 
-/** The size a bubble pops in from and shrinks back to. */
-const BUBBLE_FROM = 0.6;
+/** The size a dot pops in from and shrinks back to. */
+const BUBBLE_FROM = 0.2;
 /**
  * Bubble timings, worked out on the JS thread. The reaction above runs on the UI thread, where
  * calling a plain JS helper such as `exit()` throws and crashes the app on iOS and Android
@@ -197,22 +195,19 @@ const styles = StyleSheet.create({
     minHeight: layout.tabBarHeight,
     minWidth: 48,
     alignItems: "center",
-    justifyContent: "flex-start",
-    paddingTop: TAB_PILL.top,
-    gap: 1,
+    justifyContent: "center",
+    // Room under the glyph for the dot, mirrored above so the glyph sits on the bar's centre line.
+    paddingTop: TAB_DOT.size + TAB_DOT.gap,
+    gap: TAB_DOT.gap,
   },
-  // The icon sits in a box the size of the pill, so icon, pill and label share one centre line.
-  iconBox: { width: TAB_PILL.width, height: TAB_PILL.height, alignItems: "center", justifyContent: "center" },
-  // The Create slot has the same box as a tab (pill top inset, pill, gap, one label line) and
-  // centres the button in it, so the button lines up with the tabs' icon-and-label stacks.
-  center: { minHeight: layout.tabBarHeight, alignItems: "center", justifyContent: "flex-start", paddingTop: TAB_PILL.top },
-  centerBox: { height: TAB_PILL.height + 1 + (textStyles.tab.lineHeight ?? 14), alignItems: "center", justifyContent: "center" },
-  label: { ...textStyles.tab, textAlign: "center" },
-  labelOn: { ...weight.semibold },
+  iconBox: { width: TAB_ICON_BOX.width, height: TAB_ICON_BOX.height, alignItems: "center", justifyContent: "center" },
+  // The play button centres on the same line as the glyphs.
+  center: { minHeight: layout.tabBarHeight, alignItems: "center", justifyContent: "center" },
+  centerBox: { alignItems: "center", justifyContent: "center" },
   badge: {
     position: "absolute",
-    top: 0,
-    left: TAB_PILL.width / 2 + layout.tabIconSize / 2 - 8,
+    top: -2,
+    left: TAB_ICON_BOX.width / 2 + layout.tabIconSize / 2 - 7,
     minWidth: 16,
     height: 16,
     paddingHorizontal: 4,
@@ -226,13 +221,9 @@ const styles = StyleSheet.create({
   },
   badgeText: { ...textStyles.count, ...weight.semibold, lineHeight: 12, color: color.onPrimary },
   indicator: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: TAB_PILL.width,
-    height: TAB_PILL.height,
-    borderRadius: TAB_PILL.height / 2,
-    // A subtle cyan surface behind the selected glyph.
-    backgroundColor: color.selectedIconBackground,
+    width: TAB_DOT.size,
+    height: TAB_DOT.size,
+    borderRadius: TAB_DOT.size / 2,
+    backgroundColor: color.primary,
   },
 });

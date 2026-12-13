@@ -5,12 +5,12 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { duration, easing, usePressScale } from "@/src/motion";
 import { artShadow, color, feedLayout, layout, spacing, textStyles, weight } from "@/src/theme";
 
-/** The feed's two tabs. Following shows posts from profiles the viewer follows. */
+/** The feed's two tabs. Drops (key for_you) is everyone's posts; Following shows posts from profiles the viewer follows. */
 export type FeedTab = "for_you" | "following";
 type Lane = FeedTab;
 
 export const FEED_LANES: { key: FeedTab; label: string }[] = [
-  { key: "for_you", label: "For You" },
+  { key: "for_you", label: "Drops" },
   { key: "following", label: "Following" },
 ];
 

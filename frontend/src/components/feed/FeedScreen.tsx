@@ -56,7 +56,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
   const surfaces = useRef(new Map<string, View>());
   const afterDismiss = useRef<(() => void) | null>(null);
-  // Both tabs read For You; Following keeps the posts by profiles the viewer follows.
+  // Both tabs read Drops; Following keeps the posts by profiles the viewer follows.
   const feed = useFeedLane("for_you");
   const following = lane === "following";
 

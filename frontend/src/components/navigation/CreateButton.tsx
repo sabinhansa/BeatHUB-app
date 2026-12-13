@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { CloseGlyph, PlayGlyph } from "@/src/components/navigation/TabGlyphs";
+import { CloseGlyph, PlayGlyph } from "@/src/components/navigation/CreateGlyphs";
 import { AnchorRect, Menu, MenuItem, useAnchor } from "@/src/components/ui/Popover";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, useVisibility } from "@/src/motion";

@@ -149,7 +149,7 @@ describe("primitives stay on the type scale and keep 44 dp targets", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { problems, texts, targets } = audit(<NightVoltTabBar {...(props as any)} specs={ARTIST_TABS} />);
     expect(problems).toEqual([]);
-    expect(texts).toBe(0); // glyphs only: the tab titles are accessible names, not visible labels
+    expect(texts).toBe(ARTIST_TABS.length);
     expect(targets).toBe(ARTIST_TABS.length);
   });
 });

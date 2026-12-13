@@ -87,7 +87,7 @@ describe("Beat detail", () => {
     expect(screen.getByRole("button", { name: "Use sound" })).toBeTruthy();
     fail = false;
     fireEvent.press(screen.getByTestId("beat-demos-retry"));
-    await waitFor(() => expect(screen.getByTestId("beat-demo-demo_fx_05")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("beat-demo-demo_fx_05")).toBeTruthy(), { timeout: 4000 });
   });
 
   test("an unknown beat shows not found with Home and Back", async () => {

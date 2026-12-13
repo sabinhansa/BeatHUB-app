@@ -13,6 +13,11 @@ export const color = {
   textSecondary: tone.mist,
   outline: tone.muted,
   divider: tone.edge,
+  /**
+   * Shadow ink: the slate hue at full depth. Shadows and text shadows use it instead of neutral black,
+   * so a shadow on a coloured surface reads as part of that surface, not a grey smudge.
+   */
+  shadow: "#02060A",
 
   primary: palette.cyan,
   onPrimary: palette.black,

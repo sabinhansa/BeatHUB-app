@@ -14,7 +14,7 @@ import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, EmptyState, IconButton, ModalSheet } from "@/src/components/ui";
+import { AppText, Button, EmptyState, FadeScroll, IconButton, ModalSheet } from "@/src/components/ui";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { usePulse } from "@/src/motion";
 import { profileRoute } from "@/src/navigation/routes";
@@ -194,9 +194,9 @@ export default function ListingScreen() {
                 <AppText variant="meta" tone="secondary">Shop</AppText>
               </Pressable>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+            <FadeScroll contentContainerStyle={styles.shelf}>
               {more.map((l, i) => <ListingTile key={l.id} listing={l} index={i} width={120} showProducer={false} />)}
-            </ScrollView>
+            </FadeScroll>
           </View>
         ) : null}
       </ScrollView>
@@ -221,7 +221,7 @@ export default function ListingScreen() {
               <Button label="Buy now" onPress={buyNow} testID="listing-buy" />
             </>
           ) : (
-            <Button label="Get it free" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
+            <Button label="Get it free now" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
           )}
         </View>
       ) : null}

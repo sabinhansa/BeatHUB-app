@@ -8,7 +8,7 @@ import { ListingArt, PlayButton, PressableScale } from "@/src/components/shop/co
 import { AppText } from "@/src/components/ui";
 import { priceLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { useStaggeredEntrance } from "@/src/motion";
-import { color, layout, radius, spacing } from "@/src/theme";
+import { color, layout, numericStyle, radius, spacing } from "@/src/theme";
 import type { Listing } from "@/src/types/shop";
 
 
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm, minHeight: 68 },
   rank: { width: 16, textAlign: "center" },
   text: { flex: 1, gap: 1 },
-  price: { marginTop: 1 },
+  price: { ...numericStyle, marginTop: 1 },
   tile: { gap: spacing.xs },
   tilePlay: { position: "absolute", right: spacing.sm, bottom: spacing.sm },
   service: { width: 232, flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },

@@ -68,6 +68,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
+/** Link-preview image, shared with the mobile web build (frontend/public/og-image.png). */
+const OG_IMAGE = "https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png";
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
     head: () => ({
@@ -89,7 +92,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           content: "Mobile-first beat discovery for artists and producers.",
         },
         { property: "og:type", content: "website" },
+        { property: "og:image", content: OG_IMAGE },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: OG_IMAGE },
+        { name: "theme-color", content: "#0F0A1A" },
       ],
       links: [
         { rel: "stylesheet", href: appCss },

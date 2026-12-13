@@ -11,7 +11,7 @@ import { FilterSheet } from "@/src/components/shop/FilterSheet";
 import { ListingRow, ListingTile, ServiceCard } from "@/src/components/shop/ListingCards";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { SortPopover } from "@/src/components/shop/SortPopover";
-import { AppText, Button, Chip, EmptyState, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { AppText, Button, Chip, EmptyState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 import type { ShopFilters, ShopSort } from "@/src/types/shop";
@@ -96,11 +96,11 @@ export default function ShopHome() {
         </Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+      <FadeScroll style={styles.chipsScroll} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {CATEGORIES.map((c) => (
           <Chip key={c.id} label={c.label} role="tab" selected={category === c.id} onPress={() => setCategory(c.id)} testID={`shop-cat-${c.id}`} />
         ))}
-      </ScrollView>
+      </FadeScroll>
 
       {!shopReady && listings.length === 0 ? (
         <LoadingState label="Loading the Shop" />
@@ -116,14 +116,14 @@ export default function ShopHome() {
           {shelves.trending.map((l, i) => <ListingRow key={l.id} listing={l} index={i} rank={i + 1} />)}
 
           <SectionTitle title="New kits and packs" action="See all" onAction={() => { setCategory("kits"); setSort("newest"); }} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+          <FadeScroll contentContainerStyle={styles.shelf}>
             {shelves.kits.map((l, i) => <ListingTile key={l.id} listing={l} index={i} />)}
-          </ScrollView>
+          </FadeScroll>
 
           <SectionTitle title="Services" action="See all" onAction={() => setCategory("services")} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+          <FadeScroll contentContainerStyle={styles.shelf}>
             {shelves.services.map((l, i) => <ServiceCard key={l.id} listing={l} index={i} />)}
-          </ScrollView>
+          </FadeScroll>
 
           <SectionTitle title="For you" />
           {shelves.forYou.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}

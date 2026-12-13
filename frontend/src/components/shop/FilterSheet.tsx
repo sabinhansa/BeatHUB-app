@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Toggle } from "@/src/components/shop/common";
 import { BPM_RANGE, DEFAULT_FILTERS, PRICE_RANGE } from "@/src/components/shop/filters";
 import { RangeSlider } from "@/src/components/shop/RangeSlider";
-import { AppText, Button, Chip, ModalSheet } from "@/src/components/ui";
+import { AppText, Button, Chip, FadeScroll, ModalSheet } from "@/src/components/ui";
 import { SHOP_GENRES, SHOP_KEYS, SHOP_MOODS } from "@/src/data/shopFixtures";
 import { LICENSE_ORDER, TYPE_LABEL } from "@/src/data/shopPricing";
 import { color, layout, spacing } from "@/src/theme";
@@ -105,9 +105,9 @@ function Group({ title, children, row }: { title: string; children: React.ReactN
     <View style={styles.group} accessibilityLabel={title}>
       <AppText variant="bodyStrong">{title}</AppText>
       {row ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rowChips} style={styles.rowScroll}>
+        <FadeScroll edgeColor={color.overlay} contentContainerStyle={styles.rowChips} style={styles.rowScroll}>
           {children}
-        </ScrollView>
+        </FadeScroll>
       ) : (
         <View style={styles.wrap}>{children}</View>
       )}

@@ -1,12 +1,12 @@
 import { StyleSheet } from "react-native";
 
 import { hit } from "@/src/motion";
-import { color, layout, radius, spacing, textStyles } from "@/src/theme";
+import { color, layout, radius, spacing, textStyles, veil } from "@/src/theme";
 
 export const styles = StyleSheet.create({
   root: { flex: 1 },
   avoid: { flex: 1, justifyContent: "flex-end" },
-  scrim: { backgroundColor: "rgba(0, 0, 0, 0.45)" },
+  scrim: { backgroundColor: veil },
   sheet: { backgroundColor: color.overlay, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: "hidden" },
   header: { paddingTop: spacing.sm },
   handle: { alignSelf: "center", width: 32, height: 4, borderRadius: 2, backgroundColor: color.outline, opacity: 0.6 },

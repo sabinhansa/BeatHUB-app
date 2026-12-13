@@ -1,6 +1,6 @@
 import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -12,7 +12,7 @@ import { LicenseEditor, LicenseOptions } from "@/src/components/shop/LicenseEdit
 import { useToast } from "@/src/components/ToastProvider";
 import { defaultLicenseTiers } from "@/src/data/shopPricing";
 import type { LicenseTier } from "@/src/types/shop";
-import { AppText, Button, Chip, Header, LoadingState } from "@/src/components/ui";
+import { AppText, Button, Chip, FadeScroll, Header, LoadingState } from "@/src/components/ui";
 import { ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
@@ -116,11 +116,11 @@ export default function BeatEditor() {
 
         <View style={styles.group}>
           <AppText variant="meta" tone="secondary">Genre</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Genre">
+          <FadeScroll contentContainerStyle={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Genre">
             {GENRES.map((genre) => (
               <Chip key={genre} label={genre} role="radio" selected={form.genre === genre} onPress={() => update("genre", form.genre === genre ? "" : genre)} testID={`editor-genre-${genre}`} />
             ))}
-          </ScrollView>
+          </FadeScroll>
         </View>
 
         <FormField label="Mood" value={form.mood} onChange={(value) => update("mood", value)} placeholder="Dark, energetic" testID="editor-mood" />
@@ -130,7 +130,7 @@ export default function BeatEditor() {
         <AppText variant="heading">Sound and cover</AppText>
         <View style={styles.group}>
           <AppText variant="meta" tone="secondary">Cover</AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.covers} accessibilityRole="radiogroup" accessibilityLabel="Cover">
+          <FadeScroll contentContainerStyle={styles.covers} accessibilityRole="radiogroup" accessibilityLabel="Cover">
             {ARTWORK_LOOKS.map((look, index) => (
               <Pressable
                 key={index}
@@ -144,7 +144,7 @@ export default function BeatEditor() {
                 <BeatThumb look={look} size={44} />
               </Pressable>
             ))}
-          </ScrollView>
+          </FadeScroll>
         </View>
 
         <View style={styles.group}>

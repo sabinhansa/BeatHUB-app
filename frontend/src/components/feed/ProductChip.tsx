@@ -53,12 +53,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 44,
     paddingLeft: 4,
+    // Pull the chip left by its own padding so the thumbnail, not the faint pill, lines up with the
+    // avatar and caption above and below it: one left edge for the whole post copy.
+    marginLeft: -4,
     paddingRight: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.md,
-    backgroundColor: "rgba(0, 0, 0, 0.42)",
+    backgroundColor: "rgba(2, 6, 10, 0.42)",
   },
-  chipPanel: { backgroundColor: color.panel, minHeight: 52, paddingLeft: spacing.sm, paddingRight: spacing.md },
+  chipPanel: { backgroundColor: color.panel, marginLeft: 0, minHeight: 52, paddingLeft: spacing.sm, paddingRight: spacing.md },
   titlePanel: { color: color.text },
   metaPanel: { color: color.textSecondary },
   text: { flexShrink: 1, minWidth: 0, gap: 1 },

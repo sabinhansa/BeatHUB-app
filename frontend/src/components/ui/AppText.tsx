@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, TextProps } from "react-native";
 
-import { color, textStyles, TextVariant } from "@/src/theme";
+import { color, hangingQuote, textStyles, TextVariant } from "@/src/theme";
 
 const TONES = {
   default: color.text,
@@ -24,15 +24,18 @@ export interface AppTextProps extends TextProps {
 
 /**
  * Night Volt text. Scales with the system text size; clamp long copy with numberOfLines instead of
- * shrinking it, and give clamped copy its full text through accessibilityLabel.
+ * shrinking it, and give clamped copy its full text through accessibilityLabel. Copy that opens with
+ * a quote mark hangs the mark outside the text edge (web).
  */
 export function AppText({ variant = "body", tone = "default", align, style, ...rest }: AppTextProps) {
   const headingRole = variant === "title" || variant === "heading";
+  const flat = StyleSheet.flatten(style);
+  const hang = align === "center" || align === "right" ? null : hangingQuote(rest.children, flat?.fontSize ?? textStyles[variant].fontSize);
   return (
     <Text
       accessibilityRole={headingRole ? "header" : undefined}
       {...rest}
-      style={[textStyles[variant], { color: TONES[tone] }, align ? { textAlign: align } : null, styles.base, style]}
+      style={[textStyles[variant], { color: TONES[tone] }, align ? { textAlign: align } : null, styles.base, style, hang]}
     />
   );
 }

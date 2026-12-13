@@ -18,7 +18,7 @@ import { shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
 import { useData } from "@/src/store/DataContext";
-import { color, feedLayout, spacing } from "@/src/theme";
+import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
 import { useFeedPlayback } from "./useFeedPlayback";
 import { useFeedSwipe } from "./useFeedSwipe";
 
@@ -251,8 +251,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         </Animated.View>
         {/* Status bar and lane labels sit on the 70% scrim, fading out below the lane row. */}
         <LinearGradient
-          colors={[color.scrim, color.scrim, "rgba(0,0,0,0)"]}
-          locations={[0, (laneTop + feedLayout.laneRowHeight) / scrimHeight, 1]}
+          {...easedFade([0, 0, 0], scrimAlpha(color.scrim), 0, { start: (laneTop + feedLayout.laneRowHeight) / scrimHeight })}
           style={[styles.topScrim, { height: scrimHeight, pointerEvents: "none" }]}
           testID="feed-top-scrim"
         />

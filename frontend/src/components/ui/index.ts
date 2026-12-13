@@ -26,6 +26,10 @@ export type { SegmentedProps, SegmentOption } from "./Segmented";
 export { ModalSheet } from "./ModalSheet";
 export type { ModalSheetProps } from "./ModalSheet";
 export { SheetRow } from "./SheetRow";
+export { FadeScroll } from "./FadeScroll";
+export { GlideFill } from "./GlideFill";
+export type { GlideFillProps } from "./GlideFill";
+export type { FadeScrollProps } from "./FadeScroll";
 export type { SheetRowProps } from "./SheetRow";
 // Motion primitives (docs/motion.md).
 export { PressableScale } from "./PressableScale";

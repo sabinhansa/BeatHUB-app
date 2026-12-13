@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>BeatHUB · Find a beat and make it yours</title>
+    <meta name="description" content="BeatHUB is where artists find beats, record demos on them and license them from producers in minutes. Swipe the feed, tap a beat, make it yours." />
+    <meta name="theme-color" content="#05080B" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="application-name" content="BeatHUB" />
+    <meta name="apple-mobile-web-app-title" content="BeatHUB" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Link previews (Open Graph and X). The image is served from the repository so previews
+         work wherever the web build is hosted; public/og-image.png is the same file. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BeatHUB" />
+    <meta property="og:title" content="BeatHUB · Find a beat and make it yours" />
+    <meta property="og:description" content="Swipe beats, record a demo on the one you love and license it from the producer in minutes." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The BeatHUB mark and the app's For You feed on a phone, on the Night Volt canvas." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BeatHUB · Find a beat and make it yours" />
+    <meta name="twitter:description" content="Swipe beats, record a demo on the one you love and license it from the producer in minutes." />
+    <meta name="twitter:image" content="https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- The react-native-web recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background-color: #05080B;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* Keep the focus ring: every focusable control shows a 2 px cyan ring for keyboard users.
+         Pointer focus stays clean (focus-visible). Only the sign-in fields, which draw their own cyan
+         border on focus, opt out. */
+      :focus-visible {
+        outline: 2px solid #00B4F0;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>BeatHUB needs JavaScript. Turn it on to start finding beats.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

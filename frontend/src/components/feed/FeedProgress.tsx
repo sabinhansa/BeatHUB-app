@@ -7,7 +7,7 @@ import type { PlaybackClock } from "@/src/feed/clock";
 import { formatDuration } from "@/src/feed/format";
 import { isBackwardJump, progressRatio, ratioFromX, seekTarget } from "@/src/feed/scrub";
 import { duration as motionDuration, easing, scale } from "@/src/motion";
-import { color, feedLayout, textStyles } from "@/src/theme";
+import { artShadow, color, feedLayout, numericStyle, textStyles } from "@/src/theme";
 
 interface FeedProgressProps {
   postId: string;
@@ -206,6 +206,6 @@ const styles = StyleSheet.create({
   },
   // Above the post's copy (creator, product, caption), so the time never sits on the text.
   time: { position: "absolute", bottom: TOUCH + 156, left: 0, right: 0, alignItems: "center" },
-  timeText: { ...textStyles.heading, color: color.artTextSecondary, textShadowColor: "rgba(0,0,0,0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  timeText: { ...textStyles.heading, ...numericStyle, color: color.artTextSecondary, ...artShadow.text },
   timeStrong: { color: color.artText },
 });

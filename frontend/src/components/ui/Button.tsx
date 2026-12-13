@@ -97,7 +97,7 @@ export function Button({
       ) : (
         <View style={styles.row}>
           {!iconAfter ? iconNode : null}
-          <Text style={[size === "sm" ? styles.labelSm : textStyles.label, { color: fg }]} numberOfLines={2}>
+          <Text style={[size === "sm" ? styles.labelSm : textStyles.label, styles.label, { color: fg }]} numberOfLines={1}>
             {label}
           </Text>
           {iconAfter ? iconNode : null}
@@ -117,7 +117,9 @@ const VARIANT: Record<ButtonVariant, ViewStyle> = {
 
 const styles = StyleSheet.create({
   base: { minWidth: layout.minTouch, alignItems: "center", justifyContent: "center", borderRadius: radius.pill, paddingVertical: spacing.xs },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  // Labels stay on one line: a button that wraps reads as two actions. Long labels truncate.
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, maxWidth: "100%" },
+  label: { flexShrink: 1 },
   labelSm: { ...textStyles.label, fontSize: textStyles.caption.fontSize, lineHeight: textStyles.caption.lineHeight },
   full: { alignSelf: "stretch" },
   inactive: { opacity: 0.45 },

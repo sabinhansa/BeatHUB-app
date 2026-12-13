@@ -14,7 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { duration, easing, spring } from "@/src/motion";
-import { color } from "@/src/theme";
+import { artShadow, color } from "@/src/theme";
 
 export interface Burst {
   key: number;
@@ -125,7 +125,7 @@ export function HeartBurst({ burst, target, reduceMotion, onLand, onDone }: Hear
 const styles = StyleSheet.create({
   anchor: { position: "absolute", width: 0, height: 0, zIndex: 30, alignItems: "center", justifyContent: "center" },
   heart: { position: "absolute", width: SIZE, height: SIZE, left: -SIZE / 2, top: -SIZE / 2, alignItems: "center", justifyContent: "center" },
-  shadow: { textShadowColor: "rgba(0,0,0,0.35)", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6 },
+  shadow: artShadow.soft,
   particle: { position: "absolute", width: 8, height: 8, left: -4, top: -4, borderRadius: 4 },
   particleVolt: { backgroundColor: color.primary },
   particleWhite: { backgroundColor: color.artText },

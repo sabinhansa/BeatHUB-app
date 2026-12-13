@@ -6,24 +6,31 @@ export const palette = {
   white: "#FFFFFF",
 } as const;
 
-/** Cool shades and tints for separation, secondary type and generated art. */
+/**
+ * Cool shades and tints for separation, secondary type and generated art.
+ *
+ * One hue per family (final polish, Dec 2026): every neutral shade (deep to mist) sits on the slate
+ * hue (207 degrees) and every cyan tint (selected to frost) on the cyan hue (195 degrees), so a ramp
+ * reads as one ink getting lighter instead of drifting between teal and steel. Only lightness and
+ * saturation step between shades.
+ */
 export const tone = {
-  deep: "#0A1118",
-  raised: "#152B3B",
-  selected: "#0B354A",
-  edge: "#294354",
-  steel: "#425F73",
-  muted: "#92ABBC",
-  mist: "#BED3E0",
-  ice: "#E3F7FF",
-  ocean: "#006D92",
+  deep: "#0A1218",
+  raised: "#152A3B",
+  selected: "#0B3A4A",
+  edge: "#294054",
+  steel: "#425D73",
+  muted: "#92A9BC",
+  mist: "#BED1E0",
+  ice: "#E3F8FF",
+  ocean: "#006E92",
   sky: "#66D2F6",
   frost: "#ABEAFF",
 } as const;
 
 // Dark backgrounds for white initials, including chat and shop profiles.
 export const avatarTones = [
-  tone.raised, tone.ocean, tone.steel, tone.selected, "#0A5170", tone.edge, "#214B60",
+  tone.raised, tone.ocean, tone.steel, tone.selected, "#0A5670", tone.edge, "#215060",
 ] as const;
 
 /** Paired backgrounds and inks for the shop picker and generated beat covers. */

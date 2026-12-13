@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppText, Button } from "@/src/components/ui";
+import { AppText, Button, GlideFill } from "@/src/components/ui";
 import { feedPlayer } from "@/src/feed/playback";
 import { color, radius, spacing } from "@/src/theme";
 
@@ -44,7 +44,7 @@ export function DemoPlayer({ id, duration, testID = "demo-player" }: { id: strin
         accessibilityLabel="Demo progress"
         accessibilityValue={{ min: 0, max: duration, now: elapsed, text: `${formatClock(elapsed)} of ${formatClock(duration)}` }}
       >
-        <View style={[styles.fill, { width: `${ratio * 100}%` }]} testID={`${testID}-progress`} />
+        <GlideFill progress={ratio} tickMs={1000} style={styles.fill} testID={`${testID}-progress`} />
       </View>
       <View style={styles.row}>
         <AppText variant="meta" tone="secondary">{formatClock(elapsed)} / {formatClock(duration)}</AppText>

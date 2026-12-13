@@ -6,9 +6,9 @@ import Animated from "react-native-reanimated";
 
 import type { IconName } from "@/src/components/ui/IconButton";
 import { useCrossfade, usePressScale, usePulse } from "@/src/motion";
-import { color, feedLayout, textStyles } from "@/src/theme";
+import { artShadow, color, feedLayout, textStyles } from "@/src/theme";
 
-const SHADOW = { textShadowColor: "rgba(0, 0, 0, 0.6)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 } as const;
+const SHADOW = artShadow.text;
 
 export interface RailButtonHandle {
   pulse: () => void;

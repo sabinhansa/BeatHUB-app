@@ -13,10 +13,11 @@ export const styles = StyleSheet.create({
   body: { padding: layout.gutter, paddingBottom: layout.scrollEnd },
   stepBody: { gap: spacing.lg },
   types: { gap: spacing.sm },
-  typeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  typeRowOn: { backgroundColor: color.selected },
+  typeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.transparent },
+  // The chosen type stands out: a cyan ring on the selected fill, not just a slightly lighter panel.
+  typeRowOn: { backgroundColor: color.selected, borderColor: color.primary },
   typeIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: color.canvas, alignItems: "center", justifyContent: "center" },
-  file: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 64, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
+  file: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 64, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.transparent },
   fileIcon: { width: 32, height: 32 },
   pair: { flexDirection: "row", gap: spacing.md },
   field: { gap: spacing.xs + 2 },
@@ -30,7 +31,7 @@ export const styles = StyleSheet.create({
   swatch: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   swatchOn: { borderWidth: 2, borderColor: color.text },
   priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  pkg: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
+  pkg: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.transparent },
   toggles: { gap: spacing.xs },
   footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
 });

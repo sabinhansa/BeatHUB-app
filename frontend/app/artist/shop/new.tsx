@@ -218,7 +218,7 @@ export default function PostToShop() {
         {step > 0 ? (
           <Animated.View style={[styles.footer, success.style]}>
             <Button
-              label={step === STEPS.length - 1 ? "Publish to Shop" : "Continue"}
+              label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
               icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
               fullWidth
               disabled={!canContinue}

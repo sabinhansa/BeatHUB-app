@@ -131,8 +131,8 @@ export const TYPE_SCALE: readonly number[] = [11, 12, 13, 14, 15, 16, 17];
 export const layout = {
   /** Minimum touch target in dp, even when the glyph or pill is smaller (hitSlop makes up the rest). */
   minTouch: 44,
-  /** Compact, glyph-only tab bar body above the bottom safe-area inset (48 dp targets). */
-  tabBarHeight: 48,
+  /** Thin tab bar body above the bottom safe-area inset (PM review: 52 dp, 48 dp targets). */
+  tabBarHeight: 52,
   /** Tab bar glyphs (PM review: 22 to 24 dp). */
   tabIconSize: 24,
   /** Slim header height. */

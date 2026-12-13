@@ -14,8 +14,8 @@ Today there are three separate places for this: video apps for discovery, beat m
 </p>
 <p>
   <img src="docs/screenshots/messages.png" width="200" alt="Messages with offers and service requests">
-  <img src="docs/screenshots/studio.png" width="200" alt="Producer studio with beats and responses">
-  <img src="docs/screenshots/profile.png" width="200" alt="Artist profile with demos, saved and purchases">
+  <img src="docs/screenshots/comments.png" width="200" alt="Comments sheet on a feed post">
+  <img src="docs/screenshots/profile.png" width="200" alt="Profile with posts, shop, saved and purchases">
   <img src="docs/screenshots/checkout.png" width="200" alt="Checkout with simulated payment">
 </p>
 

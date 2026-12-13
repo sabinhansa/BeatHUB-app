@@ -1,9 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
+import { CloseGlyph, PlayGlyph } from "@/src/components/navigation/TabGlyphs";
 import { AnchorRect, Menu, MenuItem, useAnchor } from "@/src/components/ui/Popover";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, useVisibility } from "@/src/motion";
@@ -15,9 +15,10 @@ import { color, layout, radius } from "@/src/theme";
 export const SHOP_NEW_ROUTE = "/artist/shop/new";
 
 /**
- * The centre Create button of the tab bar: a compact volt pill with a plus. It opens a small menu
- * that scales out of the button (Record a demo, Post a beat, Post to Shop), the same for everybody;
- * the plus turns 45 degrees into a close glyph while the menu is open.
+ * The centre Create button of the tab bar: a compact volt pill with a play glyph ("make some
+ * music"). It opens a small menu that scales out of the button (Record a demo, Post a beat, Post to
+ * Shop), the same for everybody; the play glyph turns and fades into a close glyph while the menu is
+ * open.
  */
 export function CreateButton() {
   const router = useRouter();
@@ -26,7 +27,8 @@ export function CreateButton() {
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
   const [open, setOpen] = useState(false);
   const p = useVisibility(open, duration.fast);
-  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${45 * p.value}deg` }] }));
+  const playStyle = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ rotate: `${90 * p.value}deg` }, { scale: 1 - 0.3 * p.value }] }));
+  const closeStyle = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ rotate: `${-90 * (1 - p.value)}deg` }, { scale: 0.7 + 0.3 * p.value }] }));
 
   const show = async () => {
     setAnchor(await measure());
@@ -75,23 +77,31 @@ export function CreateButton() {
         testID="tab-create"
         style={styles.button}
       >
-        <Animated.View style={turn}>
-          <Ionicons name="add" size={24} color={color.onPrimary} />
-        </Animated.View>
+        <View style={styles.glyph}>
+          <Animated.View style={[StyleSheet.absoluteFill, playStyle]} testID="tab-create-play">
+            <PlayGlyph size={GLYPH} color={color.onPrimary} />
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, closeStyle]}>
+            <CloseGlyph size={GLYPH} color={color.onPrimary} />
+          </Animated.View>
+        </View>
       </PressableScale>
       <Menu visible={open} onClose={() => setOpen(false)} anchor={anchor} placement="above" width={240} label="Create" items={items} testID="create-menu" />
     </View>
   );
 }
 
+const GLYPH = 22;
+
 const styles = StyleSheet.create({
   button: {
-    width: 48,
-    height: 32,
+    width: 50,
+    height: 34,
     minWidth: layout.minTouch,
     borderRadius: radius.md,
     backgroundColor: color.primary,
     alignItems: "center",
     justifyContent: "center",
   },
+  glyph: { width: GLYPH, height: GLYPH },
 });

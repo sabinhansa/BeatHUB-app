@@ -4,7 +4,7 @@ import React from "react";
 import { StyleSheet, Text, ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { ARTIST_TABS, NightVoltTabBar, TAB_PILL } from "@/src/components/navigation/TabBar";
+import { ARTIST_TABS, NightVoltTabBar, TAB_ICON_BOX } from "@/src/components/navigation/TabBar";
 import { CreateButton } from "@/src/components/navigation/CreateButton";
 import { RouteRecovery } from "@/src/components/navigation/RouteRecovery";
 import { WelcomeScreen } from "@/src/components/welcome/WelcomeScreen";
@@ -104,7 +104,7 @@ describe("Night Volt tab bar", () => {
     expect(ARTIST_TABS.map((t) => t.title)).toEqual(["Home", "Shop", "Messages", "Profile"]);
   });
 
-  test("bar: 52 dp body, 48 dp targets, 11 sp labels", () => {
+  test("bar: compact 48 dp body, 48 dp targets, glyphs only with the title as the accessible name", () => {
     const specs = ARTIST_TABS;
     const props = tabProps(specs.map((t) => t.name), 0);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -113,9 +113,10 @@ describe("Night Volt tab bar", () => {
     expect(tabs).toHaveLength(specs.length);
     for (const tab of tabs) {
       const style = StyleSheet.flatten(tab.props.style) as ViewStyle;
-      expect(style.minHeight).toBe(52);
+      expect(style.minHeight).toBe(48);
       expect(Number(style.minWidth)).toBeGreaterThanOrEqual(48);
-      expect(StyleSheet.flatten(within(tab).getByText(tab.props.accessibilityLabel).props.style).fontSize).toBe(11);
+      expect(within(tab).queryByText(tab.props.accessibilityLabel)).toBeNull();
+      expect(within(tab).getByTestId(`${tab.props.testID}-glyph`, { includeHiddenElements: true })).toBeTruthy();
     }
   });
 
@@ -142,16 +143,16 @@ describe("Night Volt tab bar", () => {
     expect(order).toEqual(["tab-home", "tab-shop", "centre", "tab-profile"]);
   });
 
-  test("five exactly equal slots: tabs and the Create button share the bar width, the pill sits behind the active icon", () => {
+  test("five exactly equal slots: tabs and the Create button share the bar width, a dot marks the active glyph", () => {
     const props = tabProps(["feed", "shop", "messages", "profile"], 3);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     render(<NightVoltTabBar {...(props as any)} specs={ARTIST_TABS} center={<Text testID="centre">+</Text>} centerAfter={2} />);
-    act(() => { fireEvent(screen.getByTestId("tab-row"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 52 } } }); });
+    act(() => { fireEvent(screen.getByTestId("tab-row"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 48 } } }); });
     const widths = ["tab-home", "tab-shop", "tab-slot-center", "tab-messages", "tab-profile"]
       .map((id) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as ViewStyle).width);
     expect(widths).toEqual([78, 78, 78, 78, 78]);
     expect(screen.getByTestId("tab-indicator")).toBeTruthy();
-    expect(TAB_PILL.width).toBeLessThanOrEqual(78);
+    expect(TAB_ICON_BOX.width).toBeLessThanOrEqual(78);
   });
 
   test("Messages sits after the centre button and carries an unread badge", () => {

@@ -755,6 +755,8 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     shop,
     messaging: createLiveMessaging({ client, call: (fn, args) => guard(() => read(fn, args)), mapMedia }),
     social: createLiveSocial({ guard, read, pageArgs, mapPost, mapPage, mapCard }),
+    sendFeedback: ({ id, message }, { platform, appVersion }) =>
+      guard(async () => { await read("submit_feedback_v1", { feedback_id: id, message, platform, app_version: appVersion }); }),
     getSession: () => guard(resolveSession),
     listPosts: (lane: Lane, options) =>
       guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),

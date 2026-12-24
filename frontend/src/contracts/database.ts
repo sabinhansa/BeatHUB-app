@@ -701,6 +701,7 @@ export type Database = {
       list_conversations_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_demos_for_beat_v1: { Args: { beat_id: string; cursor?: string; page_limit?: number }; Returns: Json };
       list_drops_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_feedback_v1: { Args: { cursor?: string; open_only?: boolean; page_limit?: number }; Returns: Json };
       list_followed_ids_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_followed_people_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_followers_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
@@ -771,6 +772,7 @@ export type Database = {
       set_blocked_term_v1: { Args: { anywhere: boolean; enabled: boolean; term: string }; Returns: undefined };
       set_comment_like_v1: { Args: { comment_id: string; liked: boolean }; Returns: Json };
       set_conversation_muted_v1: { Args: { conversation_id: string; muted: boolean }; Returns: undefined };
+      set_feedback_handled_v1: { Args: { feedback_id: string; handled: boolean }; Returns: undefined };
       set_listing_status_v1: { Args: { listing_id: string; status: string }; Returns: Json };
       set_mute_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
       set_notification_preferences_v1: {
@@ -778,6 +780,7 @@ export type Database = {
         Returns: Json;
       };
       set_post_removed_v1: { Args: { post_id: string; reason: string; removed: boolean }; Returns: Json };
+      submit_feedback_v1: { Args: { app_version?: string; feedback_id: string; message: string; platform: string }; Returns: undefined };
       submit_takedown_notice_v1: { Args: { notice: Json }; Returns: Json };
       sweep_media_jobs_v1: {
         Args: Record<PropertyKey, never>;

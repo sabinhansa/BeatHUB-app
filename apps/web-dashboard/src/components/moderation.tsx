@@ -694,6 +694,23 @@ const VIEWS = {
 } as const;
 type View = keyof typeof VIEWS;
 
+/** What an admin with a password session sees where the server asks for an email code. */
+export function NeedsCode({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <div className={`${card} mt-6 max-w-md`}>
+      <h2 className="font-display text-lg font-semibold">
+        Sign in with an email code
+      </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        This page needs a sign-in with an email code. A password isn't enough.
+      </p>
+      <button className={`${strong} mt-4`} onClick={onSignOut}>
+        Sign in again
+      </button>
+    </div>
+  );
+}
+
 export function Moderation({ onSignOut }: { onSignOut: () => void }) {
   const [view, setView] = useState<View>("reports");
   const [all, setAll] = useState(false);
@@ -741,21 +758,7 @@ export function Moderation({ onSignOut }: { onSignOut: () => void }) {
     }
   }
 
-  if (error === "forbidden")
-    return (
-      <div className={`${card} mt-6 max-w-md`}>
-        <h2 className="font-display text-lg font-semibold">
-          Sign in with an email code
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Moderating needs a sign-in with an email code. A password isn't
-          enough.
-        </p>
-        <button className={`${strong} mt-4`} onClick={onSignOut}>
-          Sign in again
-        </button>
-      </div>
-    );
+  if (error === "forbidden") return <NeedsCode onSignOut={onSignOut} />;
 
   return (
     <section className="mt-6" aria-label="Moderation">

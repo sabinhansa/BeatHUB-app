@@ -4,6 +4,8 @@ Buying, licence PDFs, paid-file delivery, exclusives, refunds, the platform fee 
 
 Reporting, blocking, takedown notices, a moderation queue, strikes, appeals, rights declarations, a data copy and draft legal pages are built and checked locally. The contact address and a lawyer's check are missing. See [Safety](safety.md).
 
+Feedback sent from a signed-in app is stored for the team and read at `/admin`. Checked locally, not on the hosted project yet. See [Feedback](feedback.md).
+
 Uploads, recording and playback are real on a live session: beats, videos, covers, profile photos and takes recorded over a beat. Paid files stay in a private bucket. Verified on the local stack and in a browser, not on a phone or the hosted project. See [Media pipeline](media-pipeline.md).
 
 Profiles, posts and the Shop have a database, demo data and a live connection in the app, with the offline demo unchanged. `playground verify`, the live integration test and a browser walkthrough of sign-in, Shop, listing, seller and own profile passed against a local Supabase. The schema is also online in the [hosted project](hosted-supabase.md), where sign-in still waits for a mail service. Preview sound on a phone is unverified. See the [core catalog](core-catalog.md).

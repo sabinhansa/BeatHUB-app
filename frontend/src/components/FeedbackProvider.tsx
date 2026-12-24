@@ -7,6 +7,7 @@ import { AppText, Button, ModalSheet } from "@/src/components/ui";
 import { haptic, useChangePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
+import { uuid } from "@/src/utils/uuid";
 
 interface FeedbackCtx {
   openFeedback: () => void;
@@ -14,17 +15,19 @@ interface FeedbackCtx {
 
 const Ctx = createContext<FeedbackCtx | undefined>(undefined);
 
-type Status = "idle" | "sending" | "failed" | "sent";
+type Status = "idle" | "sending" | "failed" | "team" | "device";
 
 /**
- * Feedback (issue 34): one short sheet with a message field and a local confirmation. It opens
- * from Profile > Settings. The message is stored on this device through `submitFeedback`; nothing
- * is sent anywhere yet, and the confirmation says so.
+ * Feedback (issue 34): one short sheet with a message field and a confirmation. It opens from
+ * Profile > Settings. A signed-in person's message goes to the BeatHUB team; the offline demo keeps
+ * it on this device, and the confirmation says which.
  */
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
   const { submitFeedback } = useData();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
+  /** Survives a failure, so Try again can't store a message twice. Changed words get a new id. */
+  const [id, setId] = useState(uuid);
   const [status, setStatus] = useState<Status>("idle");
   const [keyboard, setKeyboard] = useState(0);
 
@@ -48,19 +51,21 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
     if (!text || status === "sending") return;
     setStatus("sending");
     try {
-      await submitFeedback({ tried: text, confusing: "", missingFeature: "", wouldFindBeats: null, wouldRecord: null, rating: 0 });
+      const where = await submitFeedback({ id, message: text });
       setMessage("");
-      setStatus("sent");
+      setId(uuid());
+      setStatus(where);
     } catch {
       setStatus("failed");
     }
   };
 
-  // Confirm a saved message with a pulse on the check (and a success haptic).
-  const sentPulse = useChangePulse(status === "sent");
+  // Confirm a sent message with a pulse on the check (and a success haptic).
+  const sent = status === "team" || status === "device";
+  const sentPulse = useChangePulse(sent);
   useEffect(() => {
-    if (status === "sent") haptic("success");
-  }, [status]);
+    if (sent) haptic("success");
+  }, [sent]);
 
   const value = useMemo(() => ({ openFeedback }), [openFeedback]);
 
@@ -69,7 +74,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
       {children}
       <ModalSheet visible={open} onRequestClose={close} label="Feedback" testID="feedback-sheet">
         <View style={[styles.body, { paddingBottom: keyboard }]}>
-          {status === "sent" ? (
+          {sent ? (
             <View style={styles.inner} testID="feedback-success" accessibilityLiveRegion="polite">
               <View style={styles.sentRow}>
                 <Animated.View style={sentPulse}>
@@ -77,7 +82,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 </Animated.View>
                 <AppText variant="heading">Thanks, got it.</AppText>
               </View>
-              <AppText variant="caption" tone="secondary">Saved on this device for the beta team.</AppText>
+              <AppText variant="caption" tone="secondary">{status === "team" ? "Sent to the BeatHUB team." : "Saved on this device only. This is the offline demo."}</AppText>
               <Button label="Done" fullWidth onPress={close} testID="feedback-done" />
             </View>
           ) : (
@@ -85,8 +90,12 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
               <AppText variant="heading">Feedback</AppText>
               <TextInput
                 value={message}
-                onChangeText={setMessage}
+                onChangeText={(text) => {
+                  setMessage(text);
+                  if (status === "failed") setId(uuid());
+                }}
                 multiline
+                maxLength={2000}
                 placeholder="What should we know?"
                 placeholderTextColor={color.outline}
                 accessibilityLabel="Feedback message"
@@ -94,7 +103,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 testID="feedback-message"
               />
               {status === "failed" ? (
-                <AppText variant="caption" tone="error" accessibilityRole="alert" testID="feedback-error">Couldn&apos;t save your feedback. Try again.</AppText>
+                <AppText variant="caption" tone="error" accessibilityRole="alert" testID="feedback-error">Couldn&apos;t send your feedback. Try again.</AppText>
               ) : null}
               <Button
                 label={status === "failed" ? "Try again" : "Send"}

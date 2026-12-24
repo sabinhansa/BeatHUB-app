@@ -511,6 +511,12 @@ describe("live adapter: reactions and moderation (issue 42)", () => {
     ]);
   });
 
+  it("feedback carries its id, the platform and the app version", async () => {
+    const m = mock();
+    await repoFor(m).sendFeedback!({ id: "f1", message: "Hi" }, { platform: "ios", appVersion: "1.0.0" });
+    expect(m.calls.rpc).toEqual([["submit_feedback_v1", { feedback_id: "f1", message: "Hi", platform: "ios", app_version: "1.0.0" }]]);
+  });
+
   it("lists blocked people without muted ones", async () => {
     const m = mock();
     const person = { id: "u1", handle: "ana", displayName: "Ana" };

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AppState } from "react-native";
+import Constants from "expo-constants";
+import { AppState, Platform } from "react-native";
 
 import { composeFeed, mockRepository, RepositorySnapshot } from "@/src/repositories/mockRepository";
 import { BETA_STATS, EMPTY_PROFILE } from "@/src/data/mockData";
@@ -85,7 +86,8 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   saveDemo: (demo: Demo) => Promise<void>;
   upsertBeat: (input: BeatDraftInput, submitForReview: boolean, existingId?: string) => Promise<Beat>;
   reviewSubmission: (id: string, status: Submission["status"]) => Promise<void>;
-  submitFeedback: (entry: FeedbackEntry) => Promise<void>;
+  /** Resolves with where the message went: to the BeatHUB team, or only onto this device in the offline demo. */
+  submitFeedback: (entry: FeedbackEntry) => Promise<"team" | "device">;
   track: (event: AnalyticsEvent, props?: Record<string, unknown>) => void;
   refresh: () => Promise<void>;
   /** M1 sandbox contract, served by the adapter chosen at the provider boundary. */
@@ -623,8 +625,13 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
 
   const submitFeedback = useCallback(async (entry: FeedbackEntry) => {
     if (!user) throw new Error("A session is required to submit feedback.");
+    if (sandboxRepository.sendFeedback) {
+      await run(() => sandboxRepository.sendFeedback!(entry, { platform: Platform.OS, appVersion: Constants.expoConfig?.version ?? null }));
+      return "team" as const;
+    }
     await mockRepository.submitFeedback(user.id, entry);
-  }, [user]);
+    return "device" as const;
+  }, [run, sandboxRepository, user]);
 
   const track = useCallback((event: AnalyticsEvent, props: Record<string, unknown> = {}) => {
     if (!user) return;

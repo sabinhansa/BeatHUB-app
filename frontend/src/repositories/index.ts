@@ -4,6 +4,8 @@ import type { SandboxRepository } from "@/src/repositories/sandboxRepository";
 export interface LiveEnv {
   url?: string;
   publishableKey?: string;
+  /** Origin of the ingest service that checks and converts uploads. Without it a live app can read but not post. */
+  ingestUrl?: string;
 }
 
 // Expo inlines `process.env.EXPO_PUBLIC_*` only for literal property reads, so each is spelled out.
@@ -11,6 +13,7 @@ const ENV_SOURCE = process.env.EXPO_PUBLIC_BEATHUB_DATA_SOURCE;
 const ENV_LIVE: LiveEnv = {
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  ingestUrl: process.env.EXPO_PUBLIC_BEATHUB_INGEST_URL,
 };
 
 /**
@@ -35,6 +38,7 @@ export function selectSandboxRepository(
     return createLiveSandboxRepository({
       client: createLiveClient({ url: live.url, publishableKey: live.publishableKey }),
       apiUrl: live.url,
+      ingestUrl: live.ingestUrl,
     });
   }
   if (source && source !== "fixture") throw new Error(`Unsupported BeatHUB data source: ${source}`);

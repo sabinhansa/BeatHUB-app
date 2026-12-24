@@ -1,5 +1,7 @@
 # M1 sandbox posts and private media
 
+Video, posters, profile photos and paid files are described in [Media pipeline](media-pipeline.md).
+
 Issue #18 adds immediately published beat and demo posts to the invite-only sandbox. The [identity migration](sandbox-identity.md) supplies the live invite and session check. The [M1 TypeScript contract](../frontend/src/contracts/m1.ts) defines the response shapes.
 
 ## Post reads and writes

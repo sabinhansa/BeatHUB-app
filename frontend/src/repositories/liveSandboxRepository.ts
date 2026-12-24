@@ -1,5 +1,7 @@
 import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
-import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
+import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
+import { sendFile, Transport } from "@/src/media/transport";
+import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import {
   AppleCredential,
   DEFAULT_PAGE_LIMIT,
@@ -93,6 +95,9 @@ export interface LiveOptions {
   client: LiveClient;
   /** Supabase API origin (for example `https://abc.supabase.co`). Relative media URLs resolve against it. */
   apiUrl: string;
+  /** Origin of the ingest service. Leave it out and `media` is undefined. */
+  ingestUrl?: string;
+  send?: Transport;
 }
 
 export interface LiveSandboxRepository extends SandboxRepository {
@@ -105,7 +110,7 @@ export interface LiveSandboxRepository extends SandboxRepository {
 
 type Json = Record<string, any>;
 
-export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): LiveSandboxRepository {
+export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = sendFile }: LiveOptions): LiveSandboxRepository {
   const origin = new URL(apiUrl).origin;
   // The only state held here. Never posts, profiles or tokens: those stay in the client's secure store.
   let denied: ErrorCode | null = null;
@@ -192,6 +197,13 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     return { path: m.path, url: resolveUrl(m.url), contentType: m.contentType, bytes: m.bytes, durationSec: m.durationSec };
   };
 
+  /** A video without its size can't be framed, so it is left out and the post plays its audio. */
+  const mapVideo = (value: unknown): VideoRef | null => {
+    const video = mapMedia(value);
+    const { width, height } = (value ?? {}) as Json;
+    return video && typeof width === "number" && typeof height === "number" ? { ...video, width, height } : null;
+  };
+
   const mapPost = (value: unknown): Post => {
     const p = (value ?? {}) as Json;
     const audio = mapMedia(p.audio);
@@ -208,6 +220,7 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
       createdAt: p.createdAt as string,
       audio,
       cover: mapMedia(p.cover),
+      ...(p.video ? { video: mapVideo(p.video), poster: mapMedia(p.poster) } : {}),
       counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0) },
       viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
       ...(p.productId === undefined ? {} : { productId: typeof p.productId === "string" ? p.productId : null }),
@@ -418,6 +431,7 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     const reply = await query.select(PROFILE_COLUMNS).single();
     if (reply.error) {
       if (reply.error.code === "23505") throw new ProfileInputError("handle_taken");
+      if (reply.error.message === "invalid_avatar") throw new ProfileInputError("invalid_avatar");
       if (reply.error.code === "23514") throw new ProfileInputError("invalid_handle");
       // PostgREST reports a write that matched no visible row as PGRST116.
       throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
@@ -584,6 +598,35 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     setMute: (targetId, enabled) => guard(async () => { await read("set_mute_v1", { target_id: targetId, enabled }); }),
   };
 
+  /**
+   * Inserts the post, then reads it back with its counts and links. A second insert of the same id
+   * means an earlier answer was lost, so it counts as success.
+   */
+  const createPost = async (table: "beats" | "demos", input: NewBeatPost | NewDemoPost, fields: Record<string, unknown>): Promise<Post> => {
+    await requireSession();
+    const { error } = await client.from(table).insert({
+      id: input.id,
+      title: input.title,
+      caption: input.caption,
+      audio_path: input.audio.path,
+      cover_path: input.cover?.path ?? null,
+      video_path: input.video?.video.path ?? null,
+      poster_path: input.video?.poster.path ?? null,
+      ...fields,
+    });
+    if (error && error.code !== "23505") throw mapClientError(error);
+    return mapPost(await read("get_post_v1", { post_id: input.id }));
+  };
+
+  const media: SandboxMedia | undefined = ingestUrl
+    ? {
+        upload: createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null }),
+        postBeat: (input) =>
+          guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
+        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId })),
+      }
+    : undefined;
+
   const getCard = async (id: string) => mapCard(await read("get_profile_v1", { profile_id: id }));
 
   const profiles: SandboxProfiles = {
@@ -617,6 +660,7 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     auth,
     reactions,
     moderation,
+    media,
     profiles,
     shop,
     getSession: () => guard(resolveSession),

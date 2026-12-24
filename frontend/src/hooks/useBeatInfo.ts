@@ -14,6 +14,8 @@ export interface BeatInfo {
   handle: string;
   /** The creator's profile id, for their public profile. */
   creatorId?: string;
+  /** The creator's uploaded photo. Fixtures have none. */
+  photo?: string | null;
   /** One line: BPM, key, genre. */
   meta: string;
   /** Duration in seconds of the preview, used by the simulated players. */
@@ -39,7 +41,8 @@ const join = (parts: (string | number | null | undefined)[]) => parts.filter((pa
  * A network failure is `error` (retryable); an unknown id is `missing`.
  */
 export function useBeatInfo(id: string): { load: BeatLoad; retry: () => void } {
-  const { ready, getPost, getBeat } = useData();
+  const { ready, getPost, getBeat, sandboxAuth } = useData();
+  const live = sandboxAuth !== null;
   // The lookups change identity whenever any data changes; read them through a ref so only the id,
   // readiness and Try again restart the load (no flicker back to the spinner).
   const lookups = useRef({ getPost, getBeat });
@@ -68,14 +71,14 @@ export function useBeatInfo(id: string): { load: BeatLoad; retry: () => void } {
         if (post.kind !== "beat") return legacy();
         return {
           status: "ready",
-          beat: { id: post.id, title: post.title, creator: post.author.displayName, handle: bare(post.author.handle), creatorId: post.author.id, meta: join([`${post.bpm} BPM`, post.musicalKey, post.genre]), durationSec: postDuration(post), saveable: true, post },
+          beat: { id: post.id, title: post.title, creator: post.author.displayName, handle: bare(post.author.handle), creatorId: post.author.id, photo: live ? post.author.avatar?.url : null, meta: join([`${post.bpm} BPM`, post.musicalKey, post.genre]), durationSec: postDuration(post), saveable: true, post },
         } as const;
       } catch (cause) {
         return toRepoError(cause).code === "network" ? ({ status: "error" } as const) : legacy();
       }
     })().then((next) => { if (alive) setLoad(next); });
     return () => { alive = false; };
-  }, [attempt, id, ready]);
+  }, [attempt, id, live, ready]);
 
   return { load, retry };
 }

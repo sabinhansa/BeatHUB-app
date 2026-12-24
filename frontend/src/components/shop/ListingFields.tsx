@@ -57,20 +57,37 @@ export function PackagesEditor({ packages, onChange }: { packages: ServicePackag
   );
 }
 
-export function FilePick({ type, fileName, onPick }: { type: ListingType; fileName: string | null; onPick: () => void }) {
+interface FilePickProps {
+  type: ListingType;
+  fileName: string | null;
+  onPick: () => void;
+  /** The line under the name. Defaults to the offline demo's stand-in file. */
+  detail?: string;
+  busy?: boolean;
+  error?: string | null;
+}
+
+/** Sounds are sold as audio files. Everything else but a service is sold as a ZIP. */
+export const isSoundType = (type: ListingType) => type === "beat" || type === "acapella" || type === "loop" || type === "service";
+
+export function FilePick({ type, fileName, onPick, detail, busy = false, error }: FilePickProps) {
   const fade = useCrossfade(fileName !== null);
-  const label = type === "service" ? "Add a sample of your work" : type === "beat" || type === "acapella" || type === "loop" ? "Choose audio file" : "Choose ZIP file";
+  const label = type === "service" ? "Add a sample of your work" : isSoundType(type) ? "Choose audio file" : "Choose ZIP file";
+  const line = detail ?? (fileName ? `${FILES[type].size}  ·  Ready` : type === "service" ? "Optional. MP3 or WAV" : "Simulated picker for the demo");
   return (
-    <PressableScale onPress={() => { haptic(); onPick(); }} accessibilityRole="button" accessibilityLabel={fileName ? `File ${fileName} added. Choose another` : label} style={styles.file} testID="post-file">
-      <View style={styles.fileIcon}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.offStyle]}><Ionicons name="cloud-upload-outline" size={24} color={color.text} /></Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.onStyle]}><Ionicons name="checkmark-circle" size={24} color={color.primary} /></Animated.View>
-      </View>
-      <View style={styles.flex}>
-        <AppText variant="bodyStrong" numberOfLines={1}>{fileName ?? label}</AppText>
-        <AppText variant="meta" tone="secondary">{fileName ? `${FILES[type].size}  ·  Ready` : type === "service" ? "Optional. MP3 or WAV" : "Simulated picker for the demo"}</AppText>
-      </View>
-    </PressableScale>
+    <View style={styles.field}>
+      <PressableScale onPress={() => { haptic(); onPick(); }} disabled={busy} accessibilityRole="button" accessibilityLabel={fileName ? `File ${fileName} added. Choose another` : label} accessibilityState={{ busy, disabled: busy }} style={styles.file} testID="post-file">
+        <View style={styles.fileIcon}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.offStyle]}><Ionicons name="cloud-upload-outline" size={24} color={color.text} /></Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.center, fade.onStyle]}><Ionicons name="checkmark-circle" size={24} color={color.primary} /></Animated.View>
+        </View>
+        <View style={styles.flex}>
+          <AppText variant="bodyStrong" numberOfLines={1}>{fileName ?? label}</AppText>
+          <AppText variant="meta" tone="secondary">{busy ? "Reading your file…" : line}</AppText>
+        </View>
+      </PressableScale>
+      {error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="post-file-error">{error}</AppText> : null}
+    </View>
   );
 }
 

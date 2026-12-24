@@ -77,7 +77,6 @@ async function fails(request, message, code) {
 const [seller, seller2, ana, ben] = await Promise.all(
   ["seller", "leaver", "ana", "ben"].map(signUp),
 );
-sql(`update private.account_settings set signup_mode = '${startingMode}';`);
 
 const stub = await new StripeStub().start();
 const payments = await servePayments({ supabaseUrl: url, secretKey, stub });
@@ -825,6 +824,7 @@ for (const charge of stub.charges.values()) {
 }
 
 stub.stop();
+sql(`update private.account_settings set signup_mode = '${startingMode}';`);
 console.log(
   `Payments passed: ${stub.sessions.size} checkouts, ${stub.refunds.length} refunds and ${stub.transfers.length} payouts against the local Stripe stand-in.`,
 );

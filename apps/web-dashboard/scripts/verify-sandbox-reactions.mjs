@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { ok, sql } from "./sandbox-local.mjs";
+import { ok, quiet, sql } from "./sandbox-local.mjs";
 import { seedBeat, seedDemo, seedOlderBeat } from "./seed-sandbox-media.mjs";
 
 const writeRpcs = [
@@ -47,7 +47,7 @@ export async function verifySandboxReactions({
   await denied(saved(alice, { cursor: "invalid" }), "not_found", "P0002");
 
   const like = ok(await write(alice, "like_post_v1"));
-  assert.deepEqual(like.counts, { likes: 2, saves: 1, demos: 1 });
+  assert.deepEqual(like.counts, { likes: 2, saves: 1, demos: 1, ...quiet });
   assert.deepEqual(like.viewer, { liked: true, saved: false });
   const repeatedLike = ok(await write(alice, "like_post_v1"));
   assert.deepEqual(repeatedLike.counts, like.counts);
@@ -91,7 +91,12 @@ export async function verifySandboxReactions({
   );
   const saveFromDemo = ok(await write(alice, "save_beat_v1", seedDemo));
   assert.equal(saveFromDemo.id, seedBeat);
-  assert.deepEqual(saveFromDemo.counts, { likes: 1, saves: 2, demos: 1 });
+  assert.deepEqual(saveFromDemo.counts, {
+    likes: 1,
+    saves: 2,
+    demos: 1,
+    ...quiet,
+  });
   assert.equal(saveFromDemo.viewer.saved, true);
   const demo = ok(await read(alice, seedDemo));
   assert.equal(demo.viewer.saved, true);

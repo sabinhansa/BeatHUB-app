@@ -17,6 +17,8 @@ import { verifySandboxModeration } from "./verify-sandbox-moderation.mjs";
 const count = testerCount(process.env.BEATHUB_PLAYGROUND_TESTERS);
 const identities = playgroundIdentities(count);
 const [producer, artist] = identities;
+// The seeded testers are invited, and these checks cover the invite-only mode.
+sql("update private.account_settings set signup_mode = 'invite';");
 const owner = identities.at(-3);
 const revoked = identities.at(-2);
 const outside = identities.at(-1);

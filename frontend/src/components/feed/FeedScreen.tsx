@@ -17,6 +17,7 @@ import * as focus from "@/src/feed/focus";
 import { shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
 import { useFeedPlayback } from "./useFeedPlayback";
@@ -31,6 +32,9 @@ interface FeedScreenProps {
   onOpenDemo?: (postId: string) => void;
   onOpenProduct?: (listingId: string) => void;
   onShareInChat?: (post: Post) => void;
+  /** Opens the recorder on a beat (a demo records over its source beat). */
+  onRecord?: (beatId: string) => void;
+  onSearch?: () => void;
 }
 
 interface HubState {
@@ -45,10 +49,11 @@ function announce(message: string) {
 }
 
 /** Home plays only the focused, visible post while the app is in the foreground. */
-export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat }: FeedScreenProps) {
+export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord, onSearch }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, getPostProduct } = useData();
+  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare } = useData();
+  const { user } = useApp();
   const [lane, setLane] = useState<FeedTab>(initialLane);
   const [height, setHeight] = useState(0);
   const [width, setWidth] = useState(0);
@@ -56,15 +61,16 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
   const surfaces = useRef(new Map<string, View>());
   const afterDismiss = useRef<(() => void) | null>(null);
-  // Both tabs read Drops; Following keeps the posts by profiles the viewer follows.
-  const feed = useFeedLane("for_you");
   const following = lane === "following";
-
-  // Following filters on the client, so it keeps paging until every page is in.
+  const drops = useFeedLane("drops");
+  // A live session reads Following from the server, afresh each time the tab opens. Fixtures filter
+  // Drops here by the profiles the viewer follows, and keep paging until every page is in.
+  const followingFeed = useFeedLane("following", { enabled: followingOnServer && following });
+  const feed = followingOnServer && following ? followingFeed : drops;
   const { hasMore, loadingMore, status: feedStatus, loadMore } = feed;
   useEffect(() => {
-    if (following && hasMore && !loadingMore && feedStatus === "ready") loadMore();
-  }, [feedStatus, following, hasMore, loadMore, loadingMore]);
+    if (following && !followingOnServer && hasMore && !loadingMore && feedStatus === "ready") loadMore();
+  }, [feedStatus, following, followingOnServer, hasMore, loadMore, loadingMore]);
 
   // A post the server stopped returning (taken down, blocked, muted) leaves the pager at once.
   const viewerPosts = useMemo(
@@ -74,8 +80,14 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     [feed.posts, following, isFollowing, removedPostIds, withViewerState],
   );
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
-  const { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback } =
-    useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null);
+  const { currentActive, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resetPlayback } =
+    useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, following ? "following" : "drops", ({ postId, playedMs, source }) => {
+      const seconds = heardPosts.current.get(postId);
+      recordSignal({ kind: "play", postId, source, playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
+    });
+  // The listen is reported after the viewer has moved on, when the post may have left the list.
+  const heardPosts = useRef(new Map<string, number | null>());
+  for (const post of viewerPosts) heardPosts.current.set(post.id, post.audio.durationSec);
   const onLike = useCallback((post: Post, liked: boolean, _source: LikeSource) => {
     setPostLiked(post.id, liked, () => announce(`Couldn't update the like on ${post.title}`));
     announce(liked ? `Liked ${post.title}` : `Removed like from ${post.title}`);
@@ -112,13 +124,29 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const onSharePost = useCallback((post: Post) => {
     if (onShareInChat) return onShareInChat(post);
     const parent = post.kind === "demo" ? feed.parentBeats[post.beatId] ?? null : null;
-    Share.share({ message: shareMessage(post, parent) }).catch(() => announce("Sharing isn't available here."));
-  }, [feed.parentBeats, onShareInChat]);
+    Share.share({ message: shareMessage(post, parent) }).then(
+      ({ action }) => { if (action === Share.sharedAction) recordShare(post.id, "system"); },
+      () => announce("Sharing isn't available here."),
+    );
+  }, [feed.parentBeats, onShareInChat, recordShare]);
 
   const openPostDetails = useCallback((post: Post) => {
     if (post.kind === "demo" && onOpenDemo) onOpenDemo(post.id);
     else onOpenDetails?.(post.id);
   }, [onOpenDemo, onOpenDetails]);
+
+  const recordOver = useCallback((post: Post) => onRecord?.(post.kind === "demo" ? post.beatId : post.id), [onRecord]);
+
+  const onFollow = useCallback((profileId: string, next: boolean) => {
+    setFollowing(profileId, next, () => announce("Couldn't update that follow. Try again."));
+    announce(next ? "Following" : "Unfollowed");
+  }, [setFollowing]);
+
+  // Only the post on screen can be tapped, so it is the one whose licence page opens.
+  const openProduct = useCallback((listingId: string) => {
+    if (currentActive) recordSignal({ kind: "license_open", postId: currentActive, source: following ? "following" : "drops" });
+    onOpenProduct?.(listingId);
+  }, [currentActive, following, onOpenProduct, recordSignal]);
 
   const registerSurface = useCallback((id: string, node: View | null) => {
     if (node) surfaces.current.set(id, node);
@@ -163,7 +191,11 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     onLike: () => { if (hubPost) onLike(hubPost, !hubPost.viewer.liked, "hub"); },
     onShare: () => {
       if (!hubPost) return;
-      Share.share({ message: shareMessage(hubPost, hubParent) }).catch(() => setStatus("Sharing isn't available here."));
+      const { id } = hubPost;
+      Share.share({ message: shareMessage(hubPost, hubParent) }).then(
+        ({ action }) => { if (action === Share.sharedAction) recordShare(id, "system"); },
+        () => setStatus("Sharing isn't available here."),
+      );
     },
     onSave: () => {
       if (!hubPost) return;
@@ -205,8 +237,11 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         listKey={lane}
         posts={viewerPosts}
         height={height}
-        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct]}
+        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
         onEndReached={feed.loadMore}
+        onRefresh={feed.refresh}
+        refreshing={feed.refreshing}
+        refreshOffset={laneTop + feedLayout.laneRowHeight}
         onActiveChange={onActiveChange}
         renderPost={(post, info) => (
           <FeedPostCard
@@ -216,6 +251,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             bottomInset={bottom}
             active={post.id === currentActive}
             playing={audible === post.id}
+            liveClock={sandboxAuth ? (post.id === currentActive ? livePreview.clock : null) : undefined}
+            onPlayed={onPlayed}
             reduceMotion={reduceMotion}
             saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
             onTogglePlay={onTogglePlay}
@@ -225,7 +262,10 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             commentTotal={commentCountFor(post.id)}
             onToggleSave={onToggleSave}
             onShare={onSharePost}
-            onOpenProduct={onOpenProduct}
+            onRecord={onRecord ? recordOver : undefined}
+            following={post.author.id === user?.id ? undefined : isFollowing(post.author.id)}
+            onFollow={onFollow}
+            onOpenProduct={onOpenProduct ? openProduct : undefined}
             onOpenDetails={openPostDetails}
             onOpenProfile={onOpenProfile}
             onGestureLock={info.setGestureLock}
@@ -263,7 +303,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             <Button label="Retry" variant="link" size="sm" onPress={livePreview.retry} testID="feed-preview-retry" />
           </View>
         ) : null}
-        <FeedLanes top={laneTop} lane={lane} onLaneChange={changeLane} />
+        <FeedLanes top={laneTop} lane={lane} onLaneChange={changeLane} onSearch={onSearch} />
         <PostHubSheet
           post={hubPost}
           parentBeat={hubParent}

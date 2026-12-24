@@ -7,8 +7,8 @@ import { feedPlayer } from "@/src/feed/playback";
 import { feedLayout } from "@/src/theme";
 import { tree, mount, cards, cardIds, surface, isPlaying, pager, hub, tap, doubleTap, hold, holdHandlers, likeCount, swipeTo } from "./feedTestUtils";
 
-describe("rail: like, comments, save, share, and Shop when a product is attached", () => {
-  test("every post carries Like, Comments, Save and Share; Shop only with an attached product", async () => {
+describe("rail: like, comments, save, share, record", () => {
+  test("every post carries Like, Comments, Save, Share and Record; the product is a chip in the copy", async () => {
     await mount();
     await waitFor(() => expect(cards().length).toBeGreaterThan(1));
     const posts = pager().props.data as Post[];
@@ -16,7 +16,7 @@ describe("rail: like, comments, save, share, and Shop when a product is attached
       const rail = screen.getByTestId(`feed-rail-${id}`);
       const labels = within(rail).getAllByRole("button").map((b) => b.props.accessibilityLabel);
       const hasProduct = !!posts.find((post) => post.id === id)?.productId;
-      expect(labels).toEqual(hasProduct ? ["Like", "Comments", "Save", "Share", "Shop"] : ["Like", "Comments", "Save", "Share"]);
+      expect(labels).toEqual(["Like", "Comments", "Save", "Share", "Record"]);
       expect(within(screen.getByTestId(`feed-card-${id}`)).queryByTestId(`feed-product-${id}`) !== null).toBe(hasProduct);
       expect(within(rail).getAllByText(/^\d/)).toHaveLength(2); // likes and comments
     }
@@ -230,4 +230,12 @@ describe("gesture arbitration (PM gate: holding or the hub never pages or toggle
     const single = getByGestureTestId(`feed-single-tap-${id}`) as unknown as { config: { maxDist?: number } };
     expect(single.config.maxDist).toBeLessThanOrEqual(10);
   });
+});
+
+test("Record on a demo opens the recorder on the beat the demo was sung over", async () => {
+  const onRecord = jest.fn();
+  await mount(undefined, { onRecord });
+  await waitFor(() => expect(cardIds()[0]).toBe("demo_fx_05"));
+  fireEvent.press(screen.getByTestId("feed-record-demo_fx_05"));
+  expect(onRecord).toHaveBeenCalledWith("beat_fx_23");
 });

@@ -1,10 +1,10 @@
-// Live preview playback (issue 42). A feed post carries a 60-second signed media ticket. This
-// controller turns a post into audible sound: it asks the session for the bearer header, probes the
-// ticket with one ranged request, and when the ticket was refused (expired, or 401/403/404) it fetches
-// the post again for a fresh ticket and resumes exactly once. It never logs a URL or a token.
+// Live preview playback (issue 42). This controller turns a post into audible sound: it fetches the
+// post's private preview to this device, which renews a refused link once, and plays the file. A newer
+// post always wins over a slow earlier one. It never logs a URL or a token.
 
 import type { Post } from "@/src/contracts/m1";
-import type { MediaRequest } from "@/src/repositories/sandboxRepository";
+import type { PlaybackClock } from "@/src/feed/clock";
+import { MediaFetchError } from "@/src/media/mediaCache";
 import { toRepoError } from "@/src/repositories/sandboxRepository";
 
 export type PreviewState =
@@ -16,20 +16,19 @@ export type PreviewState =
 
 /** The sound-making part. The real one wraps expo-audio; tests inject a recording fake. */
 export interface PreviewEngine {
-  start(request: MediaRequest): Promise<void>;
+  /** Plays a file. The file that was stopped last continues where it was. */
+  start(uri: string): Promise<void>;
   stop(): void;
+  /** Frees the player. */
+  release?(): void;
+  /** Position of the file that is loaded, for the progress line. */
+  clock?: PlaybackClock;
 }
-
-/** Result of asking the server whether a ticket still works. `refused` means fetch a new ticket. */
-export type TicketProbe = "ok" | "refused" | "unreachable";
-export type ProbeTicket = (request: MediaRequest) => Promise<TicketProbe>;
 
 export interface LivePreviewDeps {
   engine: PreviewEngine;
-  /** Re-reads the post, which renews its ticket. */
-  getPost: (id: string) => Promise<Post>;
-  mediaRequest: (ref: Post["audio"]) => Promise<MediaRequest | null>;
-  probe?: ProbeTicket;
+  /** Fetches the post's preview to this device (`loadPostFile`). */
+  load: (post: Post) => Promise<string>;
   onState?: (state: PreviewState) => void;
   /** The server stopped returning this post (taken down, blocked or muted). */
   onRemoved?: (postId: string) => void;
@@ -42,22 +41,14 @@ export interface LivePreview {
   state(): PreviewState;
 }
 
-/** One ranged request. 2xx and 206 mean the ticket works; a 4xx other than 408 and 429 means it was refused. */
-export const probeTicket: ProbeTicket = async ({ uri, headers }) => {
-  try {
-    const response = await fetch(uri, { method: "GET", headers: { ...headers, Range: "bytes=0-0" } });
-    if (response.ok) return "ok";
-    // Storage answers a bad, expired or revoked ticket with a 4xx (400 on the local stack, 401, 403 or 404 elsewhere).
-    // Throttling and timeouts are not a refusal: a fresh ticket would not help.
-    if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) return "refused";
-    return "unreachable";
-  } catch {
-    return "unreachable";
-  }
-};
+function reasonOf(cause: unknown): "unavailable" | "removed" | "offline" {
+  if (cause instanceof MediaFetchError) return cause.reason === "unreachable" ? "offline" : "unavailable";
+  const { code, retryable } = toRepoError(cause);
+  if (code === "not_found") return "removed";
+  return retryable ? "offline" : "unavailable";
+}
 
 export function createLivePreview(deps: LivePreviewDeps): LivePreview {
-  const probe = deps.probe ?? probeTicket;
   let current: PreviewState = { status: "idle" };
   let last: Post | null = null;
   let token = 0;
@@ -67,43 +58,22 @@ export function createLivePreview(deps: LivePreviewDeps): LivePreview {
     deps.onState?.(next);
   };
 
-  const ticketFor = async (post: Post): Promise<MediaRequest | null> => (post.audio.url ? deps.mediaRequest(post.audio) : null);
-
   async function run(post: Post, mine: number): Promise<void> {
     const alive = () => mine === token;
     set({ status: "loading", postId: post.id });
-
-    let request = await ticketFor(post);
-    let verdict: TicketProbe = request ? await probe(request) : "refused";
-    if (!alive()) return;
-
-    if (verdict === "refused") {
-      // Expired or refused: one renewal, then play. A second refusal is a real failure.
-      let fresh: Post;
-      try {
-        fresh = await deps.getPost(post.id);
-      } catch (cause) {
-        if (!alive()) return;
-        const { code, retryable } = toRepoError(cause);
-        if (code === "not_found") {
-          deps.onRemoved?.(post.id);
-          set({ status: "failed", postId: post.id, reason: "removed" });
-        } else {
-          set({ status: "failed", postId: post.id, reason: retryable ? "offline" : "unavailable" });
-        }
-        return;
-      }
-      if (!alive()) return;
-      request = await ticketFor(fresh);
-      verdict = request ? await probe(request) : "refused";
-      if (!alive()) return;
-    }
-
-    if (!request || verdict === "refused") return set({ status: "failed", postId: post.id, reason: "unavailable" });
-    if (verdict === "unreachable") return set({ status: "failed", postId: post.id, reason: "offline" });
-
+    let uri: string;
     try {
-      await deps.engine.start(request);
+      uri = await deps.load(post);
+    } catch (cause) {
+      if (!alive()) return;
+      const reason = reasonOf(cause);
+      if (reason === "removed") deps.onRemoved?.(post.id);
+      set({ status: "failed", postId: post.id, reason });
+      return;
+    }
+    if (!alive()) return;
+    try {
+      await deps.engine.start(uri);
     } catch {
       if (alive()) set({ status: "failed", postId: post.id, reason: "unavailable" });
       return;

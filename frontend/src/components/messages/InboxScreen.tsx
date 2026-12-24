@@ -3,11 +3,12 @@ import React, { useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { messageWithRoute, SearchField, threadRoute } from "@/src/components/messages/parts";
+import { messageWithRoute, threadRoute } from "@/src/components/messages/parts";
 import { PeoplePickerSheet } from "@/src/components/messages/PeoplePicker";
 import { ThreadRow } from "@/src/components/messages/ThreadRow";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, EmptyState, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { AppText, EmptyState, Header, IconButton, LoadingState, SearchField } from "@/src/components/ui";
+import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, spacing } from "@/src/theme";
 import type { ChatProfile } from "@/src/types/messages";
@@ -20,6 +21,8 @@ export function InboxScreen() {
   const [query, setQuery] = useState("");
   const [picker, setPicker] = useState(false);
   const pending = React.useRef<ChatProfile | null>(null);
+  const list = React.useRef<FlatList>(null);
+  useScrollToTopOnTabPress(() => list.current?.scrollToOffset({ offset: 0, animated: true }));
   const all = listThreads();
   const rows = query ? listThreads(query) : all;
 
@@ -49,6 +52,7 @@ export function InboxScreen() {
         />
       ) : (
         <FlatList
+          ref={list}
           data={rows}
           keyExtractor={(s) => s.thread.id}
           keyboardShouldPersistTaps="handled"

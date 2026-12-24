@@ -68,7 +68,9 @@ export function PreviewWindowEditor({ audio, startSec, lengthSec, onChange, test
 
   const bars = useMemo(() => waveformBars(audio.id), [audio.id]);
   const lengths = PREVIEW_LENGTHS.filter((l) => l <= Math.ceil(total));
-  const options = (lengths.length ? lengths : [PREVIEW_LENGTHS[0]]).map((l) => ({ value: String(l), label: `${l}s`, testID: `${testID}-len-${l}` }));
+  // The beat editor starts on the whole of a track that falls between presets: keep that choice listed.
+  const [custom] = useState(() => (PREVIEW_LENGTHS.some((l) => l === win.lengthSec) ? null : win.lengthSec));
+  const options = [...(lengths.length ? lengths : [PREVIEW_LENGTHS[0]]), ...(custom ? [custom] : [])].sort((a, b) => a - b).map((l) => ({ value: String(l), label: `${l}s`, testID: `${testID}-len-${l}` }));
 
   const width = useSharedValue(0);
   const [w, setW] = useState(0);

@@ -264,6 +264,14 @@ export class MockRepository {
     return next;
   }
 
+  /** Removes a comment added on this device, with its replies. Rejects when storage fails. */
+  async deleteComment(commentId: string): Promise<PostComment[]> {
+    const current = await this.store.getItem<PostComment[]>(GLOBAL_KEYS.comments, []);
+    const next = current.filter((item) => item.id !== commentId && item.parentId !== commentId);
+    if (!(await this.store.setItem(GLOBAL_KEYS.comments, next))) throw new Error("Couldn't delete the comment.");
+    return next;
+  }
+
   async setCommentLiked(userId: string | null, commentId: string, liked: boolean): Promise<string[]> {
     const key = commentLikesKey(userId);
     const current = await this.store.getItem<string[]>(key, []);
@@ -286,6 +294,22 @@ export class MockRepository {
   async saveThreads(userId: string, threads: ChatThread[]): Promise<ChatThread[]> {
     if (!(await this.store.setItem(userKeys(userId).messages, threads))) throw new Error("Couldn't store your messages.");
     return threads;
+  }
+
+  // Accounts ---------------------------------------------------------------------------------
+  /** Removes everything this device stored for a deleted account. */
+  async forgetUser(userId: string): Promise<void> {
+    for (const key of [...Object.values(userKeys(userId)), profileKey(userId, "artist"), profileKey(userId, "producer")]) {
+      await this.store.removeItem(key);
+    }
+    const drop = async <Item,>(key: string, mine: (item: Item) => boolean) => {
+      const items = await this.store.getItem<Item[] | null>(key, null);
+      if (items?.some(mine)) await this.store.setItem(key, items.filter((item) => !mine(item)));
+    };
+    await drop<Beat>(GLOBAL_KEYS.beats, (beat) => beat.producerId === userId);
+    await drop<{ userId: string }>(GLOBAL_KEYS.feedback, (entry) => entry.userId === userId);
+    await drop<{ userId: string }>(GLOBAL_KEYS.analytics, (entry) => entry.userId === userId);
+    await drop<PostComment>(GLOBAL_KEYS.comments, (comment) => comment.authorId === userId);
   }
 }
 

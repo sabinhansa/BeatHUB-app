@@ -9,11 +9,17 @@
  * It signs in two independent clean sessions as the first two seeded testers (fictional accounts),
  * reads codes from the local Mailpit, and never prints a code or token. Nothing here touches a hosted project.
  */
+import { defaultLicenseTiers, defaultServicePackages } from "@/src/data/shopPricing";
+import { loadPostFile } from "@/src/feed/postFiles";
+import { clearMediaCache } from "@/src/media/mediaCache";
 import { createLivePreview } from "@/src/feed/livePreview";
+import { toListing, toListingInput } from "@/src/repositories/listingMapping";
 import { createLiveSandboxRepository } from "@/src/repositories/liveSandboxRepository";
 import { toRepoError } from "@/src/repositories/sandboxRepository";
+import { ShopRepository } from "@/src/repositories/shopRepository";
 import { createLiveClient } from "@/src/services/supabaseClient";
 import { createMemorySessionStorage } from "@/src/services/secureSessionStorage";
+import { uuid } from "@/src/utils/uuid";
 
 const URL_ = process.env.BEATHUB_PLAYGROUND_URL ?? "";
 const KEY = process.env.BEATHUB_PLAYGROUND_KEY ?? "";
@@ -35,7 +41,7 @@ async function codeFor(email: string, previous?: string): Promise<string> {
     const id = await newestMailId(email);
     if (id && id !== previous) {
       const detail = await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json();
-      const token = /<strong>(\d{6})<\/strong>/.exec(detail.HTML)?.[1];
+      const token = /<strong[^>]*>(\d{6})<\/strong>/.exec(detail.HTML)?.[1];
       if (token) return token;
     }
     await sleep(250);
@@ -67,8 +73,11 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     b = repository();
   });
 
-  it("rejects an address that was never invited without sending anything", async () => {
-    expect(await failure(repository().auth.requestCode("playground_outside@example.com"))).toMatchObject({ code: "not_invited", retryable: false });
+  it("sends a code to a new address, because sign-up is open, and grants nothing before it is used", async () => {
+    const stranger = repository();
+    expect(await failure(stranger.auth.requestCode("playground_outside@example.com"))).toBe("ok");
+    expect(await stranger.getSession()).toEqual({ status: "signed_out" });
+    expect(await failure(stranger.shop.listListings())).toMatchObject({ code: "forbidden" });
   });
 
   it("restores nothing for a clean client, then signs two clean sessions in as different testers", async () => {
@@ -121,11 +130,13 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     expect([200, 206]).toContain(ranged.status);
     expect((await fetch(good!.uri)).ok).toBe(false); // no bearer, no playback
 
+    // The app downloads through the native file system. Here the same request goes through fetch.
+    jest.requireMock("expo-file-system/legacy").downloadAsync.mockImplementation(async (uri: string, target: string, { headers }: { headers: Record<string, string> }) =>
+      ({ uri: target, status: (await fetch(uri, { headers: { ...headers, Range: "bytes=0-0" } })).status }));
     const started: string[] = [];
     const preview = createLivePreview({
-      engine: { start: async ({ uri }) => { started.push(uri); }, stop: () => undefined },
-      getPost: (id) => a.getPost(id),
-      mediaRequest: (ref) => a.auth.mediaRequest(ref),
+      engine: { start: async (uri) => { started.push(uri); }, stop: () => undefined },
+      load: (post) => loadPostFile(post, "audio", { getPost: (id) => a.getPost(id), mediaRequest: (ref) => a.auth.mediaRequest(ref) }),
     });
     // A ticket whose signature no longer verifies stands in for an expired one.
     const stale = new URL(beat.audio.url!);
@@ -134,8 +145,8 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     await preview.play({ ...beat, audio: { ...beat.audio, url: stale.toString() } });
     expect(preview.state()).toMatchObject({ status: "playing" });
     expect(started).toHaveLength(1);
-    expect(started[0]).not.toBe(stale.toString());
     preview.stop();
+    clearMediaCache();
 
     // A ticket past its expiry is refused the same way and renewed the same way.
     const expired = new URL(beat.audio.url!);
@@ -145,6 +156,58 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     expect(preview.state()).toMatchObject({ status: "playing" });
     expect(started).toHaveLength(1);
     preview.stop();
+  });
+
+  it("the Shop catalog, its preview links and a public profile come from the server", async () => {
+    const page = await a.shop.listListings({ limit: 50 });
+    expect(page.items.length).toBeGreaterThan(0);
+    const listing = page.items.find((item) => item.preview && item.seller.handle !== "paper_kick")!;
+    const seen = await b.shop.getListing(listing.id);
+    expect(seen).toMatchObject({ id: listing.id, title: listing.title, options: listing.options });
+    const ticket = await b.auth.mediaRequest(seen.preview!);
+    expect((await fetch(ticket!.uri, { headers: { ...ticket!.headers, Range: "bytes=0-0" } })).ok).toBe(true);
+    const seller = await b.profiles.getProfile(listing.seller.id);
+    expect(seller).toMatchObject({ handle: listing.seller.handle });
+    expect(seller.counts.listings).toBeGreaterThan(0);
+    const posts = await b.profiles.listProfilePosts(listing.seller.id, { limit: 50 });
+    expect(posts.items.every((post) => post.author.id === listing.seller.id)).toBe(true);
+  });
+
+  it("a listing built by the Post to Shop form publishes for its seller, and others can only read it", async () => {
+    const session = await a.getSession();
+    if (session.status !== "signed_in") throw new Error("expected a session");
+    const user = { id: session.profile.id, name: session.profile.displayName, handle: `@${session.profile.handle}` };
+    for (const type of ["beat", "loop", "service"] as const) {
+      const id = uuid();
+      const built = new ShopRepository().buildListing(user, {
+        type, title: `Integration ${type}`, fileName: null, description: "", bpm: "120", musicalKey: "", genre: "Trap", mood: "Dark", tags: "one two",
+        artwork: { color: "#111111", ink: "#eeeeee", motif: 0 }, previewStart: 0, previewLengthSec: 15, audioId: null,
+        licenses: defaultLicenseTiers(), price: "12", packages: defaultServicePackages(), freeDownload: false, offersEnabled: false, exclusiveAvailable: false, bulkDeal: false,
+      });
+      const saved = await a.shop.saveListing(toListingInput(built, id), true);
+      try {
+        expect(toListing(await b.shop.getListing(id))).toMatchObject({ id, title: `Integration ${type}`, producerId: user.id });
+        await a.shop.saveListing(toListingInput(built, id), true); // a repeat updates the same row
+        await expect(b.shop.saveListing(toListingInput(built, id), true)).rejects.toBeTruthy();
+        await expect(b.shop.setListingStatus(id, "archived")).rejects.toBeTruthy();
+      } finally {
+        await a.shop.setListingStatus(id, "archived");
+      }
+      expect(saved.status).toBe("published");
+      expect(await failure(b.shop.getListing(id))).toMatchObject({ code: "not_found" });
+    }
+  });
+
+  it("bio and links are saved for the signed-in person only", async () => {
+    const session = await a.getSession();
+    if (session.status !== "signed_in") throw new Error("expected a session");
+    const before = await a.profiles.getProfile(session.profile.id);
+    try {
+      await a.profiles.updateDetails({ bio: "Integration bio", links: { spotify: "https://open.spotify.com/artist/1" } });
+      expect(await b.profiles.getProfile(session.profile.id)).toMatchObject({ bio: "Integration bio", links: { spotify: "https://open.spotify.com/artist/1" } });
+    } finally {
+      await a.profiles.updateDetails({ bio: before.bio, links: before.links });
+    }
   });
 
   it("sign-out ends one device only", async () => {

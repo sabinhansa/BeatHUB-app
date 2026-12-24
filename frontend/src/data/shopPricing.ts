@@ -212,13 +212,23 @@ export function dealLabel(deal: BulkDeal): string {
   return `Buy ${deal.buy} get ${deal.free} free`;
 }
 
+/** The lowest price a buyer can be charged. Card payments cost more than anything below it brings in. */
+export const MIN_PRICE_CENTS = 50;
+
+/** Why an option's price cannot be published, or null when it can. */
+export function priceIssue({ name, priceCents }: { name: string; priceCents: number }): string | null {
+  if (priceCents <= 0) return `Set a price for ${name}.`;
+  return priceCents < MIN_PRICE_CENTS ? `${name} must cost at least ${formatPrice(MIN_PRICE_CENTS)}.` : null;
+}
+
 /** Problems with a producer's tier setup, in plain words. Empty when it can be published. */
 export function validateTiers(tiers: LicenseTier[]): string[] {
   const issues: string[] = [];
   const on = tiers.filter((t) => t.enabled);
   if (on.length === 0) issues.push("Turn on at least one license.");
   for (const t of on) {
-    if (t.priceCents <= 0) issues.push(`Set a price for ${t.name}.`);
+    const issue = priceIssue(t);
+    if (issue) issues.push(issue);
   }
   const ordered = on.filter((t) => t.priceCents > 0).sort((a, b) => LICENSE_ORDER.indexOf(a.id) - LICENSE_ORDER.indexOf(b.id));
   for (let i = 1; i < ordered.length; i += 1) {
@@ -254,9 +264,16 @@ export function audioIdFor(listingId: string): string {
   return SHOP_AUDIO[hash(listingId) % SHOP_AUDIO.length].id;
 }
 
-/** The audio that plays for a listing, or undefined for services (they have none). */
-export function audioFor(listing: Pick<Listing, "id" | "type" | "audioId">): MediaAsset | undefined {
+/**
+ * The audio that plays for a listing, or undefined when it has none (every service). A listing from
+ * the server plays its own preview or nothing, never a bundled beat.
+ */
+export function audioFor(listing: Pick<Listing, "id" | "type" | "audioId" | "preview">): MediaAsset | undefined {
   if (listing.type === "service") return undefined;
+  if (listing.preview === null) return undefined;
+  if (listing.preview) {
+    return { id: `remote_${listing.id}`, kind: "audio", source: 0, remoteId: listing.id, durationSec: listing.preview.durationSec ?? DEFAULT_PREVIEW_LENGTH, original: listing.preview.path };
+  }
   const asset = mediaById(listing.audioId ?? audioIdFor(listing.id));
   return asset?.kind === "audio" ? asset : undefined;
 }
@@ -292,7 +309,7 @@ export interface PreviewWindow {
 }
 
 /** Where a listing's preview plays: its audio, and the window the producer chose (clamped). Null without audio. */
-export function previewWindowFor(listing: Pick<Listing, "id" | "type" | "audioId" | "previewStartSec" | "previewLengthSec">): PreviewWindow | null {
+export function previewWindowFor(listing: Pick<Listing, "id" | "type" | "audioId" | "preview" | "previewStartSec" | "previewLengthSec">): PreviewWindow | null {
   const audio = audioFor(listing);
   if (!audio) return null;
   const wanted = listing.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH;

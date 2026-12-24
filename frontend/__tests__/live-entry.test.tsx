@@ -7,6 +7,7 @@ import { EntryProvider } from "@/src/auth/EntryContext";
 import { LiveSessionBridge } from "@/src/auth/LiveSessionBridge";
 import { CodeScreen } from "@/src/components/auth/CodeScreen";
 import { CreateProfileScreen } from "@/src/components/auth/CreateProfileScreen";
+import { TERMS_VERSION } from "@/src/auth/terms";
 import { SignInScreen } from "@/src/components/auth/SignInScreen";
 import { WelcomeScreen } from "@/src/components/welcome/WelcomeScreen";
 import { createFixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
@@ -72,10 +73,10 @@ beforeEach(async () => {
 });
 
 describe("Welcome (entry)", () => {
-  test("live mode shows one Sign in CTA and no demo entry; it opens the sign-in route", async () => {
+  test("live mode shows one sign-in and sign-up CTA and no demo entry; it opens the sign-in route", async () => {
     await mount(<WelcomeScreen />, createFakeLive(ACCOUNTS));
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in or sign up" })).toBeTruthy();
     expect(screen.queryByText("Enter demo")).toBeNull();
     await press("welcome-sign-in");
     expect(mockRouter.push).toHaveBeenCalledWith("/sign-in");
@@ -86,7 +87,7 @@ describe("Welcome (entry)", () => {
     await mount(<WelcomeScreen />, fixture);
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Enter demo" })).toBeTruthy();
-    expect(screen.queryByText("Sign in")).toBeNull();
+    expect(screen.queryByText("Sign in or sign up")).toBeNull();
     await press("welcome-enter");
     expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed");
     expect(mockRouter.push).not.toHaveBeenCalled();
@@ -262,6 +263,7 @@ describe("first-time profile", () => {
 
     type("profile-handle", "@Fresh_Face");
     await press("profile-continue");
+    expect(fake.calls.acceptTerms).toContain(TERMS_VERSION);
     // No role picker: every new profile stores the unified default role, and Home opens.
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
     expect(screen.getByTestId("who").props.children).toMatch(/\|producer$/);

@@ -15,6 +15,7 @@ import {
   positionOf,
   resetPreviewForTests,
   seekClip,
+  setPreviewResolver,
   stopPreview,
   toggleClip,
   togglePreview,
@@ -131,5 +132,39 @@ describe("shop player", () => {
     expect(player.seekTo).toHaveBeenLastCalledWith(clip.end - 0.1);
     seekClip(clip, -3, false);
     expect(positionOf()).toBe(0);
+  });
+});
+
+describe("previews on the server", () => {
+  const remote: Listing = { ...beat, id: "srv1", preview: { path: "p/a.mp3", url: "/x", contentType: "audio/mpeg", bytes: 10, durationSec: 60 }, previewStartSec: 5, previewLengthSec: 15 };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  beforeEach(() => { resetPreviewForTests(); audioMock.__players.length = 0; });
+  afterEach(() => { resetPreviewForTests(); setPreviewResolver(null); });
+
+  it("asks for a link, then plays from the window start", async () => {
+    const resolve = jest.fn(async () => ({ uri: "https://api.test/a.mp3", headers: { Authorization: "Bearer t" } }));
+    setPreviewResolver(resolve);
+    togglePreview(remote);
+    expect(audioMock.__players).toHaveLength(0); // no sound before the link is there
+    await settle();
+    expect(resolve).toHaveBeenCalledWith("srv1");
+    expect(audioMock.__players[0].seekTo).toHaveBeenCalledWith(5);
+    expect(audioMock.__players[0].play).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not start when it was paused before the link arrived", async () => {
+    setPreviewResolver(async () => ({ uri: "https://api.test/a.mp3", headers: {} }));
+    togglePreview(remote);
+    togglePreview(remote);
+    await settle();
+    expect(audioMock.__players).toHaveLength(0);
+  });
+
+  it("goes back to idle when no link can be had", async () => {
+    setPreviewResolver(async () => { throw new Error("offline"); });
+    togglePreview(remote);
+    await settle();
+    expect(positionOf()).toBe(0);
+    expect(audioMock.__players).toHaveLength(0);
   });
 });

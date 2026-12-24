@@ -21,11 +21,12 @@ function Host() {
   );
 }
 
-const pan = (translationX: number, velocityX = 0) => act(() => fireGestureHandler(getByGestureTestId("host-swipe"), [
+const drag = (translationX: number, velocityX = 0) => fireGestureHandler(getByGestureTestId("host-swipe"), [
   { state: State.BEGAN, translationX: 0 },
   { state: State.ACTIVE, translationX: translationX / 2 },
   { state: State.END, translationX, velocityX },
-]));
+]);
+const pan = (translationX: number, velocityX = 0) => act(() => drag(translationX, velocityX));
 
 test("a swipe moves one page and then only that page is kept", async () => {
   render(<Host />);
@@ -34,6 +35,12 @@ test("a swipe moves one page and then only that page is kept", async () => {
   await waitFor(() => expect(screen.queryByText("One", { includeHiddenElements: true })).toBeNull(), { timeout: 3000 });
   pan(300);
   await waitFor(() => expect(screen.getByText("One")).toBeTruthy());
+});
+
+test("a second swipe counts from the first one, even before its page is drawn", async () => {
+  render(<Host />);
+  act(() => { drag(-300); drag(-300); });
+  await waitFor(() => expect(screen.getByText("Three")).toBeTruthy());
 });
 
 test("a short drag, and a swipe past the first page, lead nowhere", async () => {

@@ -43,6 +43,8 @@ export function SwipePages({ index, count, onIndexChange, renderPage, position, 
   change.current = onIndexChange;
   /** Where `position` is, or is already heading. */
   const goal = useRef(index);
+  /** The same, for the gesture: a second swipe can start before React has drawn the first one's page. */
+  const at = useSharedValue(index);
 
   const settled = useCallback(() => setMoving((now) => (now.leaving === null && !now.dragging ? now : { ...now, leaving: null, dragging: false })), []);
   const dragStarted = useCallback(() => setMoving((now) => ({ ...now, leaving: null, dragging: true, moved: true })), []);
@@ -54,9 +56,10 @@ export function SwipePages({ index, count, onIndexChange, renderPage, position, 
   useEffect(() => {
     if (goal.current === index) return;
     goal.current = index;
+    at.value = index;
     if (reduce) position.value = index;
     else settlePage(position, index, 0, () => { "worklet"; runOnJS(settled)(); });
-  }, [index, position, reduce, settled]);
+  }, [at, index, position, reduce, settled]);
 
   const origin = useSharedValue(0);
   const from = useSharedValue(index);
@@ -78,19 +81,20 @@ export function SwipePages({ index, count, onIndexChange, renderPage, position, 
         runOnJS(dragStarted)();
       })
       .onUpdate((event) => {
-        if (!reduce) position.value = dragPage(from.value, index, count - 1, (event.translationX - origin.value) / width);
+        if (!reduce) position.value = dragPage(from.value, at.value, count - 1, (event.translationX - origin.value) / width);
       })
       .onEnd((event) => {
-        const next = index - Math.sign(event.translationX);
+        const next = at.value - Math.sign(event.translationX);
         const go = next >= 0 && next < count && swipeCommits(width, event.translationX, event.velocityX);
         if (go) runOnJS(commit)(next);
-        finish(go ? next : index, -event.velocityX / width);
+        if (go) at.value = next;
+        finish(at.value, -event.velocityX / width);
       })
       .onFinalize((_event, success) => {
-        if (!success && position.value !== index) finish(index, 0);
+        if (!success && position.value !== at.value) finish(at.value, 0);
       })
       .withTestId(`${testID}-swipe`);
-  }, [commit, count, dragStarted, from, index, origin, position, reduce, settled, testID, width]);
+  }, [at, commit, count, dragStarted, from, origin, position, reduce, settled, testID, width]);
 
   const shown = new Set([index]);
   if (moving.leaving !== null) shown.add(moving.leaving);

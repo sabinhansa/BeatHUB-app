@@ -66,3 +66,5 @@ Hooks: `usePressScale`, `usePulse`, `useChangePulse(trigger)` (pulses when a val
 | `ToastProvider` | Drops from the top edge it is anchored to, leaves back into it 20% faster; success pulses its check and fires a success haptic. |
 
 Shell: the artist tab bar (`src/components/navigation/TabBar.tsx`) crossfades each tab's icon and pops a bubble in under the selected one. The centre `CreateButton` opens a `Menu` from the button (Record a demo, Post to Shop) and turns its plus into a close glyph.
+
+A sideways gesture reads the page it is on from a shared value, not from a React prop. A second swipe can start before React has drawn the page the first one opened.

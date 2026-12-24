@@ -80,11 +80,12 @@ describe("lanes", () => {
 
 describe("horizontal swipes: edge to Profile, middle between tabs", () => {
   /** One horizontal pan on the feed, starting at `x` (the screen is 390 wide). */
-  const pan = (x: number, translationX: number, velocityX = 0) => act(() => fireGestureHandler(getByGestureTestId("feed-swipe"), [
+  const drag = (x: number, translationX: number, velocityX = 0) => fireGestureHandler(getByGestureTestId("feed-swipe"), [
     { state: State.BEGAN, x, translationX: 0 },
     { state: State.ACTIVE, x: x + translationX / 2, translationX: translationX / 2 },
     { state: State.END, x: x + translationX, translationX, velocityX },
-  ]));
+  ]);
+  const pan = (x: number, translationX: number, velocityX = 0) => act(() => drag(x, translationX, velocityX));
   const selected = (name: string) => screen.getByRole("tab", { name }).props.accessibilityState.selected;
 
   test("a left swipe in the middle moves Drops to Following, and a right swipe comes back", async () => {
@@ -96,6 +97,14 @@ describe("horizontal swipes: edge to Profile, middle between tabs", () => {
     pan(150, 140);
     await waitFor(() => expect(selected("Drops")).toBe(true));
     expect(toProfile).not.toHaveBeenCalled();
+  });
+
+  test("swiping straight back returns to Drops, even before Following is drawn", async () => {
+    await mount(undefined, { onOpenProfile: jest.fn() });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    act(() => { drag(200, -140); drag(150, 140); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+    expect(selected("Drops")).toBe(true);
   });
 
   test("a short, slow drag springs back without changing tab; a quick flick commits", async () => {

@@ -61,6 +61,13 @@ function serveApp(directory) {
   });
 }
 
+/** A taken port fails here, with its number. Unheard, the error would leave the tests waiting. */
+const listen = (server, port) =>
+  new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", resolve);
+  });
+
 /** Starts everything and resolves to the controls a test needs. */
 export async function startServers({ webDir, publishableKey, secretKey }) {
   if (!webDir || !publishableKey || !secretKey)
@@ -139,10 +146,13 @@ export async function startServers({ webDir, publishableKey, secretKey }) {
     upstream.end();
   });
   const app = serveApp(normalize(webDir));
-  await Promise.all([
-    new Promise((resolve) => api.listen(API_PORT, "127.0.0.1", resolve)),
-    new Promise((resolve) => app.listen(WEB_PORT, "127.0.0.1", resolve)),
-  ]);
+  try {
+    await Promise.all([listen(api, API_PORT), listen(app, WEB_PORT)]);
+  } catch (error) {
+    for (const server of [api, app]) server.close();
+    stub.stop();
+    throw error;
+  }
 
   return {
     publishableKey,

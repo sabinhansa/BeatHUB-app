@@ -52,7 +52,7 @@ function DecisionCard({ decision, onAppeal }: { decision: ModerationDecision; on
       <AppText variant="meta" tone="secondary">
         {[day(decision.createdAt), GROUND[decision.ground], decision.strike && !decision.reversedAt ? "Copyright strike" : null].filter(Boolean).join(" · ")}
       </AppText>
-      {decision.excerpt ? <AppText variant="caption" tone="secondary" numberOfLines={4}>{`“${decision.excerpt}”`}</AppText> : null}
+      {decision.excerpt ? <AppText variant="caption" tone="secondary" numberOfLines={4}>{decision.excerpt}</AppText> : null}
       <AppText variant="body">{decision.statement}</AppText>
       {state ? <AppText variant="bodyStrong" testID={`decision-state-${decision.id}`}>{state}</AppText> : null}
       {decision.review ? <AppText variant="body" tone="secondary">{decision.review}</AppText> : null}

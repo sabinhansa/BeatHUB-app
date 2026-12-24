@@ -13,6 +13,7 @@ This page explains what BeatHUB stores about you, why, and what you can do about
 - Your profile: name, handle, photo, bio, location if you write one, and music links.
 - What you post: beats, demos, videos, covers, listings, comments and messages, with their details.
 - What you do: likes, saves, follows, shares, and which posts you play and for how long.
+- What you buy and sell: the listing, the price, the name on the licence and when files were downloaded.
 - Safety records: people you block or mute, reports you send, decisions about your content and your appeals.
 - What you confirm about your rights when you upload, including the samples you declare.
 
@@ -38,7 +39,7 @@ We do not sell your data and we show no ads.
 - Supabase stores the database, sign-ins and files, on servers in Ireland.
 - Apple handles Sign in with Apple and notifications on iPhones.
 - Our email provider sends sign-in codes. Its name will be added here before launch.
-- Our payment provider will be added here before payments open. We never see your full card number.
+- Stripe takes payments. If you sell, Stripe also checks your identity and pays you out. We never see your full card number or your identity documents.
 
 If a provider handles data outside the European Economic Area, we rely on the safeguards the GDPR requires, such as the standard contractual clauses.
 
@@ -51,7 +52,7 @@ We also give data to authorities when the law requires it.
 - Reports: two years after they are handled. If you delete your account, your name, your note and your reported words are removed from them at once.
 - Takedown notices: three years after they are handled, in case of a legal claim.
 - The log of moderator actions: kept, with account numbers only and no names or addresses.
-- Records of payments: as long as tax law requires.
+- Records of payments and licences: as long as tax law requires, and as long as a buyer needs their licence. A file that someone bought stays available to them, even if you delete your account.
 
 ## Your rights
 

@@ -624,17 +624,55 @@ export type Database = {
       };
     };
     Functions: {
+      accept_delivery_v1: { Args: { item_id: string }; Returns: Json };
       accept_terms_v1: { Args: { version: string }; Returns: undefined };
       add_comment_v1: { Args: { body: string; comment_id: string; parent_id?: string; post_id: string }; Returns: Json };
       appeal_decision_v1: { Args: { decision_id: string; message: string }; Returns: Json };
+      attach_listing_file_v1: { Args: { kind: string; listing_id: string; master_path: string; name: string }; Returns: Json };
+      cancel_purchase_v1: { Args: { item_id: string }; Returns: Json };
       claim_media_job_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
+      commerce_claim_work_v1: { Args: { job_limit?: number }; Returns: Json };
+      commerce_close_checkout_v1: { Args: { order_id: string }; Returns: boolean };
+      commerce_dispute_v1: { Args: { dispute: string; outcome: string; payment_intent: string }; Returns: undefined };
+      commerce_finish_work_v1: {
+        Args: { amount?: number; currency?: string; error?: string; item_id: string; kind: string; stripe_id: string };
+        Returns: undefined;
+      };
+      commerce_licence_v1: { Args: { buyer: string; item_id: string }; Returns: Json };
+      commerce_mark_paid_v1: {
+        Args: {
+          charge: string;
+          charged_cents: number;
+          currency: string;
+          goods_cents: number;
+          order_id: string;
+          payment_intent: string;
+          session_id: string;
+        };
+        Returns: string;
+      };
+      commerce_master_in_use_v1: { Args: { master_path: string }; Returns: boolean };
+      commerce_open_checkout_v1: { Args: { order_id: string; session_id: string }; Returns: boolean };
+      commerce_record_event_v1: { Args: { event_id: string; event_type: string }; Returns: undefined };
+      commerce_refund_failed_v1: { Args: { error: string; refund_id: string }; Returns: undefined };
+      commerce_refunded_elsewhere_v1: { Args: { payment_intent: string }; Returns: undefined };
+      commerce_save_licence_v1: { Args: { licence_id: string; path: string; sha256: string }; Returns: string };
+      commerce_save_seller_v1: { Args: { account_id: string; profile_id: string }; Returns: undefined };
+      commerce_seller_ready_v1: { Args: { account_id: string; ready: boolean }; Returns: undefined };
+      commerce_seller_v1: { Args: { profile_id: string }; Returns: string };
+      commerce_session_v1: { Args: { order_id: string }; Returns: string };
+      create_order_v1: {
+        Args: { client_key: string; expected_cents: number; items: Json; licensee: string; platform: string };
+        Returns: Json;
+      };
       declare_rights_v1: {
         Args: { sample_details: string; samples: string; target_id: string; target_type: string; terms_version: string };
         Returns: undefined;
       };
       delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_comment_v1: { Args: { comment_id: string }; Returns: undefined };
+      deliver_service_v1: { Args: { item_id: string; note: string }; Returns: Json };
       discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       export_my_data_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       find_content_v1: { Args: { query: string }; Returns: Json };
@@ -642,6 +680,7 @@ export type Database = {
       finish_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       follow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
+      get_order_v1: { Args: { order_id: string }; Returns: Json };
       get_person_v1: { Args: { profile_id: string }; Returns: Json };
       get_post_v1: { Args: { post_id: string }; Returns: Json };
       get_profile_v1: { Args: { profile_id: string }; Returns: Json };
@@ -658,13 +697,16 @@ export type Database = {
       list_followed_people_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_followers_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_following_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_listing_files_v1: { Args: { listing_id: string }; Returns: Json };
       list_listings_v1: { Args: { cursor?: string; listing_type?: string; page_limit?: number; seller_id?: string }; Returns: Json };
       list_my_decisions_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_my_listings_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_my_reports_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_posts_v1: { Args: { cursor?: string; lane: string; page_limit?: number }; Returns: Json };
       list_profile_posts_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
+      list_purchases_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_reports_v1: { Args: { cursor?: string; page_limit?: number; status_filter?: string }; Returns: Json };
+      list_sales_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_saved_beats_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       media_master_v1: {
         Args: { master_path: string };
@@ -682,8 +724,12 @@ export type Database = {
         Returns: Json;
       };
       moderation_queue_v1: { Args: { cursor?: string; open_only?: boolean; page_limit?: number; queue: string }; Returns: Json };
+      payout_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      purchase_file_v1: { Args: { file_id: string; item_id: string }; Returns: Json };
+      quote_cart_v1: { Args: { items: Json; platform: string }; Returns: Json };
       record_feed_events_v1: { Args: { events: Json }; Returns: number };
       record_share_v1: { Args: { channel: string; post_id: string }; Returns: Json };
+      refund_sale_v1: { Args: { item_id: string }; Returns: Json };
       reject_takedown_notice_v1: { Args: { notice_id: string; reason: string }; Returns: undefined };
       report_content_v1: { Args: { note?: string; reason_code: string; target_id: string; target_type: string }; Returns: Json };
       report_post_v1: { Args: { note?: string; post_id: string; reason_code: string }; Returns: Json };

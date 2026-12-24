@@ -32,6 +32,8 @@ export const ROUTES = {
   blockedPeople: "/blocked",
   /** Live mode only: moderation decisions about the viewer, and appeals. */
   decisions: "/decisions",
+  /** Live mode only: payout setup and sales. Stripe returns to this path. */
+  payouts: "/payouts",
 } as const;
 
 export type AppPath = (typeof ROUTES)[keyof typeof ROUTES] | `/beat/${string}` | `/record/${string}` | `/demo/${string}` | `/post/${string}` | `/response/${string}` | `/profile/${string}` | `/legal/${string}`;

@@ -612,3 +612,44 @@ describe("live adapter: account deletion", () => {
     expect(redeem).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("live adapter: payments", () => {
+  const answer = (status: number, body: unknown) => ({
+    data: null, error: { message: "Edge Function returned a non-2xx status code", context: new Response(typeof body === "string" ? body : JSON.stringify(body), { status }) },
+  });
+  const setup = (reply: unknown) => {
+    const m = mock();
+    m.client.functions.invoke = jest.fn(async () => reply) as never;
+    return { m, repo: createLiveSandboxRepository({ client: m.client, apiUrl: API }) };
+  };
+  const input = { items: [], clientKey: "k", licensee: "Cy", platform: "web", expectedCents: 0, returnTo: "beathub://" } as const;
+
+  it("turns a refusal into its reason", async () => {
+    const { repo } = setup(answer(409, { code: "listing_reserved" }));
+    await expect(repo.commerce.checkout({ ...input, items: [] })).rejects.toMatchObject({ name: "CommerceError", reason: "listing_reserved" });
+  });
+
+  it.each([[502, { code: "unavailable" }], [404, { code: "NOT_FOUND", message: "Requested function was not found" }], [400, { code: "invalid_return" }], [413, "<html>"]])(
+    "keeps the session when the payments function answers %s",
+    async (status, body) => {
+      const { m, repo } = setup(answer(status, body));
+      expect(await codeOf(repo.commerce.confirm("o1", false))).toEqual({ code: "network", retryable: true });
+      expect(m.calls.signOut).toBe(0);
+    },
+  );
+
+  it("ends the session when access was revoked", async () => {
+    const { m, repo } = setup(answer(403, { code: "revoked" }));
+    expect(await codeOf(repo.commerce.payouts())).toMatchObject({ code: "revoked" });
+    expect(m.calls.signOut).toBe(1);
+  });
+
+  it("only opens https payment pages and downloads from its own server", async () => {
+    const page = setup({ data: { orderId: "o1", url: "javascript:alert(1)" }, error: null });
+    expect(await codeOf(page.repo.commerce.checkout({ ...input, items: [] }))).toMatchObject({ code: "network" });
+    const file = setup({ data: { path: "https://evil.test/x" }, error: null });
+    expect(await codeOf(file.repo.commerce.download("i1", "f1"))).toMatchObject({ code: "network" });
+    const own = setup({ data: { path: "/storage/v1/object/sign/x?token=1" }, error: null });
+    expect(await own.repo.commerce.download("i1", "f1")).toBe(`${new URL(API).origin}/storage/v1/object/sign/x?token=1`);
+  });
+});

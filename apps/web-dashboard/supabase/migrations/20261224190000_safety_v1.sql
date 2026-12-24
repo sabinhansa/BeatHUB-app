@@ -781,6 +781,21 @@ begin
 end;
 $$;
 
+create function private.export_section_orders_v1(person uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'purchases', (select coalesce(jsonb_agg(jsonb_build_object('orderId', o.id, 'licensee', o.licensee, 'status', o.status,
+      'currency', o.currency, 'totalCents', o.total_cents, 'chargedCents', o.charged_cents, 'at', o.created_at, 'paidAt', o.paid_at,
+      'items', (select coalesce(jsonb_agg(jsonb_build_object('title', i.listing_title, 'option', i.option_name,
+        'seller', i.seller_handle, 'paidCents', i.paid_cents, 'status', i.status, 'downloadedAt', i.downloaded_at)
+        order by i.position), '[]') from private.commerce_items i where i.order_id = o.id)) order by o.created_at), '[]')
+      from private.commerce_orders o where o.buyer_id = person),
+    'sales', (select coalesce(jsonb_agg(jsonb_build_object('title', i.listing_title, 'option', i.option_name,
+      'currency', o.currency, 'paidCents', i.paid_cents, 'feeCents', i.fee_cents, 'status', i.status, 'paidAt', o.paid_at)
+      order by o.paid_at), '[]') from private.commerce_items i join private.commerce_orders o on o.id = i.order_id
+      where i.seller_id = person and o.paid_at is not null));
+$$;
+
 -- 9. Public surface --------------------------------------------------------------------------
 
 create function public.report_content_v1(target_type text, target_id uuid, reason_code text, note text default null)
@@ -830,7 +845,7 @@ revoke all on function private.safety_text_blocked_v1(text), private.safety_chec
   private.safety_remove_v1(text, uuid, boolean), private.safety_forget_person_v1(), private.safety_purge_v1(),
   private.sandbox_report_json_v1(private.sandbox_reports), private.copyright_strikes_v1(uuid), private.decision_json_v1(private.moderation_decisions),
   private.moderation_audit_v1(text, uuid, text), private.moderation_notify_v1(uuid, text, uuid, text),
-  private.safety_person_v1(uuid), private.safety_case_v1(text, uuid)
+  private.safety_person_v1(uuid), private.safety_case_v1(text, uuid), private.export_section_orders_v1(uuid)
   from public, anon, authenticated, service_role;
 
 do $$

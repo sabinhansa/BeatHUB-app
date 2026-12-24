@@ -37,7 +37,8 @@ export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLink
   const router = useRouter();
   const { logout } = useApp();
   const { openFeedback } = useFeedback();
-  const sandboxAuth = useOptionalData()?.sandboxAuth ?? null;
+  const data = useOptionalData();
+  const sandboxAuth = data?.sandboxAuth ?? null;
   const after = useRef<(() => void) | null>(null);
 
   const closeThen = (run: () => void) => {
@@ -72,6 +73,7 @@ export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLink
       {sandboxAuth ? (
         <Staggered index={3}>
           <SheetRow icon="key-outline" label="Account" onPress={() => closeThen(() => router.push(ROUTES.account as Href))} testID="settings-account" />
+          {data?.commerce ? <SheetRow icon="cash-outline" label="Sales and payouts" onPress={() => closeThen(() => router.push(ROUTES.payouts as Href))} testID="settings-payouts" /> : null}
         </Staggered>
       ) : null}
       <Staggered index={4}>

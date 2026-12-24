@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { SHOP_LISTINGS, SHOP_PRODUCERS } from "@/src/data/shopFixtures";
 import { shopIdentity, ShopRepository, shopRepository } from "@/src/repositories/shopRepository";
+import { appReturnUrl } from "@/src/services/paymentPage";
+import { LiveCommerce, LiveCommerceSource, fileKindFor, toLine, toPurchase, useLiveCommerce } from "@/src/store/useLiveCommerce";
 import { LiveShopSource, useLiveShop } from "@/src/store/useLiveShop";
+import type { OrderRecord } from "@/src/contracts/commerce";
 import type { SessionUser } from "@/src/types";
 import type { CartItem, Listing, ListingDraft, Order, PaymentMethod, Purchase, ShopProducer } from "@/src/types/shop";
 import { uuid } from "@/src/utils/uuid";
@@ -30,28 +33,35 @@ export interface ShopState {
   addToCart: (listing: Listing, optionId: string, agreedCents?: number) => Promise<void>;
   removeFromCart: (lineId: string) => Promise<void>;
   checkout: (items: CartItem[], method: PaymentMethod) => Promise<Order>;
+  /** Real payments (live sessions only). Null on fixtures, where `checkout` simulates one. */
+  commerce: LiveCommerce | null;
+  /** Places a live order. Follow `url` to pay, then call `confirmOrder`. */
+  startCheckout: (items: CartItem[], order: { licensee: string; expectedCents: number; clientKey: string }) => Promise<{ orderId: string; url: string | null }>;
+  /** Checks a live order. Once it is paid, its items leave the cart and join the purchases. */
+  confirmOrder: (orderId: string, leave?: boolean) => Promise<OrderRecord>;
   getOrder: (orderId: string) => Order | undefined;
   claimFree: (listing: Listing) => Promise<Purchase>;
   /** Fixtures show the listing before storage confirms it. A live session waits for the server. */
   publishListing: (draft: ListingDraft) => Promise<Listing>;
 }
 
-/** Live sessions keep the cart on the device, but nothing is paid for or delivered there. */
-export const PAYMENTS_UNAVAILABLE = "Payments are not available yet.";
+const NONE: Purchase[] = [];
 
-export function useShopState(user: SessionUser | null, source: LiveShopSource | null = null, repository: ShopRepository = shopRepository): ShopState {
+export function useShopState(user: SessionUser | null, source: (LiveShopSource & { commerce?: LiveCommerceSource | null }) | null = null, repository: ShopRepository = shopRepository): ShopState {
   const live = useLiveShop(source);
+  const commerce = useLiveCommerce(source?.commerce ?? null);
+  const { checkout: checkoutLive, confirm: confirmLive, attachFile } = commerce ?? {};
   // One id per draft: publishing the same draft again after a lost reply updates it, never copies it.
   const draftIds = useRef(new WeakMap<ListingDraft, string>());
   const userId = user?.id ?? null;
   const [localListings, setListings] = useState<Listing[]>(SHOP_LISTINGS);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [localPurchases, setPurchases] = useState<Purchase[]>([]);
   const [localReady, setReady] = useState(false);
   const listings = live ? live.listings : localListings;
   const shopReady = live ? live.ready && localReady : localReady;
-  const cartRef = useRef(cart);
-  cartRef.current = cart;
+  // A live session's purchases come from the server only, never from this device.
+  const purchases = live ? commerce?.purchases ?? NONE : localPurchases;
 
   useEffect(() => {
     let active = true;
@@ -108,13 +118,29 @@ export function useShopState(user: SessionUser | null, source: LiveShopSource | 
 
   const checkout = useCallback(async (items: CartItem[], method: PaymentMethod) => {
     if (!userId) throw new Error("Enter the demo to shop.");
-    if (live) throw new Error(PAYMENTS_UNAVAILABLE);
+    if (live) throw new Error("A live session pays through startCheckout.");
     const order = await repository.checkout(userId, items, method);
     setPurchases((current) => [...order.purchases, ...current]);
     const bought = new Set(items.map((i) => i.id));
     setCart((current) => current.filter((i) => !bought.has(i.id)));
     return order;
   }, [live, repository, userId]);
+
+  const startCheckout = useCallback(async (items: CartItem[], order: { licensee: string; expectedCents: number; clientKey: string }) => {
+    if (!checkoutLive) throw new Error("Payments are not available yet.");
+    return checkoutLive({ ...order, items: items.map(toLine), returnTo: appReturnUrl() });
+  }, [checkoutLive]);
+
+  const confirmOrder = useCallback(async (orderId: string, leave?: boolean) => {
+    if (!confirmLive || !userId) throw new Error("Payments are not available yet.");
+    const order = await confirmLive(orderId, leave);
+    if (order.status === "paid") {
+      let left: CartItem[] | null = null;
+      for (const item of order.items) left = await repository.removeFromCart(userId, `${item.listingId}:${item.optionId}`);
+      if (left) setCart(left);
+    }
+    return order;
+  }, [confirmLive, repository, userId]);
 
   const getOrder = useCallback((orderId: string): Order | undefined => {
     const lines = purchases.filter((p) => p.orderId === orderId);
@@ -126,11 +152,18 @@ export function useShopState(user: SessionUser | null, source: LiveShopSource | 
 
   const claimFree = useCallback(async (listing: Listing) => {
     if (!userId) throw new Error("Enter the demo to download.");
-    if (live) throw new Error("Downloads are not available yet.");
+    if (live) {
+      if (!checkoutLive || !confirmLive) throw new Error("Downloads are not available yet.");
+      const { orderId } = await checkoutLive({
+        items: [{ listingId: listing.id, optionId: listing.type === "beat" ? "free" : "standard" }],
+        clientKey: uuid(), licensee: user?.name ?? "", expectedCents: 0, returnTo: appReturnUrl(),
+      });
+      return toPurchase((await confirmLive(orderId)).items[0]);
+    }
     const purchase = await repository.claimFree(userId, listing);
     setPurchases((current) => [purchase, ...current]);
     return purchase;
-  }, [live, repository, userId]);
+  }, [checkoutLive, confirmLive, live, repository, user?.name, userId]);
 
   const publishListing = useCallback(async (draft: ListingDraft) => {
     if (!user) throw new Error("Enter the demo to post.");
@@ -138,7 +171,12 @@ export function useShopState(user: SessionUser | null, source: LiveShopSource | 
     if (live) {
       const id = draftIds.current.get(draft) ?? uuid();
       draftIds.current.set(draft, id);
-      return live.publish(listing, id);
+      const saved = await live.publish(listing, id);
+      const upload = draft.upload?.master;
+      const kind = upload && fileKindFor(listing, upload.contentType);
+      // The listing is up already. Its page shows any file that is still missing and takes it there.
+      if (attachFile && kind) await attachFile(id, kind, { path: upload.path, name: draft.fileName ?? listing.title }).catch(() => undefined);
+      return saved;
     }
     setListings((current) => [listing, ...current]);
     try {
@@ -148,10 +186,10 @@ export function useShopState(user: SessionUser | null, source: LiveShopSource | 
       throw cause;
     }
     return listing;
-  }, [live, repository, user]);
+  }, [attachFile, live, repository, user]);
 
   return useMemo(() => ({
     shopReady, shopFailed: live?.failed ?? false, refreshShop, loadListing, loadSellerListings, listings, cart, purchases, getListing, getShopProducer, listingsByProducer,
-    addToCart, removeFromCart, checkout, getOrder, claimFree, publishListing,
-  }), [addToCart, cart, checkout, claimFree, getListing, getOrder, getShopProducer, listings, listingsByProducer, live?.failed, loadListing, loadSellerListings, publishListing, refreshShop, purchases, removeFromCart, shopReady]);
+    addToCart, removeFromCart, checkout, commerce, startCheckout, confirmOrder, getOrder, claimFree, publishListing,
+  }), [addToCart, cart, checkout, claimFree, commerce, confirmOrder, getListing, getOrder, getShopProducer, listings, listingsByProducer, live?.failed, loadListing, loadSellerListings, publishListing, refreshShop, purchases, removeFromCart, shopReady, startCheckout]);
 }

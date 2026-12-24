@@ -412,6 +412,7 @@ assert.equal(copy.comments.length, 2);
 assert.equal(copy.reportsMade.length, 4);
 assert.equal(copy.moderationDecisions.length, 1);
 assert.equal(copy.rightsDeclarations.length, 1);
+assert.deepEqual(copy.orders, { purchases: [], sales: [] });
 const text = JSON.stringify(copy);
 for (const other of [maya, omar, mod])
   assert.ok(!text.includes(email("x").replace("x", "mod")) && other.id);

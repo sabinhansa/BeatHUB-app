@@ -16,7 +16,7 @@ export function shopRoutes(base: ShopBase) {
     checkoutWith: (params: { listingId: string; optionId: string }) => ({ pathname: `${base}/checkout`, params }) as unknown as Href,
     listing: (id: string) => ({ pathname: `${base}/listing/[id]`, params: { id } }) as unknown as Href,
     store: (producerId: string) => ({ pathname: `${base}/store/[producerId]`, params: { producerId } }) as unknown as Href,
-    order: (orderId: string) => ({ pathname: `${base}/order/[orderId]`, params: { orderId } }) as unknown as Href,
+    order: (orderId: string, payment?: "opened") => ({ pathname: `${base}/order/[orderId]`, params: payment ? { orderId, payment } : { orderId } }) as unknown as Href,
     purchase: (id: string, from?: "profile") => ({ pathname: `${base}/purchases/[id]`, params: from ? { id, from } : { id } }) as unknown as Href,
   };
 }

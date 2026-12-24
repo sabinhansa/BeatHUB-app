@@ -1,12 +1,12 @@
-import { useRouter } from "expo-router";
-import React from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useRef } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListingArt, PressableScale } from "@/src/components/shop/common";
 import { useShopRoutes } from "@/src/components/shop/routes";
-import { AppText, EmptyState, Header } from "@/src/components/ui";
+import { AppText, EmptyState, ErrorState, Header, LoadingState } from "@/src/components/ui";
 import { formatPrice, TYPE_LABEL } from "@/src/data/shopPricing";
 import { useStaggeredEntrance } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
@@ -21,7 +21,12 @@ export default function Purchases() {
   const router = useRouter();
   useStopPreviewOnBlur();
   const routes = useShopRoutes();
-  const { purchases } = useData();
+  const { commerce, purchases } = useData();
+  const refresh = commerce?.refreshPurchases;
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  // Deliveries and refunds happen elsewhere, so coming back reads them again.
+  useFocusEffect(useCallback(() => { void latest.current?.(); }, []));
   const back = () => (router.canGoBack() ? router.back() : router.replace(routes.home));
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="shop-purchases">
@@ -32,7 +37,9 @@ export default function Purchases() {
         contentContainerStyle={purchases.length ? styles.list : styles.fill}
         renderItem={({ item, index }) => <PurchaseRow purchase={item} index={index} />}
         ListEmptyComponent={
-          <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+          commerce && !commerce.purchasesReady ? <LoadingState label="Loading your purchases…" />
+          : commerce?.purchasesFailed ? <ErrorState title="Couldn't load your purchases" message="Check your connection and try again." action={{ label: "Try again", onPress: () => void commerce.refreshPurchases() }} />
+          : <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
         }
       />
     </SafeAreaView>
@@ -60,7 +67,7 @@ function PurchaseRow({ purchase, index }: { purchase: Purchase; index: number })
           <AppText variant="meta" tone="secondary" numberOfLines={1}>{purchase.optionName}</AppText>
           <AppText variant="meta" tone="muted" numberOfLines={1}>{TYPE_LABEL[purchase.listingType]}  ·  {purchase.producerName}  ·  {day(purchase.purchasedAt)}</AppText>
         </View>
-        <AppText variant="meta" tone={purchase.paidCents ? "default" : "primary"}>{formatPrice(purchase.paidCents)}</AppText>
+        <AppText variant="meta" tone={purchase.paidCents ? "default" : "primary"}>{purchase.record && purchase.record.status !== "paid" ? "Refunded" : formatPrice(purchase.paidCents)}</AppText>
       </PressableScale>
     </Animated.View>
   );

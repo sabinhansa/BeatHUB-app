@@ -5,6 +5,7 @@ import React from "react";
 import { createFakeLive } from "@/__tests__/support/fakeLive";
 import type { ListingInput, ListingRecord, ProfileCard } from "@/src/contracts/catalog";
 import { defaultLicenseTiers, defaultServicePackages, previewWindowFor } from "@/src/data/shopPricing";
+import { toListing, toListingInput } from "@/src/repositories/listingMapping";
 import { ListingInputError, SandboxProfiles, SandboxRepositoryError, SandboxShop } from "@/src/repositories/sandboxRepository";
 import { AppProvider, useApp } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
@@ -176,4 +177,10 @@ test("a server listing plays its own preview or nothing, never a bundled beat", 
   const window = previewWindowFor({ ...listing, preview: { path: "a.mp3", url: "/x", contentType: "audio/mpeg", bytes: 1, durationSec: 25 } });
   expect(window).toMatchObject({ audio: { remoteId: "l1" }, durationSec: 25, startSec: 0, endSec: 25 });
   expect(previewWindowFor(listing)?.audio.remoteId).toBeUndefined(); // fixtures keep their bundled audio
+});
+
+test("a server listing keeps the id of the beat it sells, separate from its own", () => {
+  expect(toListing(record("l1", { type: "beat", postId: "b1" })).postId).toBe("b1");
+  expect(toListing(record("l1", { type: "beat" })).postId).toBeNull();
+  expect(toListingInput(toListing(record("l1", { postId: "b1" })), "l1").postId).toBe("b1");
 });

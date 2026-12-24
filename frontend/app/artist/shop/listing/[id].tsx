@@ -64,6 +64,8 @@ export default function ListingScreen() {
   }
 
   const win = previewWindowFor(listing);
+  // Offline listings share their id with the beat. The server names the beat post, or none.
+  const beatId = listing.postId === undefined ? listing.id : listing.postId;
   const picked = optionFor(listing, option);
   const tiers = enabledTiers(listing);
   const more = listingsByProducer(listing.producerId).filter((l) => l.id !== listing.id).slice(0, 8);
@@ -129,7 +131,7 @@ export default function ListingScreen() {
           </View>
         ) : null}
 
-        {listing.type === "beat" && !own ? <RecordOver beatId={listing.id} /> : null}
+        {listing.type === "beat" && !own && beatId ? <RecordOver beatId={beatId} /> : null}
 
         {listing.bulkDeal ? (
           <View style={styles.deal}>

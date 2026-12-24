@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +14,7 @@ import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, EmptyState, FadeScroll, IconButton, ModalSheet, FooterBar } from "@/src/components/ui";
+import { AppText, Button, EmptyState, ErrorState, FadeScroll, IconButton, LoadingState, ModalSheet, FooterBar } from "@/src/components/ui";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { usePulse } from "@/src/motion";
 import { profileRoute } from "@/src/navigation/routes";
@@ -27,10 +27,16 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { getListing, listingsByProducer, cart, addToCart, claimFree, shopReady } = useData();
+  const { getListing, listingsByProducer, cart, addToCart, claimFree, loadListing } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const listing = getListing(String(id));
+  const [lookup, setLookup] = useState<"loading" | "done" | "failed">("loading");
+  const look = useCallback(() => {
+    setLookup("loading");
+    loadListing(String(id)).then(() => setLookup("done"), () => setLookup("failed"));
+  }, [id, loadListing]);
+  useEffect(look, [look]);
   const [option, setOption] = useState<string>(listing ? defaultOptionId(listing) : "standard");
   const [compare, setCompare] = useState(false);
   const [offer, setOffer] = useState(false);
@@ -47,9 +53,11 @@ export default function ListingScreen() {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <View style={styles.header}><IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} /></View>
-        {shopReady ? (
+        {lookup === "loading" ? <LoadingState label="Loading listing" /> : lookup === "failed" ? (
+          <ErrorState title="Couldn't load this listing" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: look, testID: "listing-retry" }} />
+        ) : (
           <EmptyState fill icon="pricetag-outline" title="This listing is not in the Shop" message="The creator may have taken it down." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
-        ) : null}
+        )}
       </SafeAreaView>
     );
   }
@@ -74,9 +82,13 @@ export default function ListingScreen() {
     router.push(routes.checkoutWith({ listingId: listing.id, optionId: picked.id }));
   };
   const free = async () => {
-    const purchase = await claimFree(listing);
-    showToast("Saved to your purchases", "success");
-    router.push(routes.purchase(purchase.id));
+    try {
+      const purchase = await claimFree(listing);
+      showToast("Saved to your purchases", "success");
+      router.push(routes.purchase(purchase.id));
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not download. Try again.", "error");
+    }
   };
 
   return (

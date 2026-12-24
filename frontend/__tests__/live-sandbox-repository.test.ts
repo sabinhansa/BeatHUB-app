@@ -506,3 +506,43 @@ describe("live adapter: reactions and moderation (issue 42)", () => {
     ]);
   });
 });
+
+describe("profiles and Shop listings", () => {
+  const wireListing = {
+    id: "l1", type: "beat", status: "published", title: "Lantern", description: "", seller: { id: USER, handle: "paper_kick", displayName: "Paper Kick", avatar: null },
+    artwork: { color: "#111111", ink: "#eeeeee", motif: 1 }, preview: media(`${USER}/a.wav`, "/storage/v1/object/authenticated/sandbox-audio/a.wav?bh_sig=2"), cover: null,
+    previewStartSec: 4, previewLengthSec: 15, bpm: 92, musicalKey: "Am", genre: "Lo-fi", moods: ["Warm"], tags: [], contents: [], postId: "b1", currency: "usd",
+    createdAt: "2026-01-02T12:00:00.000000Z", freeDownload: false, offersEnabled: true, exclusiveAvailable: true, bulkDeal: { buy: 2, free: 1 },
+    options: [{ id: "basic", name: "Basic", enabled: true, priceCents: 2999, files: ["MP3"], terms: { streams: null }, deliveryDays: null, revisions: null, includes: [] }],
+    counts: { plays: 3, likes: 1 },
+  };
+  const live = (reply: (fn: string) => { data: unknown; error: unknown }) => {
+    const kit = mock();
+    kit.state.rpcReply = reply;
+    return { ...kit, repo: createLiveSandboxRepository({ client: kit.client, apiUrl: API }) };
+  };
+
+  it("maps a listing page and resolves preview links against the API", async () => {
+    const { repo, calls } = live(() => ({ data: { items: [wireListing], nextCursor: "next" }, error: null }));
+    const page = await repo.shop.listListings({ sellerId: USER, type: "beat", limit: 5 });
+    expect(page.nextCursor).toBe("next");
+    expect(page.items[0]).toMatchObject({ id: "l1", options: [{ id: "basic", priceCents: 2999 }], bulkDeal: { buy: 2, free: 1 } });
+    expect(page.items[0].preview?.url).toBe(`${API}/storage/v1/object/authenticated/sandbox-audio/a.wav?bh_sig=2`);
+    expect(calls.rpc.at(-1)).toEqual(["list_listings_v1", { seller_id: USER, listing_type: "beat", cursor: null, page_limit: 5 }]);
+  });
+
+  it("surfaces a refused listing by its reason and keeps the session", async () => {
+    const { repo, calls } = live(() => ({ data: null, error: { code: "22023", message: "invalid_price" } }));
+    const input = { id: "l1", type: "loop" as const, title: "x", artwork: wireListing.artwork, options: [] };
+    await expect(repo.shop.saveListing(input, true)).rejects.toMatchObject({ name: "ListingInputError", reason: "invalid_price" });
+    expect(calls.signOut).toBe(0);
+  });
+
+  it("maps a profile card, and the product on a post", async () => {
+    const { repo } = live((fn) => ({ data: fn === "get_profile_v1"
+      ? { id: USER, handle: "paper_kick", displayName: "Paper Kick", avatar: null, role: "producer", bio: "Hi", location: "", links: { spotify: "s" }, createdAt: "2026-01-01T00:00:00Z", counts: { posts: 2, listings: 1, followers: 5 } }
+      : { items: [{ ...wireBeat, productId: "l1" }], nextCursor: null }, error: null }));
+    expect(await repo.profiles.getProfile(USER)).toMatchObject({ bio: "Hi", links: { spotify: "s" }, counts: { posts: 2, followers: 5, plays: 0 } });
+    expect((await repo.profiles.listProfilePosts(USER)).items[0].productId).toBe("l1");
+  });
+});

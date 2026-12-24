@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useMemo, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -11,7 +11,7 @@ import { FilterSheet } from "@/src/components/shop/FilterSheet";
 import { ListingRow, ListingTile, ServiceCard } from "@/src/components/shop/ListingCards";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { SortPopover } from "@/src/components/shop/SortPopover";
-import { AppText, Button, Chip, EmptyState, FadeScroll, Header, IconButton, LoadingState, SearchField } from "@/src/components/ui";
+import { AppText, Button, Chip, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState, SearchField } from "@/src/components/ui";
 import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -25,7 +25,8 @@ export default function ShopHome() {
   const router = useRouter();
   useStopPreviewOnBlur();
   const routes = useShopRoutes();
-  const { listings, cart, shopReady } = useData();
+  const { listings, cart, shopReady, shopFailed, refreshShop } = useData();
+  useFocusEffect(useCallback(() => { void refreshShop(false); }, [refreshShop]));
   const scroll = useRef<ScrollView>(null);
   useScrollToTopOnTabPress(() => scroll.current?.scrollTo({ y: 0, animated: true }));
   const [query, setQuery] = useState("");
@@ -88,6 +89,10 @@ export default function ShopHome() {
 
       {!shopReady && listings.length === 0 ? (
         <LoadingState label="Loading the Shop" />
+      ) : shopFailed && listings.length === 0 ? (
+        <ErrorState title="Couldn't load the Shop" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void refreshShop(true), testID: "shop-retry" }} testID="shop-error" />
+      ) : browsing && listings.length === 0 ? (
+        <EmptyState fill icon="pricetag-outline" title="Nothing for sale yet" message="List a beat, kit or service and it shows up here." action={{ label: "Post to Shop", icon: "add", onPress: () => router.push(routes.post) }} testID="shop-empty" />
       ) : browsing ? (
         <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {shelves.fresh.length ? (

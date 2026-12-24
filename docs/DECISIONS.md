@@ -103,3 +103,11 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **Report reason.** The post hub has one Report action and no reason picker, so a live report is filed as `other`. A reason picker, block and mute UI are moderation-UI work and out of scope. The repository methods exist as a typed seam.
 - **Live identity.** The live profile id is the app user id, and the profile role is the app role. The profile carries no email, so the app user has none. Producer screens still read the local prototype data in live mode until producer posting lands.
 - **Session fencing (issue 42).** Delayed work belongs to the session that started it. DataContext rejects retries and ignores denials from an earlier session epoch, and the live repository applies a denial and local sign-out only while the requesting account is still the active session. See the [handoff](handoffs/task_5b44b6e75cb8.md).
+
+## Core catalog and live Shop
+
+- **One listing table.** Beats, kits and services share `listings`, and everything with a price is a row in `listing_options`. Checkout has one place to read a price from.
+- **Writes through functions.** Listings are written only by `save_listing_v1` and `set_listing_status_v1`, so a listing and its options change together. The client picks the id, which makes a retry safe.
+- **Extension functions.** Feed counts, post media, follower counts and plays come from small replaceable functions, so other features add fields without redefining the serializers.
+- **Optional repository slices.** Live profiles and the Shop are optional members of `SandboxRepository`. Without them `DataContext` uses fixtures, so the offline demo is unchanged.
+- **No pretend purchases on a live session.** The simulated checkout belongs to the offline demo only. [Contract](core-catalog.md)

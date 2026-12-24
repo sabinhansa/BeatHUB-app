@@ -4,7 +4,7 @@ import React, { useCallback, useState } from "react";
 import { FeedScreen } from "@/src/components/feed/FeedScreen";
 import { shareInChatRoute } from "@/src/components/messages/parts";
 import { listingRoute } from "@/src/components/shop/routes";
-import { demoRoute, postRoute, profileRoute } from "@/src/navigation/routes";
+import { demoRoute, postRoute, profileRoute, recordRoute } from "@/src/navigation/routes";
 
 // Home. The tab bar owns the bottom safe area, so the feed adds none of its own.
 export default function Feed() {
@@ -18,6 +18,7 @@ export default function Feed() {
   const openProfile = useCallback((id: string) => router.push(profileRoute(id) as Href), [router]);
   const openDemo = useCallback((id: string) => router.push(demoRoute(id) as Href), [router]);
   const openProduct = useCallback((listingId: string) => router.push(listingRoute(listingId)), [router]);
+  const record = useCallback((beatId: string) => router.push(recordRoute(beatId) as Href), [router]);
   const shareInChat = useCallback((post: { id: string; kind: "beat" | "demo" }) => router.push(shareInChatRoute(post.kind, post.id)), [router]);
   return (
     <FeedScreen
@@ -27,6 +28,7 @@ export default function Feed() {
       onOpenProfile={openProfile}
       onOpenDemo={openDemo}
       onOpenProduct={openProduct}
+      onRecord={record}
       onShareInChat={shareInChat}
     />
   );

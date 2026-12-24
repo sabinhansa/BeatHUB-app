@@ -5,7 +5,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CreatorLine, DetailActions, DetailHero, useStage } from "@/src/components/beat/DetailParts";
+import { CreatorLine, DetailActions, DetailHero, isWidePost, licenseLabel, useStage } from "@/src/components/beat/DetailParts";
 import { DetailState } from "@/src/components/beat/StatePanels";
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { PostMedia } from "@/src/components/feed/PostMedia";
@@ -120,6 +120,10 @@ function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: s
 }
 
 function DemoBody({ title, post, product = null, artist, beatId, beatTitle, producerName, durationSec, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
+  const { getListing } = useData();
+  // License sells the sound. The beat a post links wins over the source beat's own listing.
+  const listing = product?.type === "beat" ? product : getListing(beatId) ?? null;
+  const chip = product && product.id !== beatId ? product : null;
   const player = useSimulatedPlayback(durationSec);
   const titleIn = useStage(1);
   const artistIn = useStage(2);
@@ -136,6 +140,7 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
       >
         <DetailHero
           artId={beatId}
+          wide={isWidePost(post)}
           media={post?.media ? <PostMedia post={post} playing={player.playing} artId={beatId} /> : undefined}
           label={post ? `Post by ${artist.name}` : `Artwork for ${beatTitle}`}
           playing={player.playing}
@@ -151,8 +156,8 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
           <Animated.View style={titleIn}><ClampedTitle title={title} maxSize={17} testID="demo-title" /></Animated.View>
           <Animated.View style={artistIn}><CreatorLine name={artist.name} handle={artist.handle} onPress={artist.id && onOpenProfile ? () => onOpenProfile(artist.id!) : undefined} /></Animated.View>
           <Animated.View style={sourceIn}>
-            {product ? (
-              <ProductChip listing={product} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
+            {chip ? (
+              <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
             ) : (
               <SourceBeat beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
             )}
@@ -162,10 +167,9 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
       </KeyboardAwareScrollView>
       <DetailActions
         bottom={insetBottom + spacing.md}
-        onLicense={() => { player.stop(); onLicense?.(product?.id ?? beatId); }}
+        onLicense={() => { player.stop(); onLicense?.(listing?.id ?? beatId); }}
         onRecord={() => { player.stop(); onRecord?.(beatId); }}
-        primaryLabel={product ? "Shop" : "License"}
-        primaryIcon={product ? "bag-handle" : "pricetag"}
+        primaryLabel={licenseLabel(listing)}
         testIDPrefix="demo"
       />
     </View>

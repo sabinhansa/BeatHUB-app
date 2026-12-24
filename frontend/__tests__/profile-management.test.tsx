@@ -1,5 +1,5 @@
 // Profile settings (profile management): photo, name, handle, bio, music links and the beta
-// caveats (one profile type for everyone; music links are not verified yet).
+// the note about what stays on the phone.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -44,13 +44,12 @@ beforeEach(async () => {
 });
 
 describe("Profile settings", () => {
-  test("opens with the current name and handle, Save off until something changes, and shows the caveats", async () => {
+  test("opens with the current name and handle, Save off until something changes, and says what stays on the phone", async () => {
     mount();
     await ready();
     expect(screen.getByTestId("profile-field-handle")).toHaveProp("value", "new_tester");
     expect(screen.getByTestId("profile-save")).toBeDisabled();
-    expect(screen.getByTestId("profile-caveat-one-profile")).toHaveProp("accessibilityLabel", expect.stringContaining("One profile for everyone"));
-    expect(screen.getByTestId("profile-caveat-links")).toHaveProp("accessibilityLabel", expect.stringContaining("aren't verified yet"));
+    expect(screen.getByTestId("profile-device-note")).toHaveTextContent(/don't see your photo or bio yet/);
     expect(screen.getByTestId("profile-management-links-badge")).toHaveTextContent("Not verified");
     expect(screen.queryByText(/switch to (artist|producer)/i)).toBeNull();
   });

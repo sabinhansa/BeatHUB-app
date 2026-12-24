@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CreatorLine, DetailActions, DetailHero, MetaChips, useStage } from "@/src/components/beat/DetailParts";
+import { CreatorLine, DetailActions, DetailHero, isWidePost, licenseLabel, MetaChips, useStage } from "@/src/components/beat/DetailParts";
 import { DetailState } from "@/src/components/beat/StatePanels";
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { PostMedia } from "@/src/components/feed/PostMedia";
@@ -40,7 +40,7 @@ type Others = { status: "loading" } | { status: "ready"; items: Post[] } | { sta
 export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: BeatDetailScreenProps) {
   const insets = useSafeAreaInsets();
   const { load, retry } = useBeatInfo(id);
-  const { demos, listDemosForBeat, savedPosts, saveFromPost, unsavePost, getPostProduct } = useData();
+  const { demos, listDemosForBeat, savedPosts, saveFromPost, unsavePost, getPostProduct, getListing } = useData();
   const [others, setOthers] = useState<Others>({ status: "loading" });
   const [demoAttempt, setDemoAttempt] = useState(0);
   const beatId = load.status === "ready" ? load.beat.id : null;
@@ -66,10 +66,14 @@ export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, 
   const retryDemos = useCallback(() => setDemoAttempt((count) => count + 1), []);
 
   if (load.status !== "ready") return <DetailState kind={load.status} noun="beat" onBack={onBack} onRetry={retry} />;
+  // The beat's own listing is what License sells; anything else the post links (a kit, a preset) is a chip.
+  const linked = getPostProduct(load.beat.post?.productId) ?? null;
+  const listing = linked?.type === "beat" ? linked : getListing(load.beat.id) ?? null;
   return (
     <Loaded
       beat={load.beat}
-      product={getPostProduct(load.beat.post?.productId) ?? null}
+      listing={listing}
+      product={linked && linked.id !== listing?.id ? linked : null}
       saved={savedPosts.some((item) => item.id === load.beat.id)}
       onToggleSave={() => (savedPosts.some((item) => item.id === load.beat.id) ? unsavePost(load.beat.id) : saveFromPost(load.beat.id))}
       mine={mine}
@@ -87,6 +91,9 @@ export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, 
 
 interface LoadedProps {
   beat: BeatInfo;
+  /** The beat's own Shop listing, with its license prices. */
+  listing: Listing | null;
+  /** Something else the post links, such as the kit it was made with. */
   product: Listing | null;
   saved: boolean;
   onToggleSave: () => void;
@@ -117,7 +124,7 @@ function DemoRow({ index, title, subtitle, artId, label, onPress, testID }: { in
   );
 }
 
-function Loaded({ beat, product, saved, onToggleSave, mine, others, onRetryDemos, insetBottom, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: LoadedProps) {
+function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onRetryDemos, insetBottom, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: LoadedProps) {
   const player = useSimulatedPlayback(beat.durationSec);
   const titleIn = useStage(1);
   const creatorIn = useStage(2);
@@ -147,6 +154,7 @@ function Loaded({ beat, product, saved, onToggleSave, mine, others, onRetryDemos
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <DetailHero
           artId={beat.id}
+          wide={isWidePost(beat.post)}
           media={beat.post?.media ? <PostMedia post={beat.post} playing={player.playing} artId={beat.id} /> : undefined}
           label={`Artwork for ${beat.title}`}
           playing={player.playing}
@@ -225,10 +233,9 @@ function Loaded({ beat, product, saved, onToggleSave, mine, others, onRetryDemos
       </ScrollView>
       <DetailActions
         bottom={insetBottom + spacing.md}
-        onLicense={() => { player.stop(); onLicense?.(product?.id ?? beat.id); }}
+        onLicense={() => { player.stop(); onLicense?.(listing?.id ?? beat.id); }}
         onRecord={() => { player.stop(); onRecord(beat.id); }}
-        primaryLabel={product ? "Shop" : "License"}
-        primaryIcon={product ? "bag-handle" : "pricetag"}
+        primaryLabel={licenseLabel(listing)}
         testIDPrefix="beat"
       />
     </View>

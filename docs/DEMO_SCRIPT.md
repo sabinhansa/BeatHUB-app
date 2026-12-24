@@ -21,7 +21,8 @@ Before you start: fresh install or cleared storage, so Purchases and your Shop s
 
 | Tap | Say |
 | --- | --- |
-| **License** on the right rail | "Every beat in the feed links straight to its Shop listing." |
+| The product chip under the creator's name | "Every beat in the feed links straight to its Shop listing." |
+| **Record** on the right rail | "And you can sing over it before you pay for it." |
 | The volt **play** button | "You hear a 30 second preview before you pay." |
 | **Compare** | "All license tiers side by side: streams, copies, videos, radio, shows, stems and credit." |
 | A tier, then **Buy now** | "Pick a license and check out on one screen." |

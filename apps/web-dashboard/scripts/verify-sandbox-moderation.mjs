@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { client, ok, redeem, requestCode, sql } from "./sandbox-local.mjs";
+import {
+  client,
+  ok,
+  quiet,
+  redeem,
+  requestCode,
+  sql,
+} from "./sandbox-local.mjs";
 import {
   seedBeat,
   seedBeatReport,
@@ -161,11 +168,13 @@ export async function verifySandboxModeration({ a, b, c, owner, revoked }) {
     likes: 0,
     saves: 1,
     demos: 0,
+    ...quiet,
   });
   assert.deepEqual(ok(await get(c, seedBeat)).counts, {
     likes: 0,
     saves: 1,
     demos: 1,
+    ...quiet,
   });
   assert.deepEqual(ok(await b.sb.from("beats").select("id")), []);
   assert.deepEqual(ok(await a.sb.from("demos").select("id")), []);
@@ -237,7 +246,12 @@ export async function verifySandboxModeration({ a, b, c, owner, revoked }) {
   const inspection = ok(await get(owner, seedBeat));
   assert.equal(inspection.audio.url, null);
   assert.equal(inspection.cover.url, null);
-  assert.deepEqual(inspection.counts, { likes: 0, saves: 0, demos: 0 });
+  assert.deepEqual(inspection.counts, {
+    likes: 0,
+    saves: 0,
+    demos: 0,
+    ...quiet,
+  });
   await denied(like(owner, seedBeat), "not_found");
   assert.ok(!(await download(before.audio.url, b.token)).ok);
   assert.ok(!(await download(before.cover.url, b.token)).ok);
@@ -256,6 +270,7 @@ export async function verifySandboxModeration({ a, b, c, owner, revoked }) {
     likes: 1,
     saves: 1,
     demos: 1,
+    ...quiet,
   });
 
   const held = ok(await get(c, seedBeat));

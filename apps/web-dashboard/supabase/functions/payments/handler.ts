@@ -24,6 +24,8 @@ export interface Env {
   STRIPE_API_BASE?: string;
 }
 
+// Stripe and database rows arrive untyped here; each handler reads only the fields it checks.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = Record<string, any>;
 
 class Refusal extends Error {

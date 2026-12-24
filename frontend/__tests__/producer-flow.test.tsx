@@ -96,7 +96,7 @@ afterEach(() => {
 describe("Profile replaces Studio", () => {
   test("your beats and demos share Posts, with no waitlist stats", async () => {
     await mount();
-    expect(screen.getByTestId("profile-post-beat_01")).toBeTruthy();
+    expect(await screen.findByTestId("profile-post-beat_01")).toBeTruthy();
     expect(screen.getByTestId("profile-post-draft_seed_1")).toBeTruthy();
     expect(screen.queryByText(/waitlist|previews/i)).toBeNull();
     // Only your beats are listed.

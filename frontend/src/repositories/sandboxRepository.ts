@@ -2,6 +2,7 @@ import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, Prof
 import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, FileKind, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
 import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
+import type { CommentRecord, CommentThreadRecord, FeedEvent, FeedName, NewComment, Person, SearchSource, ShareChannel } from "@/src/contracts/social";
 import type { ListingType } from "@/src/types/shop";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
@@ -24,6 +25,8 @@ export interface SandboxRepository {
   readonly shop?: SandboxShop;
   /** Payments, purchases and payouts (docs/payments.md). Fixtures leave it undefined and simulate them. */
   readonly commerce?: SandboxCommerce;
+  /** Personal feeds, follows, comments, signals and search (docs/feed.md). Fixtures leave it undefined. */
+  readonly social?: SandboxSocial;
 }
 
 /** Rejects with `CommerceError` when the server refuses, for example because a beat was just sold. */
@@ -49,6 +52,24 @@ export interface SandboxCommerce {
   payouts(): Promise<PayoutSummary>;
   /** Stripe's page for the seller's identity and bank details, or their dashboard once that is done. */
   payoutSetup(returnTo: string): Promise<string>;
+}
+
+export interface SandboxSocial extends SearchSource {
+  /** `drops` is ranked for the caller, `following` is newest first. Cursors belong to one account. */
+  listFeed(feed: FeedName, options?: PageOptions): Promise<Page<Post>>;
+  getPerson(id: string): Promise<Person>;
+  /** Idempotent. Resolves to the person as the server now sees them. */
+  setFollowing(id: string, following: boolean): Promise<Person>;
+  /** Everyone the caller follows. */
+  listFollowedIds(): Promise<string[]>;
+  listComments(postId: string, options?: PageOptions): Promise<Page<CommentThreadRecord>>;
+  /** Safe to repeat with the same `id`. */
+  addComment(comment: NewComment): Promise<CommentRecord>;
+  deleteComment(id: string): Promise<void>;
+  setCommentLiked(id: string, liked: boolean): Promise<CommentRecord>;
+  recordShare(postId: string, channel: ShareChannel): Promise<void>;
+  /** At most 50 at a time. Repeating an event id stores it once. */
+  recordEvents(events: FeedEvent[]): Promise<void>;
 }
 
 export interface SandboxProfiles {
@@ -112,6 +133,14 @@ export class ProfileInputError extends Error {
   constructor(readonly reason: "invalid_handle" | "invalid_display_name" | "invalid_avatar" | "handle_taken" | "invalid_details") {
     super(`profile input rejected: ${reason}`);
     this.name = "ProfileInputError";
+  }
+}
+
+/** Thrown when the server's language filter refuses what somebody wrote. Sending it again never helps. */
+export class ContentRejectedError extends Error {
+  constructor() {
+    super("content rejected");
+    this.name = "ContentRejectedError";
   }
 }
 
@@ -214,7 +243,7 @@ export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3):
       return await run();
     } catch (cause) {
       last = cause;
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || !toRepoError(cause).retryable) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || cause instanceof ContentRejectedError || !toRepoError(cause).retryable) throw cause;
     }
   }
   throw last;

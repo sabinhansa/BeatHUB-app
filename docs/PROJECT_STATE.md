@@ -6,6 +6,8 @@ Profiles, posts and the Shop have a database, demo data and a live connection in
 
 Real accounts passed local verification: open sign-up by email code, Sign in with Apple (untested on a device), an invite-only switch, sign-out on all devices, suspension and in-app account deletion. See [Accounts](accounts.md).
 
+Follows, comments, shares, listening signals, a ranked Drops, a real Following feed, search and discovery have a database and work in the app on a live session. They passed `playground verify`, the app's own adapter against a local Supabase, and a browser walkthrough. No hosted project or phone has run them. See [Feed, comments and search](feed.md).
+
 Issue #42 lets a device sign in to the local playground with an email OTP and use the live feed, with fixture mode unchanged. `verify`, `playground verify` and the playground integration test passed, and an Android emulator walkthrough is recorded. A physical device and audible playback are unverified. A follow-up fenced delayed denials and retries to their owning session (367 tests, Expo export passed, [handoff](handoffs/task_5b44b6e75cb8.md)). A second follow-up makes sign-out retire the persisted session even when server logout fails and fences auth completions to their session (375 tests, Expo export passed, [handoff](handoffs/task_fd21bfe3b90b.md)). See the [handoff](handoffs/task_b2486cb1eb50.md) and evidence.
 
 Issue #36 completed an independent Android fixture walkthrough on integrated commit `b6681e8`. Lint, type checking and 276 Jest tests passed. The owner can preview the UX in Android Expo Go. Audible media, platform focus and the physical-device QR path still need verification. See the QA report, [owner setup](try-the-app.md) and [worker checkpoint](handoffs/task_48c69dc06247.md).

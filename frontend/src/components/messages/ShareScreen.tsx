@@ -24,7 +24,7 @@ import type { ChatProfile, MessageAttachment } from "@/src/types/messages";
  */
 export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pkg?: string }) {
   const router = useRouter();
-  const { getListing, demos, chatPeople, listThreads, openThreadWith, sendMessage, messagesReady, sandboxAuth, getPost, loadListing } = useData();
+  const { getListing, demos, chatPeople, listThreads, openThreadWith, sendMessage, messagesReady, sandboxAuth, getPost, loadListing, recordShare } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const [note, setNote] = useState("");
@@ -78,10 +78,11 @@ export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pk
   const pick = async (person: ChatProfile) => {
     if (!attachment || busy) return;
     setBusy(true);
+    const shared = () => { if (kind === "beat" || kind === "demo") recordShare(id, "chat"); };
     try {
       const threadId = await openThreadWith(person.id);
       const text = note.trim();
-      void sendMessage(threadId, { attachment }).then(() => (text ? sendMessage(threadId, { text }) : undefined)).catch((cause) => showToast(sendProblem(cause), "error"));
+      void sendMessage(threadId, { attachment }).then(() => { shared(); return text ? sendMessage(threadId, { text }) : undefined; }).catch((cause) => showToast(sendProblem(cause), "error"));
       router.replace(threadRoute(threadId));
     } catch {
       showToast("Couldn't open that chat. Try again.", "error");

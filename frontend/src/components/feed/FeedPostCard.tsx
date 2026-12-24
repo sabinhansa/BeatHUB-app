@@ -38,6 +38,8 @@ export interface FeedPostCardProps {
   playing: boolean;
   /** Live sessions: the shared preview player's clock on the active post, null on the others. */
   liveClock?: PlaybackClock | null;
+  /** Runs each time the playing post's player has moved on. Measures how long it was heard. */
+  onPlayed?: (postId: string) => void;
   reduceMotion: boolean;
   /** Whether the beat this post saves (itself, or a demo's source beat) is in Saved. */
   saved?: boolean;
@@ -149,6 +151,7 @@ function FeedPostCardBase({
   active,
   playing,
   liveClock,
+  onPlayed,
   reduceMotion,
   saved = false,
   onTogglePlay,
@@ -172,6 +175,14 @@ function FeedPostCardBase({
   const [likeAnchor, setLikeAnchor] = useState<{ x: number; y: number } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [clock, setClock] = useState<PlaybackClock | null>(null);
+  useEffect(() => {
+    if (!clock || !playing || !onPlayed) return undefined;
+    let last = clock.getTime();
+    return clock.subscribe((sec) => {
+      if (sec !== last) onPlayed(post.id);
+      last = sec;
+    });
+  }, [clock, onPlayed, playing, post.id]);
   const likeButton = useRef<RailButtonHandle>(null);
   const burstKey = useRef(0);
 

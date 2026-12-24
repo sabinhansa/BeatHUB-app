@@ -16,7 +16,15 @@ export interface CommentAuthorHint {
   creatorId?: string;
 }
 
+export type CommentsStatus = "loading" | "ready" | "error";
+
 export interface CommentsState {
+  /** Reads a post's newest comments from the server. Does nothing on fixtures, which hold them all. */
+  loadComments: (postId: string) => void;
+  loadMoreComments: (postId: string) => void;
+  commentsStatus: (postId: string) => CommentsStatus;
+  /** Optimistic. Rejects, with the comment back in place, when it could not be deleted. */
+  deleteComment: (postId: string, commentId: string) => Promise<void>;
   /** Threads for a post: the viewer's newest comments first, then the most liked. */
   listComments: (postId: string, hint?: CommentAuthorHint) => CommentThread[];
   /** Every comment and reply on a post. The feed rail shows this. */
@@ -76,6 +84,7 @@ export function useCommentsState(user: SessionUser | null, repository: MockRepos
   );
 
   const listComments = useCallback<CommentsState["listComments"]>((postId, hint) => {
+    const mine = (item: PostComment) => (userId !== null && item.authorId === userId) || item.id.startsWith("cm_local_");
     const view = (item: PostComment): CommentView => {
       const liked = likedIds.has(item.id);
       return {
@@ -84,10 +93,10 @@ export function useCommentsState(user: SessionUser | null, repository: MockRepos
         liked,
         byCreator: !!hint?.creatorId && item.authorId === hint.creatorId,
         pending: pending.has(item.id) || undefined,
+        canDelete: mine(item) && added.includes(item),
       };
     };
     const all = allFor(postId);
-    const mine = (item: PostComment) => (userId !== null && item.authorId === userId) || item.id.startsWith("cm_local_");
     const tops = all
       .filter((item) => item.parentId === null)
       .sort((a, b) => {
@@ -104,7 +113,7 @@ export function useCommentsState(user: SessionUser | null, repository: MockRepos
         .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
         .map(view),
     }));
-  }, [allFor, likedIds, pending, userId]);
+  }, [added, allFor, likedIds, pending, userId]);
 
   const commentCountFor = useCallback((postId: string) => allFor(postId).length, [allFor]);
 
@@ -154,8 +163,18 @@ export function useCommentsState(user: SessionUser | null, repository: MockRepos
     });
   }, [bump, repository, userId]);
 
+  const deleteComment = useCallback<CommentsState["deleteComment"]>(async (_postId, commentId) => {
+    // Seeded comments are part of the demo. Only comments added on this device can go.
+    const remaining = await repository.deleteComment(commentId);
+    setAdded(remaining);
+    bump();
+  }, [bump, repository]);
+
   return useMemo(
-    () => ({ listComments, commentCountFor, addComment, setCommentLiked, commentsVersion: version }),
-    [addComment, commentCountFor, listComments, setCommentLiked, version],
+    () => ({
+      listComments, commentCountFor, addComment, setCommentLiked, deleteComment, commentsVersion: version,
+      loadComments: () => undefined, loadMoreComments: () => undefined, commentsStatus: () => "ready" as const,
+    }),
+    [addComment, commentCountFor, deleteComment, listComments, setCommentLiked, version],
   );
 }

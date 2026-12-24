@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, StyleSheet, ViewToken } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, ViewToken } from "react-native";
 
 import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import type { Post } from "@/src/contracts/m1";
+import { color } from "@/src/theme";
 
 export interface FeedPagerRenderInfo {
   active: boolean;
@@ -20,13 +21,18 @@ interface FeedPagerProps {
   onActiveChange?: (post: Post | null) => void;
   onEndReached?: () => void;
   listKey: string;
+  /** Pull down on the first post to read the feed again. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  /** Keeps the refresh spinner clear of the tabs. */
+  refreshOffset?: number;
 }
 
 // Full-height pager: one post per vertical swipe, never skipping, with the active post reported
 // for playback. Presentation only, so other screens can reuse it. Paging stays at 60 fps by
 // keeping a small render window (the active post and one either side), fixed item layout and
 // memoised cards; the gesture lock freezes paging while a hold is in progress.
-export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, listKey }: FeedPagerProps) {
+export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, listKey, onRefresh, refreshing = false, refreshOffset = 0 }: FeedPagerProps) {
   const [activeId, setActiveId] = useState<string | null>(posts[0]?.id ?? null);
   const [locked, setLocked] = useState(false);
   const postsRef = useRef(posts);
@@ -88,6 +94,7 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
       showsVerticalScrollIndicator={false}
       getItemLayout={(_, index) => ({ length: height, offset: height * index, index })}
       viewabilityConfigCallbackPairs={viewability}
+      refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={refreshOffset} tintColor={color.artText} /> : undefined}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
       initialNumToRender={2}

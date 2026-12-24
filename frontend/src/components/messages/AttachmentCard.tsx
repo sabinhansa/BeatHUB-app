@@ -51,7 +51,7 @@ function lines(a: MessageAttachment): { kicker: string; title: string; meta: str
     case "offer":
       return { kicker: "License offer", title: a.title, meta: a.tierName };
     case "service_request":
-      return { kicker: "Service request", title: `${serviceShortName(a.title)}, ${a.packageName} package`, meta: `${formatPrice(a.priceCents)}  ·  ${a.deliveryDays} day delivery` };
+      return { kicker: "Service request", title: `${serviceShortName(a.title)}, ${a.packageName} package`, meta: a.state ? `${a.deliveryDays} day delivery` : `${formatPrice(a.priceCents)}  ·  ${a.deliveryDays} day delivery` };
   }
 }
 

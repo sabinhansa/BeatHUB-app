@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Linking, StyleSheet, Switch, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 
+import { Toggle } from "@/src/components/shop/common";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, ErrorState, LoadingState, ModalSheet } from "@/src/components/ui";
 import type { NotificationPreferences } from "@/src/contracts/messages";
@@ -55,18 +56,7 @@ export function NotificationSettingsSheet({ visible, onClose, preferences }: { v
         <LoadingState fill={false} label="Loading settings…" />
       ) : ROWS.map(({ key, label, hint }) => (
         <View key={key} style={styles.row}>
-          <View style={styles.text}>
-            <Text style={styles.label}>{label}</Text>
-            <Text style={styles.hint}>{hint}</Text>
-          </View>
-          <Switch
-            value={values[key]}
-            onValueChange={(on) => change(key, on)}
-            trackColor={{ true: color.primary, false: color.outline }}
-            accessibilityLabel={label}
-            accessibilityHint={hint}
-            testID={`notify-${key}`}
-          />
+          <Toggle value={values[key]} onChange={(on) => change(key, on)} label={label} hint={hint} testID={`notify-${key}`} />
         </View>
       ))}
     </ModalSheet>
@@ -76,8 +66,6 @@ export function NotificationSettingsSheet({ visible, onClose, preferences }: { v
 const styles = StyleSheet.create({
   title: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
   off: { gap: spacing.sm, alignItems: "flex-start", paddingHorizontal: layout.gutter, paddingBottom: spacing.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 60, paddingHorizontal: layout.gutter },
-  text: { flex: 1 },
-  label: { ...textStyles.row, color: color.text },
+  row: { paddingHorizontal: layout.gutter },
   hint: { ...textStyles.meta, color: color.textSecondary },
 });

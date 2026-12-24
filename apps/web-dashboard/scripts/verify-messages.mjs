@@ -462,6 +462,44 @@ sql(
   `select private.unnotify_v1('${ana.id}', 'like', '${ben.id}', 'post', '${post}');`,
 );
 assert.ok(!(await kinds(ana)).includes("like"));
+
+// The real thing: a like through the API and a posted demo each tell the beat's owner.
+const audio = `${ana.id}/verify-${suffix}.wav`;
+const demoAudio = `${ben.id}/verify-${suffix}.wav`;
+const [realBeat, realDemo] = [randomUUID(), randomUUID()];
+for (const [path, owner] of [
+  [audio, ana.id],
+  [demoAudio, ben.id],
+])
+  sql(`
+    insert into storage.objects (bucket_id, name, owner_id, version, metadata)
+    values ('sandbox-audio', '${path}', '${owner}', '${randomUUID()}', '{"mimetype":"audio/wav","size":100,"cacheControl":"max-age=0"}');
+    insert into private.sandbox_media (path, owner_id, bucket, content_type, bytes, duration_sec)
+    values ('${path}', '${owner}', 'sandbox-audio', 'audio/wav', 100, 10);
+  `);
+sql(`insert into public.sandbox_posts (id, kind, author_id, title, audio_path, bpm, genre, mood, tags)
+  values ('${realBeat}', 'beat', '${ana.id}', 'Night Drive', '${audio}', 90, 'Trap', 'Dark', '{}');`);
+await ben.call("like_post_v1", { post_id: realBeat });
+await ana.call("like_post_v1", { post_id: realBeat });
+like = (await notes(ana)).find(({ kind }) => kind === "like");
+assert.deepEqual(
+  [like.actor.id, like.actorCount, like.targetType, like.targetId, like.preview],
+  [ben.id, 1, "post", realBeat, "Night Drive"],
+);
+await ben.call("unlike_post_v1", { post_id: realBeat });
+assert.ok(!(await kinds(ana)).includes("like"));
+const postDemo = (claims) =>
+  `begin; select set_config('request.jwt.claims', '${claims}', true);
+  insert into public.sandbox_posts (id, kind, author_id, title, audio_path, beat_id)
+  values ('${realDemo}', 'demo', '${ben.id}', 'My take', '${demoAudio}', '${realBeat}'); commit;`;
+sql(postDemo(JSON.stringify({ sub: ben.id, role: "authenticated" })));
+const demo = (await notes(ana)).find(({ kind }) => kind === "demo");
+assert.deepEqual(
+  [demo.actor.id, demo.targetId, demo.preview],
+  [ben.id, realDemo, "Night Drive"],
+);
+await ana.call("mark_notifications_read_v1", { up_to: demo.createdAt });
+
 note(ana.id, "moderation", null, null, null, "Welcome back");
 assert.equal((await notes(ana))[0].actor, null);
 note(randomUUID(), "follow", ben.id, "profile", ben.id);
@@ -473,7 +511,7 @@ assert.equal(
       cursor: paged.nextCursor,
     })
   ).items[0].kind,
-  "service_request",
+  "demo",
 );
 const before = (await notes(ana))[0].createdAt;
 note(ana.id, "comment", ben.id, "post", post, "late one");

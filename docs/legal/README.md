@@ -12,5 +12,5 @@ After a change, run `bun run legal` in `apps/web-dashboard`. It writes both clie
 
 1. Fill in `operator` with the legal name and postal address, and `contactEmail` with an address that somebody reads every day. Apple and the DSA both require published contact details.
 2. Have a lawyer check all four texts for Romania and the EU, above all the minimum age, the consumer rules for digital goods, the licence in the terms and the retention times.
-3. Name the email and payment providers in `privacy.md`, and sign their data processing agreements.
+3. Name the email provider in `privacy.md`, and sign the data processing agreements with every provider listed there.
 4. For US takedown protection, register a DMCA agent (USD 6, renewed every three years).

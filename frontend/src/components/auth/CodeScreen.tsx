@@ -12,7 +12,7 @@ import { ROUTES } from "@/src/navigation/routes";
 import { useData } from "@/src/store/DataContext";
 
 /**
- * Code entry: six boxes, Verify, a Resend text action that shows the 60 second interval, and Use
+ * Code entry: six boxes that verify once full, Verify to try again, a Resend text action that shows the 60 second interval, and Use
  * another email. The code is never stored or logged; it lives in this field only. A verified code
  * pulses the boxes and the button before the session moves on.
  */
@@ -43,12 +43,19 @@ export function CodeScreen() {
   const codeError = state.error === "invalid_code" || state.error === "code_expired";
 
   // On success the session changes and useEntryRedirect leaves for role home or profile creation.
-  const submit = async () => {
-    if (await verify(code)) {
+  const submit = async (value = code) => {
+    if (await verify(value)) {
       boxesPulse.pulse();
       buttonPulse.pulse();
       haptic("success");
     }
+  };
+
+  // The sixth digit verifies by itself, so a typed, pasted or autofilled code needs no extra tap.
+  const change = (text: string) => {
+    const next = cleanCode(text);
+    setCode(next);
+    if (next !== code && isCompleteCode(next)) void submit(next);
   };
 
   const resend = async () => {
@@ -79,7 +86,7 @@ export function CodeScreen() {
       <OtpField
         value={code}
         length={CODE_LENGTH}
-        onChangeText={(text) => setCode(cleanCode(text))}
+        onChangeText={change}
         onSubmit={() => void submit()}
         invalid={codeError}
         editable={!verifying}

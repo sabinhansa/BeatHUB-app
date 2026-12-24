@@ -7,6 +7,7 @@ import { EntryProvider } from "@/src/auth/EntryContext";
 import { LiveSessionBridge } from "@/src/auth/LiveSessionBridge";
 import { CodeScreen } from "@/src/components/auth/CodeScreen";
 import { CreateProfileScreen } from "@/src/components/auth/CreateProfileScreen";
+import { TERMS_VERSION } from "@/src/auth/terms";
 import { SignInScreen } from "@/src/components/auth/SignInScreen";
 import { WelcomeScreen } from "@/src/components/welcome/WelcomeScreen";
 import { createFixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
@@ -72,10 +73,10 @@ beforeEach(async () => {
 });
 
 describe("Welcome (entry)", () => {
-  test("live mode shows one Sign in CTA and no demo entry; it opens the sign-in route", async () => {
+  test("live mode shows one sign-in and sign-up CTA and no demo entry; it opens the sign-in route", async () => {
     await mount(<WelcomeScreen />, createFakeLive(ACCOUNTS));
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in or sign up" })).toBeTruthy();
     expect(screen.queryByText("Enter demo")).toBeNull();
     await press("welcome-sign-in");
     expect(mockRouter.push).toHaveBeenCalledWith("/sign-in");
@@ -86,7 +87,7 @@ describe("Welcome (entry)", () => {
     await mount(<WelcomeScreen />, fixture);
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Enter demo" })).toBeTruthy();
-    expect(screen.queryByText("Sign in")).toBeNull();
+    expect(screen.queryByText("Sign in or sign up")).toBeNull();
     await press("welcome-enter");
     expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed");
     expect(mockRouter.push).not.toHaveBeenCalled();
@@ -156,13 +157,14 @@ describe("sign-in and code screens", () => {
     return sign;
   }
 
-  test("verify needs six digits, then signs in and leaves for role home", async () => {
+  test("the sixth digit verifies by itself, then leaves for role home", async () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     expect(screen.getByTestId("code-verify")).toBeDisabled();
-    type("code-input", "12-34 56");
+    await act(async () => { type("code-input", "12-34"); });
+    expect(fake.calls.verifyCode).toEqual([]);
+    await act(async () => { type("code-input", "12-34 56"); });
     expect(screen.getByTestId("code-input").props.value).toBe(GOOD_CODE);
-    await press("code-verify");
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
     expect(fake.calls.verifyCode).toEqual(["cy@example.com"]);
     expect(screen.getByTestId("who").props.children).toBe("profile_cy|artist");
@@ -170,8 +172,7 @@ describe("sign-in and code screens", () => {
 
   test("a wrong, expired or used code shows one line and keeps the screen", async () => {
     await onCodeScreen(createFakeLive(ACCOUNTS));
-    type("code-input", "000000");
-    await press("code-verify");
+    await act(async () => { type("code-input", "000000"); });
     expect(within(screen.getByTestId("code-error")).getByText("That code expired or was already used.")).toBeTruthy();
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
   });
@@ -180,8 +181,7 @@ describe("sign-in and code screens", () => {
     const accounts: Record<string, { profileId: string | null; verdict?: "revoked" }> = { "cy@example.com": { profileId: "profile_cy" } };
     await onCodeScreen(createFakeLive(accounts));
     accounts["cy@example.com"].verdict = "revoked";
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     expect(within(screen.getByTestId("code-error")).getByText("Access for this email was removed.")).toBeTruthy();
     expect(screen.queryByTestId("who")).toBeNull();
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
@@ -191,8 +191,7 @@ describe("sign-in and code screens", () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     fake.failNext("verifyCode", "network");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     expect(within(screen.getByTestId("code-error")).getByText("Can't reach BeatHUB.")).toBeTruthy();
     await press("code-error-retry");
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
@@ -202,9 +201,8 @@ describe("sign-in and code screens", () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     fake.failNext("verifyCode", "forbidden");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
-    expect(within(screen.getByTestId("code-error")).getByText("This session can't be used.")).toBeTruthy();
+    await act(async () => { type("code-input", GOOD_CODE); });
+    expect(within(screen.getByTestId("code-error")).getByText("Please sign in again.")).toBeTruthy();
     await press("code-error-back");
     expect(mockRouter.replace).toHaveBeenCalledWith("/sign-in");
   });
@@ -241,8 +239,7 @@ describe("first-time profile", () => {
     await mount(<><SignInScreen /><CodeScreen /></>, fake);
     type("sign-in-email", "new@example.com");
     await press("sign-in-send");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/create-profile"));
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
   });
@@ -262,6 +259,7 @@ describe("first-time profile", () => {
 
     type("profile-handle", "@Fresh_Face");
     await press("profile-continue");
+    expect(fake.calls.acceptTerms).toContain(TERMS_VERSION);
     // No role picker: every new profile stores the unified default role, and Home opens.
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
     expect(screen.getByTestId("who").props.children).toMatch(/\|producer$/);

@@ -10,6 +10,7 @@ The app uses expo-router, so each file under `app/` is a route. To navigate, cal
 | --- | --- | --- | --- |
 | `/` | `app/index.tsx` → `src/components/welcome/WelcomeScreen.tsx` | Welcome / demo entry. A restored session that has a role redirects to that role's home. `?role=artist\|producer` silently picks the role. | Task 1 |
 | `/sign-in`, `/code`, `/create-profile` | `app/sign-in.tsx`, `app/code.tsx`, `app/create-profile.tsx` → `src/components/auth/` | Live mode only: email, six-digit code, first-time profile. Never reached in fixture mode. | Issue 42 |
+| `/account`, `/delete-account` | `app/account.tsx`, `app/delete-account.tsx` → `src/components/account/` | Live mode only, from Settings: sign-in details, sign out on all devices and [account deletion](accounts.md#deleting-an-account). |
 | `/artist/feed` | `app/artist/feed.tsx` | Artist **Home** tab: the feed | Task 2 |
 | `/artist/profile` | `app/artist/profile.tsx` → `ProfileScreen` | Profile tab, shared with the producer. `?tab=saved` opens Saved. | Task 3A (done, issue 34) |
 | `/post/[id]` | `app/post/[id].tsx` → `BeatDetailScreen` | The hub's **Open details**. It is Beat detail: a demo post shows its source beat. `PostDetailsScreen` was removed in issue 34. | Task 3A (done, issue 34) |
@@ -17,6 +18,7 @@ The app uses expo-router, so each file under `app/` is a route. To navigate, cal
 | `/profile/[id]` | `app/profile/[id].tsx` → `ProfileScreen` (`profileId`) | Anyone's public Profile, read-only: Posts and Shop tabs, Follow (optimistic, pulse) and Message (`/artist/messages/with/<id>`). Opened from creator names in the feed, Beat and Demo detail, the listing producer line and the storefront header. | Lane U |
 | `/response/[id]` | `app/response/[id].tsx` | One response on one of your beats (moved from `/producer/response/[id]`). | Lane U |
 | `/beat/[id]` | `app/beat/[id].tsx` → `BeatDetailScreen` | Beat detail | Task 3A (done, issue 34) |
+| `/record` | `app/record/index.tsx` → `PickBeatScreen` | Pick a beat: the first step of Create > Record a demo. Saved beats first, then new ones, with search and a preview on each row. Picking replaces the route with `/record/[id]`. | Look |
 | `/record/[id]` | `app/record/[id].tsx` → `RecordScreen` | Record on this beat | Task 3A (done, issue 34) |
 | `/demo/[id]` | `app/demo/[id].tsx` → `DemoDetailScreen` | Demo detail | Task 3A (done, issue 34) |
 | `/admin` | `app/admin.tsx` | Beta Review: tester-flagged local queue, producer only | Task 3B |
@@ -49,7 +51,7 @@ Feedback is a short bottom sheet (`FeedbackProvider`), not a route. It opens fro
 | `/saved`, `/create` | the role's Profile (Welcome when signed out) | none |
 | `/responses`, `/producer/responses` | `/artist/profile` | none |
 | `/profile`, `/home` | the role's Profile or home (Welcome when signed out) | none |
-| `/beat`, `/record`, `/demo`, `/post` without an id | the role's home | none |
+| `/beat`, `/demo`, `/post` without an id | the role's home | none |
 
 Matching ignores letter case, trailing slashes, doubled slashes and query strings.
 
@@ -74,6 +76,12 @@ Welcome replaces the old Login, Role Select and onboarding slideshow. Since issu
 - one 40 dp volt pill, **Enter demo**, 240 dp wide. It enters the local demo identity (`DEMO_USER`, or the stored user if a session has lost its role), which its accessibility hint names. It calls `loginAs(identity, role)`, marks onboarding as seen and replaces the route with `roleHome(role)`: Home for a fresh demo, so Home is one tap after the splash. The role is `?role=` when a legacy link carries one, else the stored role, else artist. The role picker lives in Profile > Settings.
 
 A returning demo still opens its role home with no tap (`launchDestination`).
+
+### Tapping the active tab
+
+`useScrollToTopOnTabPress(toTop)` (`src/navigation/`) runs when the tab you are already on is tapped. Home, Shop, Messages and Profile use it to go back to the top. On a pushed screen the same tap goes back to the tab's first screen, which the stack does itself.
+
+Form fields are filled with `color.panel` and have no outline; the border shows only for an error. Fields inside a panel card use `color.canvas`.
 
 ## State management
 `AppContext` holds only the mock session, the role and short-lived playback and navigation state. `DataContext` exposes the repository-backed beats, saved state, demos, submissions, feedback and analytics. It also exposes `ready`, `error` and `loadedUserId`, the user the loaded data belongs to. `MockRepository` is the current adapter. A Supabase adapter can replace it without changing screens.
@@ -168,10 +176,12 @@ Primitives (`src/components/ui`; import them from the folder's index):
 | `Header` | Slim 44 dp row: optional back chevron (`onBack`), a 17 sp one-line title and a `right` slot (icon buttons or a small text button). No border. `inset` pads the top safe area. The legacy `AppHeader` renders through it, and its `showBeta` and `showLogo` are now no-ops. |
 | `AppText` | Takes a `variant` (a `textStyles` key) and a `tone` (`default`, `secondary`, `muted`, `primary`, `onPrimary`, `error`, `art`, `artSecondary`). Screen readers announce `title` and `heading` as headers. |
 | `ClampedTitle` | Sizes with `fitTitle` (15 then 14 sp), clamps to two lines and uses the full title as the accessibility label. |
-| `Button` | A compact pill. Variants: `primary` (volt fill, dark 14 sp semibold label; one per screen), `secondary` (ghost pill with a 1 dp outline), `ghost` (plain white text), `link` (plain volt text, for a lone text action), `danger` (plain error text). Sizes: `md` 40 dp, `sm` 32 dp with a 13 sp label, and `lg`, a legacy alias of `md`. Vertical `hitSlop` lifts each to 44 dp. Options: `icon` (16 dp), `iconAfter`, `loading`, `disabled`, `fullWidth`, `accessibilityHint`. Gives a light haptic on native. `ActionButton` is the old name, where `fullWidth` means `flex: 1`. |
+| `Button` | A compact pill. Variants: `primary` (volt fill, dark 14 sp semibold label; one per screen), `secondary` (quiet pill filled with `color.raised`, no outline), `ghost` (plain white text), `link` (plain volt text, for a lone text action), `danger` (plain error text). Sizes: `md` 40 dp, `sm` 32 dp with a 13 sp label, and `lg`, a legacy alias of `md`. Vertical `hitSlop` lifts each to 44 dp. Options: `icon` (16 dp), `iconAfter`, `loading`, `disabled`, `fullWidth`, `accessibilityHint`. Gives a light haptic on native. `ActionButton` is the old name, where `fullWidth` means `flex: 1`. |
 | `IconButton` | A bare glyph with no container (24 to 28 dp, default 26), a 44 dp target (`targetSize` raises it; the feed rail uses 48) and an optional 11 sp `count` beneath, inside the target. `label` is required; `accessibilityValue` speaks a count. `active` swaps to `activeIcon`, tints it volt and is exposed as selected. `tone="art"` draws white glyphs and counts with a soft 1 dp shadow for use over artwork. The legacy `src/components/IconButton` renders through it. |
 | `ActionRail` | A right-side column of art-tone `IconButton`s at 28 dp, 12 dp apart. The feed does not use it: the PM review limits the feed rail to Like and More at 24 dp in 48 dp targets, 8 dp apart (see `FeedPostCard`). |
 | `Segmented` | A compact one-of-many switch: 32 dp segments in a 36 dp panel pill. The selected segment has a white fill and dark semibold text, so the screen's single volt fill stays the primary action. Each segment is a checked radio inside a labelled radio group, with a 44 dp target. |
+| `SearchField` | The one search field: a 44 dp panel pill with a magnifier and a clear button. |
+| `FooterBar` | The pinned bar for a screen's main action. Content dissolves into it through an eased fade, so it needs no rule. |
 | `Chip` | A 32 dp pill with a 13 sp label and no border, on a panel fill. When selected it has a volt fill plus a check or icon. Its `role` is `button`, `radio` or `tab`, and screen readers hear it as selected or checked. |
 | `ModalSheet` | Issue 33. The compact bottom sheet for the post hub and Profile Settings. It is a native `Modal`, so system Back closes it and assistive tech stays inside (`accessibilityViewIsModal`, `onAccessibilityEscape`). 70% scrim, 16 dp top corners, a 32 × 4 handle that is also a labelled **Close** button (44 dp target). Closes on swipe down (80 dp or 800 dp/s), scrim tap, the handle or Back. Opens in 200 ms and closes in 150 ms, instantly with Reduce Motion. `onDismissed` fires after it has gone so callers can return focus. Props: `visible`, `onRequestClose`, `onDismissed`, `label`, `testID`. |
 | `SheetRow` | Issue 33. One sheet action: a 22 dp glyph and a 15 sp regular label in a 48 dp full-width row, no box. `active` tints the glyph volt (always with a changed label); `tone="danger"` for Log out. |
@@ -185,13 +195,21 @@ The older shared components `EmptyState`, `RepositoryError`, `Logo`, `ActionButt
 
 ## Profile, Beat, Record, Demo and Feedback (issue 34)
 
+**Look refresh (Dec 2026).** Where the older notes below differ, this list wins. The patterns behind it are in [ux-patterns.md](research/ux-patterns.md).
+
+- **Profile:** the handle is the header title and the avatar sits beside the stats, so posts start higher. Drafts shows only when there are drafts; Create holds Post a beat.
+- **Beat and Demo detail:** the footer is Record and License with its starting price (`licenseLabel`). A chip appears only for something else the post links, such as a kit. Landscape clips get a 16:10 hero (`isWidePost`).
+- **Beat listing:** one play control, and **Record over it first** under the player when the recorder can open that beat.
+- **Edit profile:** one line says what stays on the phone.
+
+
 Task 3A v3 rebuilt the artist and shared screens in the TikTok density: content first, one primary pill per screen, bare icon buttons, dividers and space instead of boxes, and no new tokens (every size comes from `textStyles`, `layout` and `spacing`). Each screen has loading, empty and error states and a Back or Home action, so no control is a dead end.
 
 | Screen | What it holds |
 | --- | --- |
 | `ProfileScreen` (`src/components/profile/`) | The one Profile everybody has (lane U), on `/artist/profile` and read-only on `/profile/[id]`. Header: avatar, name, `@handle` (no role label), followers / following / plays, bio, Edit profile and Share profile (public: Follow and Message, Share in the header), the Listen on music links. Tabs with one sliding indicator: **Posts** (beats and demos together, newest first, 3-column grid), **Shop** (their listings, with a Your store row that opens the storefront; empty: Post to Shop), and on your own profile **Saved** and **Purchases**. Your own Posts tab starts with a Drafts row: a Post a beat chip (Beat Editor), unpublished beats (Beat Editor) and demo drafts (Demo detail). Settings holds Music links, Give feedback, Beta Review (tester flag) and Sign out; there is no role switch. Data: `getProfile`, `profilePosts`, `isFollowing` / `setFollowing` on `useData()` (`src/repositories/profileRepository.ts`). |
 | `ProfileSettingsSheet` | **Music links**, **Give feedback**, **Beta Review** (tester flag only), **Sign out**. |
-| `FeedbackProvider` | One `ModalSheet`: a message field and **Send** (disabled while empty). **Send** saves through `submitFeedback` on this device, then shows "Thanks, got it." with **Done**. A failure shows one line and **Try again** and keeps the message. |
+| `FeedbackProvider` | One `ModalSheet`: a message field and **Send** (disabled while empty). **Send** goes through `submitFeedback` to the server on a live session ([Feedback](feedback.md)) and onto this device in the offline demo, then shows "Thanks, got it." with **Done**. A failure shows one line and **Try again** and keeps the message. |
 | `BeatDetailScreen` (`src/components/beat/`) | Slim header (Back, one Save bookmark for feed beats), 4:3 artwork up to 280 dp, a 15 sp title (14 sp when long, two lines), creator, one metadata line ("146 BPM · D♯ minor · Drill"), a compact **Demos** list and one 40 dp pill, **Record on this beat**. Your demos open Demo detail; sandbox demos are plain rows. No similar-beat carousels, licensing or download placeholders. A demos failure keeps the beat and shows **Try again** beside the list. |
 | `RecordScreen` (`src/components/record/`) | The beat as a 56 dp thumbnail and a title over a centred timer, a 20-bar level meter placeholder and a status line. One action per stage: **Start recording**, then **Stop**, then **Keep take** (with **Retake** as a plain text button). A take stops itself at 60 seconds (`MAX_TAKE_SECONDS`, the M1 demo limit). **Keep take** saves a draft and opens it in Demo detail; a failed save shows one line and **Try again**. The meter holds still with Reduce Motion. The take is simulated: no microphone or audio module yet. |
 | `DemoDetailScreen` (`src/components/demo/`) | The take's title, creator and length, a bare Play/Pause icon with a progress line and clock (simulated), an **Open beat** link, the notes, and two actions: **Post demo** (drafts only, primary) and **Edit** (secondary). Edit shows the notes field with **Save edits** and **Cancel**. A failed save shows one line and keeps the editor open. |
@@ -236,6 +254,9 @@ Screens use `DataContext`; only `src/repositories/mockRepository.ts` imports see
 Fixtures (`src/data/sandboxFixtures.ts`) hold 24 beats, 12 demos and six fictional profiles with timestamps spread so For You interleaves beats and demos. Beats 13 and 22 and demo 5 carry very long titles (beat 22 also a long caption) so the title step and clamps are exercised; 11 beats use bright artwork and 13 dark. The seeded ordering invariants from #17 still hold.
 
 ## Feed and post hub (issue 33)
+
+**Look refresh (Dec 2026).** The rail is Like, Comments, Save, Share and **Record**, whose filled disc opens the recorder on the post's sound (a demo uses its source beat). The product chip in the copy is the one way into the listing, so the rail no longer repeats Shop. **Follow** sits beside the creator's name until you follow them. A landscape clip plays whole over a dimmed blur of its own poster. Where the older notes below differ, this paragraph wins.
+
 
 Issue 33 rebuilt the feed to the PM TikTok review. The artwork is the hero: three text lanes at the top, the post copy on the 70% bottom scrim, a rail of exactly two bare controls, a 2 dp progress line on the bottom edge, and nothing else over the artwork. Secondary actions and metadata live one tap away in the post hub.
 
@@ -373,10 +394,10 @@ Live mode (`EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live`) lets a real device sign in to
 
 | Route | Screen | Notes |
 | --- | --- | --- |
-| `/` | `WelcomeScreen` | Live: one **Sign in** pill that opens `/sign-in`. Fixture: **Enter demo**, exactly as before. |
-| `/sign-in` | `SignInScreen` | Mark, an email field and **Send code**. No copy, no card. Also where a session that failed to restore lands, with its one line. |
+| `/` | `WelcomeScreen` | Live: one **Sign in or sign up** pill that opens `/sign-in`. Fixture: **Enter demo**, exactly as before. |
+| `/sign-in` | `SignInScreen` | Mark, an email field, **Send code** and, on iOS, Sign in with Apple. New addresses get an account. Also where a session that failed to restore lands, with its one line. |
 | `/code` | `CodeScreen` | Six digits, **Verify**, a **Resend** text action that reads `Resend in 60s` and counts down, and **Use another email**. |
-| `/create-profile` | `CreateProfileScreen` | Handle, display name and role for an admitted account with no profile. **Continue** creates it and lands on role home. |
+| `/create-profile` | `CreateProfileScreen` | Handle with a live check, display name and the terms line for an account with no profile. **Create my profile** creates it and lands on role home. |
 
 `src/auth/entryMachine.ts` is the pure state machine (`email → code`, `busy: idle | sending | verifying`, the resend deadline) and the error-to-line table. `EntryProvider` (`src/auth/EntryContext.tsx`) holds it across the routes and calls `useData().sandboxAuth`. Never log, store or persist the address, the code or a token.
 
@@ -386,7 +407,7 @@ Live mode (`EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live`) lets a real device sign in to
 | `revoked` | Access for this email was removed. | none |
 | `code_expired` | That code expired or was already used. | none (Resend) |
 | `network` | Can't reach BeatHUB. | Retry |
-| `forbidden` | This session can't be used. | Back to sign in |
+| `forbidden` | Please sign in again. | Back to sign in |
 
 ### Session handling
 

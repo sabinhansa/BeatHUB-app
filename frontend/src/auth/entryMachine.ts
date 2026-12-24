@@ -8,7 +8,7 @@ export const RESEND_SECONDS = 60;
 export const CODE_LENGTH = 6;
 
 export type EntryStep = "email" | "code";
-export type EntryBusy = "idle" | "sending" | "verifying";
+export type EntryBusy = "idle" | "sending" | "verifying" | "apple";
 
 export interface EntryState {
   step: EntryStep;
@@ -25,6 +25,9 @@ export type EntryEvent =
   | { type: "send_started" }
   | { type: "send_succeeded"; now: number }
   | { type: "send_failed"; code: ErrorCode }
+  | { type: "apple_started" }
+  /** The person closed the Apple sheet. Not an error. */
+  | { type: "apple_cancelled" }
   | { type: "verify_started" }
   | { type: "verify_failed"; code: ErrorCode }
   /** Verify succeeded. The session decides where to go next, so the machine only goes idle. */
@@ -45,6 +48,10 @@ export function entryReducer(state: EntryState, event: EntryEvent): EntryState {
       return { ...state, step: "code", busy: "idle", error: null, resendAt: event.now + RESEND_SECONDS * 1000 };
     case "send_failed":
       return { ...state, busy: "idle", error: event.code };
+    case "apple_started":
+      return { ...state, busy: "apple", error: null };
+    case "apple_cancelled":
+      return { ...state, busy: "idle", error: null };
     case "verify_started":
       return { ...state, busy: "verifying", error: null };
     case "verify_failed":
@@ -101,7 +108,9 @@ export function entryMessage(error: NonNullable<EntryState["error"]>): EntryMess
     case "revoked": return { line: "Access for this email was removed.", action: null };
     case "code_expired": return { line: "That code expired or was already used.", action: null };
     case "network": return { line: "Can't reach BeatHUB.", action: "retry" };
-    case "forbidden": return { line: "This session can't be used.", action: "back" };
+    case "rate_limited": return { line: "Too many tries. Wait a minute, then try again.", action: null };
+    case "wrong_account": return { line: "That's a different Apple account.", action: null };
+    case "forbidden": return { line: "Please sign in again.", action: "back" };
     case "not_found": return { line: "Something went wrong.", action: "retry" };
     case "invalid_email": return { line: "Enter a valid email.", action: null };
     case "invalid_code": return { line: "Enter the 6 digit code.", action: null };

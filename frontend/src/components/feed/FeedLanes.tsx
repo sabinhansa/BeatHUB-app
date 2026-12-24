@@ -1,7 +1,9 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
+import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, easing, usePressScale } from "@/src/motion";
 import { artShadow, color, feedLayout, layout, spacing, textStyles, weight } from "@/src/theme";
 
@@ -19,6 +21,8 @@ interface FeedLanesProps {
   top: number;
   lane: Lane;
   onLaneChange: (lane: Lane) => void;
+  /** Shows a magnifier at the end of the row. */
+  onSearch?: () => void;
 }
 
 type Frame = { x: number; width: number };
@@ -55,7 +59,7 @@ function LaneTab({ item, selected, onPress, onFrame }: { item: (typeof FEED_LANE
  * underline slides between tabs with an ease-in-out move and stretches to the selected label's
  * width, so the indicator is a single object travelling, never three toggling.
  */
-export function FeedLanes({ top, lane, onLaneChange }: FeedLanesProps) {
+export function FeedLanes({ top, lane, onLaneChange, onSearch }: FeedLanesProps) {
   const reduce = useReducedMotion();
   const [frames, setFrames] = useState<Partial<Record<Lane, Frame>>>({});
   const x = useSharedValue(0);
@@ -102,6 +106,11 @@ export function FeedLanes({ top, lane, onLaneChange }: FeedLanesProps) {
         ))}
         <Animated.View style={[styles.underline, underline]} testID="feed-lane-underline" />
       </View>
+      {onSearch ? (
+        <PressableScale onPress={onSearch} accessibilityRole="button" accessibilityLabel="Search" style={styles.search} testID="feed-search">
+          <Ionicons name="search" size={layout.headerIcon} color={color.artText} style={artShadow.text} />
+        </PressableScale>
+      ) : null}
     </View>
   );
 }
@@ -121,6 +130,14 @@ const styles = StyleSheet.create({
     minHeight: layout.minTouch,
     minWidth: layout.minTouch,
     paddingHorizontal: spacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  search: {
+    position: "absolute",
+    right: spacing.sm,
+    width: layout.minTouch,
+    height: layout.minTouch,
     alignItems: "center",
     justifyContent: "center",
   },

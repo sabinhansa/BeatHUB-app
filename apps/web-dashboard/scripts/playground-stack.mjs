@@ -45,8 +45,10 @@ function run(tool, args, options = {}) {
   if (result.status !== 0) {
     const detail =
       result.error?.code ?? result.signal ?? `exit ${result.status}`;
+    // Only the verifiers opt in. Their messages come from assertions on disposable data.
+    const report = options.explain ? `\n${result.stderr.slice(-3000)}` : "";
     throw new Error(
-      `${tool} ${args[0]} failed (${detail}). Check the local engine and pinned toolchain.`,
+      `${tool} ${args[0]} failed (${detail}). Check the local engine and pinned toolchain.${report}`,
     );
   }
   return result.stdout.trim();
@@ -133,11 +135,6 @@ export class Stack {
   }
 
   async startIngest() {
-    const status = JSON.parse(this.cli("status", "-o", "json"));
-    assert.ok(
-      status.SECRET_KEY?.startsWith("sb_secret_"),
-      "Disposable ingest key unavailable.",
-    );
     docker("build", "-t", ingestImage, join(dashboard, "ingest"));
     run(
       "docker",
@@ -154,9 +151,9 @@ export class Stack {
         `${ownerLabel}=${owner}`,
         "--read-only",
         "--tmpfs",
-        "/tmp:rw,noexec,nosuid,size=128m,mode=1777",
+        "/tmp:rw,noexec,nosuid,size=512m,mode=1777",
         "--memory",
-        "512m",
+        "1536m",
         "--pids-limit",
         "128",
         "--cap-drop",
@@ -176,8 +173,8 @@ export class Stack {
         env: {
           ...env,
           SUPABASE_API: `http://${this.container("kong")}:8000`,
-          INGEST_PUBLIC_KEY: status.PUBLISHABLE_KEY,
-          INGEST_SECRET_KEY: status.SECRET_KEY,
+          INGEST_PUBLIC_KEY: this.publishableKey(),
+          INGEST_SECRET_KEY: this.secretKey(),
         },
       },
     );
@@ -378,7 +375,7 @@ export class Stack {
     this.cli(
       "start",
       "-x",
-      "studio,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime,imgproxy",
+      "studio,postgres-meta,edge-runtime,logflare,vector,supavisor,imgproxy",
     );
     assert.ok(
       this.owned(),
@@ -433,6 +430,15 @@ export class Stack {
 
   testerCount() {
     return Number(readFileSync(join(this.directory, "testers"), "utf8"));
+  }
+
+  secretKey() {
+    const { SECRET_KEY } = JSON.parse(this.cli("status", "-o", "json"));
+    assert.ok(
+      SECRET_KEY?.startsWith("sb_secret_"),
+      "Disposable secret key unavailable.",
+    );
+    return SECRET_KEY;
   }
 
   publishableKey() {
@@ -500,10 +506,12 @@ export class Stack {
       process.execPath,
       [fileURLToPath(new URL(script, import.meta.url))],
       {
+        explain: true,
         env: {
           ...env,
           BEATHUB_LOCAL_STACK: this.target.id,
           BEATHUB_LOCAL_PUBLISHABLE_KEY: key,
+          BEATHUB_LOCAL_SECRET_KEY: this.secretKey(),
           BEATHUB_PLAYGROUND_TESTERS: String(testers),
         },
       },

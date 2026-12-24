@@ -1,15 +1,24 @@
 import { createHash, randomUUID } from "node:crypto";
+import { createWriteStream, openAsBlob } from "node:fs";
+import { mkdtemp, open, rm } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { probe, Rejection } from "./probe.mjs";
+import { processUpload } from "./process.mjs";
 
 const { SUPABASE_API, INGEST_SECRET_KEY, INGEST_PUBLIC_KEY } = process.env;
 if (!SUPABASE_API || !INGEST_SECRET_KEY || !INGEST_PUBLIC_KEY)
   throw new Error("Missing ingest configuration");
 
-async function call(route, options) {
+const workdir = process.env.INGEST_WORKDIR ?? tmpdir();
+
+async function call(route, options, timeout = 10000) {
   return fetch(SUPABASE_API + route, {
     ...options,
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(timeout),
   });
 }
 
@@ -41,6 +50,8 @@ const status = {
   too_large: 413,
   too_long: 422,
   invalid_media: 422,
+  no_sound: 422,
+  beat_unavailable: 422,
   upload_expired: 410,
   rate_limited: 429,
   forbidden: 403,
@@ -49,8 +60,17 @@ const status = {
   unavailable: 503,
 };
 
+// Requests carry a bearer token and never a cookie, so any origin may call the service.
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "PUT",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-max-age": "86400",
+};
+
 function respond(res, result) {
   res.writeHead(status[result.code] ?? 200, {
+    ...cors,
     "content-type": "application/json",
     "cache-control": "no-store",
     connection: "close",
@@ -159,12 +179,162 @@ async function upload(req, res, id, query) {
   }
 }
 
+async function receive(req, path, bytes) {
+  const timer = setTimeout(() => req.destroy(), 240000);
+  let size = 0;
+  try {
+    await pipeline(
+      req,
+      async function* (source) {
+        for await (const part of source) {
+          size += part.length;
+          if (size > bytes) throw new Rejection("too_large");
+          yield part;
+        }
+      },
+      createWriteStream(path),
+    );
+    if (size !== bytes) throw new Rejection("invalid_media");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fileDigest(path) {
+  const hash = createHash("sha256");
+  const file = await open(path);
+  try {
+    for await (const part of file.createReadStream({ autoClose: false }))
+      hash.update(part);
+  } finally {
+    await file.close();
+  }
+  return hash.digest("hex");
+}
+
+const objectRoute = (scope, { bucket, path }) =>
+  `/storage/v1/object/${scope}${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
+
+async function store(target, file) {
+  const response = await call(
+    objectRoute("", target),
+    {
+      method: "POST",
+      headers: {
+        apikey: INGEST_SECRET_KEY,
+        "content-type": file.contentType,
+        // Only profile photos have a public, never reused address that a phone may keep.
+        "cache-control":
+          target.bucket === "sandbox-avatars"
+            ? "max-age=31536000"
+            : "max-age=0",
+      },
+      body: await openAsBlob(file.local, { type: file.contentType }),
+    },
+    120000,
+  );
+  await response.body?.cancel();
+  if (!response.ok) throw new Error("Storage write failed");
+}
+
+async function fetchBeat(source, path) {
+  if (!source) throw new Rejection("beat_unavailable");
+  const response = await call(
+    objectRoute("authenticated/", source),
+    { headers: { apikey: INGEST_SECRET_KEY } },
+    60000,
+  );
+  if (!response.ok) throw new Error("Beat preview could not be read");
+  await pipeline(Readable.fromWeb(response.body), createWriteStream(path));
+  return { path, mime: response.headers.get("content-type").split(";")[0] };
+}
+
+// One conversion at a time. A video uses every core it can get, and a queue is faster than sharing.
+let conversions = Promise.resolve();
+function convert(job) {
+  const run = conversions.then(() => processUpload(job));
+  conversions = run.catch(() => {});
+  return run;
+}
+
+async function processed(req, res, id, query) {
+  const authorization = req.headers.authorization;
+  if (!/^Bearer [A-Za-z0-9_.-]+$/i.test(authorization ?? ""))
+    return { code: "forbidden" };
+  const length = req.headers["content-length"];
+  const mime = req.headers["content-type"];
+  if (!/^\d{1,10}$/.test(length ?? "") || !mime)
+    return { code: "invalid_media" };
+  const size = Number(length);
+  if (size > 2147483647) return { code: "too_large" };
+  let options;
+  try {
+    options = JSON.parse(query.get("options") ?? "{}");
+  } catch {
+    return { code: "invalid_media" };
+  }
+
+  const booking = await rpc(
+    "reserve_media_job_v1",
+    {
+      upload_id: id,
+      upload_kind: query.get("kind"),
+      filename: query.get("filename"),
+      mime,
+      size_bytes: size,
+      options,
+    },
+    authorization,
+  );
+  if (!booking.owner) return booking;
+  const attempt = {
+    actor: booking.owner,
+    upload_id: id,
+    attempt_id: randomUUID(),
+  };
+  const ticket = await rpc("claim_media_job_v1", attempt);
+  if (!ticket.outputs) return ticket;
+  const finish = (outcome) =>
+    rpc("finish_media_job_v1", { ...attempt, outcome });
+  let directory;
+  try {
+    if (size > ticket.max_bytes) throw new Rejection("too_large");
+    directory = await mkdtemp(join(workdir, "beathub-job-"));
+    const path = join(directory, "upload");
+    if (req.headers.expect === "100-continue") res.writeContinue();
+    await receive(req, path, size);
+    // From here the job finishes even if the phone goes away. Its next attempt gets the result.
+    const beat =
+      ticket.kind === "take" && ticket.options.withBeat
+        ? await fetchBeat(ticket.beat, join(directory, "beat"))
+        : undefined;
+    const files = await convert({ path, mime, directory, ticket, beat });
+    const outcome = {};
+    for (const [role, target] of Object.entries(ticket.outputs)) {
+      const file = files[role];
+      await store(target, file);
+      const { local, ...metadata } = file;
+      outcome[role] = { ...metadata, sha256: await fileDigest(local) };
+    }
+    return await finish({ files: outcome });
+  } catch (error) {
+    if (error instanceof Rejection) return finish({ code: error.message });
+    await finish(null);
+    throw error;
+  } finally {
+    if (directory) await rm(directory, { recursive: true, force: true });
+  }
+}
+
 let sweeping = false;
 async function sweep() {
   if (sweeping) return;
   sweeping = true;
   try {
-    const entries = await rpc("sweep_sandbox_uploads_v1", {});
+    const entries = [
+      ...(await rpc("sweep_sandbox_uploads_v1", {})),
+      ...(await rpc("sweep_media_jobs_v1", {})),
+    ];
     for (const bucket of new Set(entries.map((entry) => entry.bucket))) {
       const response = await call(`/storage/v1/object/${bucket}`, {
         method: "DELETE",
@@ -198,9 +368,14 @@ async function handle(req, res) {
   }
   if (req.method === "GET" && url.pathname === "/health")
     return respond(res, { status: "ready" });
-  const id = url.pathname.match(
-    /^\/uploads\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i,
-  )?.[1];
+  const [, route, id] =
+    url.pathname.match(
+      /^\/(uploads|media)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i,
+    ) ?? [];
+  if (req.method === "OPTIONS" && id) {
+    res.writeHead(204, cors).end();
+    return;
+  }
   if (req.method !== "PUT" || !id) {
     res.writeHead(404, { connection: "close" }).end();
     return;
@@ -208,7 +383,8 @@ async function handle(req, res) {
   if (active >= 8) return respond(res, { code: "unavailable", retry_after: 1 });
   active++;
   try {
-    respond(res, await upload(req, res, id, url.searchParams));
+    const handler = route === "media" ? processed : upload;
+    respond(res, await handler(req, res, id, url.searchParams));
   } catch {
     if (!res.destroyed && !res.writableEnded) {
       console.error("Ingest attempt failed before committing a result.");
@@ -220,10 +396,11 @@ async function handle(req, res) {
 }
 
 const server = createServer(
-  { headersTimeout: 5000, requestTimeout: 25000 },
+  // Each route bounds its own body. Full beats and videos over mobile data need minutes.
+  { headersTimeout: 5000, requestTimeout: 250000 },
   handle,
 );
 server.on("checkContinue", handle);
-server.listen(8080);
+server.listen(Number(process.env.PORT ?? 8080));
 setInterval(sweep, 15000).unref();
 void sweep();

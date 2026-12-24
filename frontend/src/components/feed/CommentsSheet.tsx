@@ -18,11 +18,14 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-g
 import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AnimatedIconSwap, AppText, PressableScale } from "@/src/components/ui";
+import { AnimatedIconSwap, AppText, ErrorState, LoadingState, PressableScale } from "@/src/components/ui";
+import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import type { Post } from "@/src/contracts/m1";
 import { pluralize } from "@/src/feed/format";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { curve, duration, exit, haptic, hit, rubberBand, usePulse } from "@/src/motion";
+import { ContentRejectedError, toRepoError } from "@/src/repositories/sandboxRepository";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { cleanCommentText, COMMENT_MAX_LENGTH } from "@/src/store/useCommentsState";
 import type { CommentThread, CommentView } from "@/src/types/comments";
@@ -62,7 +65,10 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const { listComments, commentCountFor, addComment, setCommentLiked, commentsVersion } = useData();
+  const { listComments, commentCountFor, addComment, setCommentLiked, commentsVersion, loadComments, loadMoreComments, commentsStatus, deleteComment, isBlocked } = useData();
+  const { user } = useApp();
+  const [reporting, setReporting] = useState<ReportSubject | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [mounted, setMounted] = useState(visible);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CommentView | null>(null);
@@ -127,10 +133,12 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   );
 
   const threads = useMemo(
-    () => (post ? listComments(post.id, { creatorId: post.author.id }) : []),
+    () => (post ? listComments(post.id, { creatorId: post.author.id }) : [])
+      .filter(({ comment }) => !isBlocked(comment.authorId))
+      .map((thread) => ({ ...thread, replies: thread.replies.filter((reply) => !isBlocked(reply.authorId)) })),
     // commentsVersion: re-read after any add or like.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listComments, post, commentsVersion],
+    [listComments, post, commentsVersion, isBlocked],
   );
   const total = post ? commentCountFor(post.id) : 0;
 
@@ -139,12 +147,31 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
     announce(comment.liked ? "Like removed" : "Comment liked");
   }, [setCommentLiked]);
 
+  // Opening the sheet reads the newest comments again; the last ones stay on screen meanwhile.
+  const postId = post?.id;
+  useEffect(() => { if (visible && postId) loadComments(postId); }, [loadComments, postId, visible]);
+  const status = postId ? commentsStatus(postId) : "ready";
+
+  const onDelete = useCallback((comment: CommentView) => {
+    setError(null);
+    deleteComment(comment.postId, comment.id).then(
+      () => announce("Comment deleted"),
+      () => setError("Couldn't delete that. Try again."),
+    );
+  }, [deleteComment]);
+
   const onReply = useCallback((comment: CommentView) => {
     // Replies attach to the top-level comment, like TikTok.
     setReplyTo(comment);
     setError(null);
     input.current?.focus();
   }, []);
+
+  const onReport = useCallback((comment: CommentView) => {
+    setReporting({ type: "comment", id: comment.id, person: { id: comment.authorId, handle: comment.authorHandle, displayName: comment.authorName } });
+    setReportOpen(true);
+  }, []);
+  const reportFor = (comment: CommentView) => (comment.authorId === user?.id ? undefined : onReport);
 
   const clean = cleanCommentText(draft);
   const canSend = !!post && clean.length > 0 && !sending;
@@ -163,9 +190,12 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
       sendPulse.pulse();
       haptic("success");
       announce("Comment posted");
-    } catch {
+    } catch (cause) {
       setDraft(text);
-      setError("Couldn't post that. Tap Send to try again.");
+      setError(cause instanceof ContentRejectedError
+        ? "That comment breaks our community rules. Change it and send again."
+        : toRepoError(cause).code === "rate_limited" ? "You're commenting very fast. Wait a minute and try again."
+        : "Couldn't post that. Tap Send to try again.");
     } finally {
       setSending(false);
     }
@@ -208,20 +238,26 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={threads.length === 0 ? styles.emptyContainer : styles.listContent}
               initialNumToRender={10}
+              onEndReached={() => { if (postId) loadMoreComments(postId); }}
+              onEndReachedThreshold={0.5}
               testID="comments-list"
-              ListEmptyComponent={
+              ListEmptyComponent={status === "loading" ? (
+                <LoadingState label="Loading comments…" fill={false} testID="comments-loading" />
+              ) : status === "error" ? (
+                <ErrorState title="Couldn't load comments" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => { if (postId) loadComments(postId); }, testID: "comments-retry" }} fill={false} testID="comments-load-error" />
+              ) : (
                 <View style={styles.empty} testID="comments-empty">
                   <Ionicons name="chatbubble-outline" size={28} color={color.outline} />
                   <AppText variant="row" align="center">No comments yet</AppText>
                   <AppText variant="caption" tone="secondary" align="center">Say what you hear in it.</AppText>
                 </View>
-              }
+              )}
               // Rows stagger by position as the sheet opens; a new comment lands at 0 and rises in at once.
               renderItem={({ item, index }) => (
                 <View>
-                  <CommentRow comment={item.comment} index={index} onLike={onLike} onReply={onReply} />
+                  <CommentRow comment={item.comment} index={index} onLike={onLike} onReply={onReply} onDelete={onDelete} onReport={reportFor(item.comment)} />
                   {item.replies.map((replyItem, replyIndex) => (
-                    <CommentRow key={replyItem.id} comment={replyItem} reply index={index + replyIndex + 1} onLike={onLike} onReply={onReply} />
+                    <CommentRow key={replyItem.id} comment={replyItem} reply index={index + replyIndex + 1} onLike={onLike} onReply={onReply} onDelete={onDelete} onReport={reportFor(replyItem)} />
                   ))}
                 </View>
               )}
@@ -249,6 +285,8 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
                   multiline
                   maxLength={COMMENT_MAX_LENGTH + 40}
                   style={styles.input}
+                  // Web gives a multiline field two rows; one line keeps the composer slim like native.
+                  numberOfLines={Platform.OS === "web" ? 1 : undefined}
                   returnKeyType="send"
                   blurOnSubmit
                   onSubmitEditing={() => void send()}
@@ -271,6 +309,8 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
             </View>
           </Animated.View>
         </KeyboardAvoidingView>
+        {/* Inside this modal, because iOS can't open a second one next to it. */}
+        <ReportSheet subject={reporting} visible={reportOpen} onClose={() => setReportOpen(false)} />
       </GestureHandlerRootView>
     </Modal>
   );

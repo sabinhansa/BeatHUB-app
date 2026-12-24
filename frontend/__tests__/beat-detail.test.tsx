@@ -35,19 +35,21 @@ beforeEach(async () => {
 });
 
 describe("Beat detail", () => {
-  test("shows the post's sound in one column: Shop opens the attached product, Use sound records on it", async () => {
+  test("shows the post's sound in one column: the chip opens the linked preset, License the beat, Record the recorder", async () => {
     const handlers = mount("beat_fx_22");
     await waitFor(() => expect(screen.getByTestId("beat-detail")).toBeTruthy());
     expect(screen.getByTestId("beat-title")).toHaveProp("accessibilityLabel", expect.stringMatching(/^Static Bloom \(Extended Night Drive Version\)/));
     expect(screen.getByTestId("beat-meta")).toHaveProp("accessibilityLabel", "136 BPM · F minor · Phonk");
     expect(screen.queryByText(/similar/i)).toBeNull();
-    // beat_fx_22 links Ada's Soft Focus Pads preset: Shop opens that listing.
+    // beat_fx_22 links Ada's Soft Focus Pads preset: the chip opens that, License sells the beat itself.
     expect(screen.getByTestId("beat-caption")).toHaveTextContent(/Soft Focus/);
     expect(screen.getByTestId("beat-product")).toHaveProp("accessibilityLabel", expect.stringMatching(/^Soft Focus Pads, Presets, /));
     expect(screen.queryByText(/^(Beat|Demo)$/)).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Shop" }));
-    expect(handlers.onLicense).toHaveBeenCalledWith("preset_omni_pads");
-    fireEvent.press(screen.getByRole("button", { name: "Use sound" }));
+    fireEvent.press(screen.getByTestId("beat-product"));
+    expect(handlers.onLicense).toHaveBeenLastCalledWith("preset_omni_pads");
+    fireEvent.press(screen.getByRole("button", { name: /^License from \$/ }));
+    expect(handlers.onLicense).toHaveBeenLastCalledWith("beat_fx_22");
+    fireEvent.press(screen.getByRole("button", { name: "Record" }));
     expect(handlers.onRecord).toHaveBeenCalledWith("beat_fx_22");
     fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(handlers.onBack).toHaveBeenCalled();
@@ -70,8 +72,7 @@ describe("Beat detail", () => {
 
   test("a sound with no other posts says so in one line", async () => {
     mount("beat_fx_22");
-    await waitFor(() => expect(screen.getByTestId("beat-demos-empty")).toBeTruthy());
-    expect(screen.getByText("No posts with this sound yet. Be the first.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("beat-demos-empty")).toHaveTextContent("No posts with this sound yet. Be the first."));
   });
 
   test("a demos failure keeps the beat and offers Try again", async () => {
@@ -84,7 +85,7 @@ describe("Beat detail", () => {
     };
     mount("beat_fx_23", sandbox);
     await waitFor(() => expect(screen.getByTestId("beat-demos-error")).toBeTruthy(), { timeout: 4000 });
-    expect(screen.getByRole("button", { name: "Use sound" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Record" })).toBeTruthy();
     fail = false;
     fireEvent.press(screen.getByTestId("beat-demos-retry"));
     await waitFor(() => expect(screen.getByTestId("beat-demo-demo_fx_05")).toBeTruthy(), { timeout: 4000 });

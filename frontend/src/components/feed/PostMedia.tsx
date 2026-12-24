@@ -1,16 +1,20 @@
 import { useAudioPlayer } from "expo-audio";
-import { VideoView, useVideoPlayer } from "expo-video";
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { VideoPlayer, VideoView, useVideoPlayer } from "expo-video";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Image, ImageSourcePropType, Platform, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
-import type { Post } from "@/src/contracts/m1";
+import { usePostFile } from "@/src/components/feed/usePostFile";
+import { AppText, Button } from "@/src/components/ui";
+import type { Post, VideoRef } from "@/src/contracts/m1";
 import { createEmitter, PlaybackClock } from "@/src/feed/clock";
 import { registerPlaybackStopper } from "@/src/feed/playback";
+import { loadPostFile, streamPostFile } from "@/src/feed/postFiles";
 import { postAsset, postDuration } from "@/src/feed/postMedia";
+import { usePostFileDeps } from "@/src/feed/useLivePreview";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
-import { color } from "@/src/theme";
+import { color, spacing, veil } from "@/src/theme";
 import { duration, easing } from "@/src/motion";
 
 export { postAsset, postDuration };
@@ -26,17 +30,24 @@ export interface PostMediaProps {
   artId: string;
   /** Receives the post's playback clock once its player exists. */
   onClock?: (clock: PlaybackClock | null) => void;
+  /**
+   * Live posts only: the clock of the shared preview player, or null for a post it is not playing.
+   * Leave it out on fixtures.
+   */
+  liveClock?: PlaybackClock | null;
 }
 
 /**
- * The post's media layer: a session video (letterboxed on black when landscape, filling when
- * portrait), or a beat over its generated artwork. Plays only while `playing`; every player also
+ * The post's media layer: a session video (filling when portrait; when landscape, whole over a
+ * dimmed blur of its own poster, so the bars are never dead black), or a beat over its generated artwork. Plays only while `playing`; every player also
  * registers with the global stopper so sign-out, Shop previews and account switches silence it.
  */
-export function PostMedia({ post, playing, artId, onClock }: PostMediaProps) {
+export function PostMedia({ post, playing, artId, onClock, liveClock }: PostMediaProps) {
   const asset = postAsset(post);
   if (asset?.kind === "video") return <VideoMedia asset={asset} playing={playing} onClock={onClock} />;
   if (asset?.kind === "audio") return <AudioMedia asset={asset} playing={playing} artId={artId} onClock={onClock} />;
+  if (liveClock !== undefined && post.video) return <LiveVideoMedia post={post} video={post.video} playing={playing} onClock={onClock} />;
+  if (liveClock !== undefined) return <LiveAudioMedia post={post} artId={artId} clock={liveClock} onClock={onClock} />;
   return <SimulatedMedia durationSec={postDuration(post)} playing={playing} artId={artId} onClock={onClock} />;
 }
 
@@ -54,6 +65,31 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
     // Bundled clips are local: start on the first decoded frames instead of waiting for a deep buffer.
     try { p.bufferOptions = { ...p.bufferOptions, minBufferForPlayback: 0.5, waitsToMinimizeStalling: false }; } catch { /* not supported here */ }
   });
+  return (
+    <VideoStage
+      id={asset.id}
+      player={player}
+      playing={playing}
+      durationSec={asset.durationSec}
+      landscape={isLandscape(asset)}
+      poster={asset.poster}
+      onClock={onClock}
+    />
+  );
+}
+
+interface VideoStageProps {
+  id: string;
+  player: VideoPlayer;
+  playing: boolean;
+  durationSec: number;
+  landscape: boolean;
+  poster?: ImageSourcePropType;
+  onClock?: PostMediaProps["onClock"];
+}
+
+/** Drives one video player and draws it, with its poster on top until the first frame. */
+function VideoStage({ id, player, playing, durationSec, landscape, poster: posterSource, onClock }: VideoStageProps) {
   const latestPlaying = useLatest(playing);
   const [frame, setFrame] = useState(false);
 
@@ -73,7 +109,7 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
 
   const clock = useMemo<PlaybackClock>(() => {
     return {
-      getDuration: () => (player.duration > 0 ? player.duration : asset.durationSec),
+      getDuration: () => (player.duration > 0 ? player.duration : durationSec),
       getTime: () => player.currentTime ?? 0,
       subscribe: emitter.subscribe,
       hold: () => { try { player.pause(); } catch { /* released */ } },
@@ -85,13 +121,12 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
         } catch { /* released */ }
       },
     };
-  }, [asset.durationSec, emitter, latestPlaying, player]);
+  }, [durationSec, emitter, latestPlaying, player]);
   useEffect(() => {
     onClock?.(clock);
     return () => onClock?.(null);
   }, [clock, onClock]);
 
-  const landscape = isLandscape(asset);
   const fit = landscape ? "contain" : "cover";
   const poster = useSharedValue(1);
   useEffect(() => {
@@ -100,7 +135,13 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
   const posterStyle = useAnimatedStyle(() => ({ opacity: poster.value }));
 
   return (
-    <View style={styles.video} testID={`feed-video-${asset.id}`} accessible={false} importantForAccessibility="no-hide-descendants">
+    <View style={styles.video} testID={`feed-video-${id}`} accessible={false} importantForAccessibility="no-hide-descendants">
+      {landscape && posterSource ? (
+        <>
+          <Image source={posterSource} style={styles.fill} resizeMode="cover" blurRadius={BACKDROP_BLUR} testID={`feed-backdrop-${id}`} />
+          <View style={[styles.fill, styles.backdropDim]} />
+        </>
+      ) : null}
       <VideoView
         player={player}
         style={styles.fill}
@@ -109,15 +150,112 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
         allowsPictureInPicture={false}
         playsInline
         onFirstFrameRender={() => setFrame(true)}
-        testID={`feed-video-view-${asset.id}`}
+        testID={`feed-video-view-${id}`}
       />
       {/* Poster until the first frame draws, with the same fit, so letterboxing never jumps. */}
-      {asset.poster ? (
+      {posterSource ? (
         <Animated.View style={[StyleSheet.absoluteFill, posterStyle, { pointerEvents: "none" }]}>
-          <Image source={asset.poster} style={styles.fill} resizeMode={fit} testID={`feed-poster-${asset.id}`} />
+          <Image source={posterSource} style={styles.fill} resizeMode={fit} testID={`feed-poster-${id}`} />
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+/** An uploaded video. Phones stream it. A browser can't send the session header, so there it is fetched first. */
+function LiveVideoMedia({ post, video, playing, onClock }: { post: Post; video: VideoRef; playing: boolean; onClock?: PostMediaProps["onClock"] }) {
+  const deps = usePostFileDeps();
+  const poster = usePostFile(post, "poster");
+  const player = useVideoPlayer(null, (p) => {
+    p.loop = true;
+    p.timeUpdateEventInterval = TICK_SEC;
+    // The posts above and below load too. A short buffer is enough for them to start at once.
+    try { p.bufferOptions = { ...p.bufferOptions, preferredForwardBufferDuration: 6 }; } catch { /* not supported here */ }
+  });
+  const latest = useLatest({ post, playing });
+  const [failed, setFailed] = useState(false);
+  const resumeAt = useRef(0);
+  const renewed = useRef(false);
+  const turn = useRef(0);
+
+  const load = useCallback(async () => {
+    turn.current += 1;
+    const mine = turn.current;
+    setFailed(false);
+    try {
+      const source = Platform.OS === "web" ? { uri: await loadPostFile(latest.current.post, "video", deps) } : await streamPostFile(latest.current.post, "video", deps);
+      if (mine !== turn.current) return;
+      await player.replaceAsync(source);
+      if (mine !== turn.current) return;
+      if (resumeAt.current > 0) player.currentTime = resumeAt.current;
+      if (latest.current.playing) player.play();
+    } catch {
+      if (mine === turn.current) setFailed(true);
+    }
+  }, [deps, latest, player]);
+
+  useEffect(() => {
+    renewed.current = false;
+    resumeAt.current = 0;
+    void load();
+    return () => { turn.current += 1; };
+  }, [load, video.path]);
+
+  useEffect(() => {
+    const status = player.addListener("statusChange", ({ status: next }) => {
+      if (next === "readyToPlay") renewed.current = false;
+      if (next !== "error") return;
+      // A long pause outlives the link. Renew it once and continue where the video stopped.
+      if (renewed.current) return setFailed(true);
+      renewed.current = true;
+      void load();
+    });
+    const time = player.addListener("timeUpdate", ({ currentTime }) => { if (currentTime > 0) resumeAt.current = currentTime; });
+    return () => { status.remove(); time.remove(); };
+  }, [load, player]);
+
+  return (
+    <>
+      <VideoStage
+        id={post.id}
+        player={player}
+        playing={playing}
+        durationSec={video.durationSec ?? postDuration(post)}
+        landscape={video.width > video.height}
+        poster={poster ? { uri: poster } : undefined}
+        onClock={onClock}
+      />
+      {failed && playing ? (
+        <View style={styles.issue} testID={`feed-video-issue-${post.id}`}>
+          <AppText variant="meta" tone="secondary" accessibilityLiveRegion="polite">Can&apos;t load the video.</AppText>
+          <Button label="Retry" variant="link" size="sm" onPress={() => { renewed.current = false; void load(); }} testID={`feed-video-retry-${post.id}`} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** A live beat or demo: its cover, or generated artwork. The sound comes from the shared preview player. */
+function LiveAudioMedia({ post, artId, clock, onClock }: { post: Post; artId: string; clock: PlaybackClock | null; onClock?: PostMediaProps["onClock"] }) {
+  const cover = usePostFile(post, "cover");
+  const length = postDuration(post);
+  // The player does not know the length until it has loaded.
+  const shown = useMemo<PlaybackClock | null>(() => clock && { ...clock, getDuration: () => clock.getDuration() || length }, [clock, length]);
+  useEffect(() => {
+    onClock?.(shown);
+    return () => onClock?.(null);
+  }, [onClock, shown]);
+  return (
+    <>
+      <FeedArtwork id={artId} />
+      {cover ? (
+        <View style={styles.video} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Image source={{ uri: cover }} style={styles.fill} resizeMode="cover" blurRadius={BACKDROP_BLUR} />
+          <View style={[styles.fill, styles.backdropDim]} />
+          <Image source={{ uri: cover }} style={styles.fill} resizeMode="contain" testID={`feed-cover-${post.id}`} />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -163,7 +301,7 @@ function AudioMedia({ asset, playing, artId, onClock }: { asset: MediaAsset; pla
   return <FeedArtwork id={artId} />;
 }
 
-/** Posts without bundled media (live adapter posts): artwork and a local clock, as before. */
+/** Fixture posts without bundled media: artwork and a local clock. */
 function SimulatedMedia({ durationSec, playing, artId, onClock }: { durationSec: number; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {
   const state = useRef({ time: 0, held: false });
   const emitter = useMemo(() => createEmitter(), []);
@@ -197,11 +335,17 @@ function SimulatedMedia({ durationSec, playing, artId, onClock }: { durationSec:
   return <FeedArtwork id={artId} />;
 }
 
+/** Strong enough that the backdrop reads as colour and light, never as a second picture. */
+const BACKDROP_BLUR = 28;
+/** Clears the play control in the middle. */
+const ISSUE_OFFSET = 56;
+
 const styles = StyleSheet.create({
-  // Black, not canvas: letterbox bars read as part of the video.
   // Explicit size: with only edge offsets, a <video> on web and an Image of a bundled asset (which
   // gets the file's pixel size as its default width and height, on native and web) keep their
   // intrinsic size. The poster then drew at 640x402 or 360x640 from the top-left corner.
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
+  backdropDim: { backgroundColor: veil },
+  issue: { position: "absolute", top: "50%", alignSelf: "center", marginTop: ISSUE_OFFSET, zIndex: 2, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   video: { ...StyleSheet.absoluteFillObject, backgroundColor: color.canvas, alignItems: "center", justifyContent: "center" },
 });

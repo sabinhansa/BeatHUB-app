@@ -1,5 +1,9 @@
 import { networkInterfaces } from "node:os";
-import { playgroundIdentities, testerCount } from "./playground-fixtures.mjs";
+import {
+  catalogIdentities,
+  playgroundIdentities,
+  testerCount,
+} from "./playground-fixtures.mjs";
 import { Stack, preflight } from "./playground-stack.mjs";
 import { localUrl, playground, verification } from "./playground-targets.mjs";
 
@@ -45,9 +49,15 @@ function printEndpoints(count, key) {
   console.log("EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live");
   console.log(`EXPO_PUBLIC_SUPABASE_URL=${localUrl(playground.api)}`);
   console.log(`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}`);
+  console.log(`EXPO_PUBLIC_BEATHUB_INGEST_URL=${localUrl(playground.ingest)}`);
   console.log("\nSeeded identities");
   for (const { email, role, access } of playgroundIdentities(count))
     console.log(`  ${email.padEnd(32)} ${role.padEnd(9)} ${access}`);
+  console.log(
+    `\nDemo catalog people (sign in as any of them)\n  ${catalogIdentities()
+      .map(({ email }) => email)
+      .join("\n  ")}`,
+  );
 }
 
 async function startSeeded(stack, count) {
@@ -56,6 +66,12 @@ async function startSeeded(stack, count) {
     "Seeding deterministic identities, posts, media, reactions and moderation...",
   );
   console.log(stack.runFixture("./seed-sandbox-media.mjs", key, count));
+  return key;
+}
+
+async function startDemo(stack, count) {
+  const key = await startSeeded(stack, count);
+  console.log(stack.runFixture("./seed-catalog.mjs", key, count));
   return key;
 }
 
@@ -68,6 +84,15 @@ async function verify(stack) {
       "Checking separate OTP sessions, signed playback and moderation...",
     );
     const fingerprint = stack.runFixture("./verify-playground.mjs", key, count);
+    console.log(stack.runFixture("./verify-access.mjs", key, count));
+    console.log(stack.runFixture("./verify-core-catalog.mjs", key, count));
+    console.log(stack.runFixture("./verify-feed.mjs", key, count));
+    console.log(stack.runFixture("./verify-accounts.mjs", key, count));
+    console.log(stack.runFixture("./verify-safety.mjs", key, count));
+    console.log(stack.runFixture("./verify-feedback.mjs", key, count));
+    console.log(stack.runFixture("./verify-media-pipeline.mjs", key, count));
+    console.log(stack.runFixture("./verify-messages.mjs", key, count));
+    console.log(stack.runFixture("./verify-commerce.mjs", key, count));
     console.log(
       "Running the sandbox identity, media and reaction verifiers...",
     );
@@ -84,6 +109,12 @@ async function verify(stack) {
       "error",
     );
     console.log("Security advisor passed with no errors.");
+    // The second run must find everything in place.
+    for (const added of [/ [1-9]\d* new audio/, / 0 new audio/]) {
+      const report = stack.runFixture("./seed-catalog.mjs", key, count);
+      if (!added.test(report)) throw new Error(`Demo catalog seed: ${report}`);
+      console.log(report);
+    }
     return fingerprint;
   };
 
@@ -115,7 +146,7 @@ async function main() {
   await stack.locked(async () => {
     switch (command) {
       case "up":
-        printEndpoints(count, await startSeeded(stack, count));
+        printEndpoints(count, await startDemo(stack, count));
         break;
       case "verify":
         await verify(stack);
@@ -125,7 +156,7 @@ async function main() {
           throw new Error("Playground is down. Run playground up first.");
         const testers = testerCount(stack.testerCount());
         stack.stop();
-        printEndpoints(testers, await startSeeded(stack, testers));
+        printEndpoints(testers, await startDemo(stack, testers));
         break;
       }
       case "down":
@@ -135,7 +166,10 @@ async function main() {
       case "code": {
         process.env.BEATHUB_LOCAL_STACK = playground.id;
         process.env.BEATHUB_LOCAL_PUBLISHABLE_KEY = stack.publishableKey();
-        const account = playgroundIdentities(stack.testerCount()).find(
+        const account = [
+          ...playgroundIdentities(stack.testerCount()),
+          ...catalogIdentities(),
+        ].find(
           ({ email, handle }) => identity === email || identity === handle,
         );
         if (!account || !["admitted", "owner"].includes(account.access))

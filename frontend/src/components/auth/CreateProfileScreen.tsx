@@ -3,12 +3,15 @@ import React, { useEffect, useRef, useState } from "react";
 import { TextInput } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { useEntry } from "@/src/auth/EntryContext";
+import { MINIMUM_AGE, TERMS_VERSION } from "@/src/auth/terms";
 import { EntryField, EntryLayout, EntryStage, entryStyles } from "@/src/components/auth/EntryParts";
+import { LegalLink } from "@/src/components/safety/LegalLink";
 import { AppText, Button, StaggerItem } from "@/src/components/ui";
 import { haptic, usePulse } from "@/src/motion";
 import type { ProductRole } from "@/src/contracts/m1";
 import { ROUTES, roleHome } from "@/src/navigation/routes";
-import { ProfileInputError, toRepoError } from "@/src/repositories/sandboxRepository";
+import { ContentRejectedError, ProfileInputError, REJECTED_TEXT, toRepoError } from "@/src/repositories/sandboxRepository";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 
@@ -18,6 +21,7 @@ import { useData } from "@/src/store/DataContext";
  */
 const DEFAULT_ROLE: ProductRole = "producer";
 
+const HANDLE_CHECK_MS = 350;
 const HANDLE = /^[a-z0-9_]{3,24}$/;
 
 /** Forgiving handle input: a leading @, capitals and spaces are fine; spaces become underscores. */
@@ -30,7 +34,8 @@ export function profileInputMessage(reason: ProfileInputError["reason"]): string
     case "invalid_handle": return "Handle: 3 to 24 letters, numbers or _.";
     case "invalid_display_name": return "Enter a name.";
     case "handle_taken": return "That handle is taken.";
-    case "invalid_avatar": return "Something went wrong.";
+    case "invalid_avatar":
+    case "invalid_details": return "Something went wrong.";
   }
 }
 
@@ -40,7 +45,8 @@ export function CreateProfileScreen() {
   const { user, role: appRole } = useApp();
   const { sandboxAuth, sandboxSession, profilePending } = useData();
   const [handle, setHandle] = useState("");
-  const [displayName, setDisplayName] = useState("");
+  const { suggestedName } = useEntry();
+  const [displayName, setDisplayName] = useState(suggestedName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameInput = useRef<TextInput>(null);
@@ -52,6 +58,19 @@ export function CreateProfileScreen() {
     else if (status === "denied" || (status === "signed_out" && !profilePending)) router.replace(ROUTES.signIn);
   }, [appRole, profilePending, router, status, user]);
 
+  // Says whether the handle is free while typing. Creating the profile still decides: a failed or
+  // late check never blocks the button.
+  const [checked, setChecked] = useState<{ handle: string; free: boolean } | null>(null);
+  useEffect(() => {
+    if (!sandboxAuth || !HANDLE.test(handle)) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      sandboxAuth.handleAvailable(handle).then((free) => { if (current) setChecked({ handle, free }); }, () => undefined);
+    }, HANDLE_CHECK_MS);
+    return () => { current = false; clearTimeout(timer); };
+  }, [handle, sandboxAuth]);
+  const verdict = checked?.handle === handle ? checked : null;
+
   if (!sandboxAuth) return null;
 
   const submit = async () => {
@@ -61,11 +80,12 @@ export function CreateProfileScreen() {
     setBusy(true);
     setError(null);
     try {
+      await sandboxAuth.acceptTerms(TERMS_VERSION);
       await sandboxAuth.createProfile({ handle: clean, displayName: displayName.trim(), role: DEFAULT_ROLE, avatar: null });
       done.pulse();
       haptic("success");
     } catch (cause) {
-      setError(cause instanceof ProfileInputError ? profileInputMessage(cause.reason) : toRepoError(cause).retryable ? "Can't reach BeatHUB." : "Something went wrong.");
+      setError(cause instanceof ContentRejectedError ? REJECTED_TEXT : cause instanceof ProfileInputError ? profileInputMessage(cause.reason) : toRepoError(cause).retryable ? "Can't reach BeatHUB." : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -93,9 +113,14 @@ export function CreateProfileScreen() {
         maxLength={25}
         returnKeyType="next"
         onSubmitEditing={() => nameInput.current?.focus()}
-        invalid={handleError}
+        invalid={handleError || verdict?.free === false}
         testID="profile-handle"
       />
+      {verdict && !error ? (
+        <AppText variant="meta" tone={verdict.free ? "secondary" : "error"} accessibilityLiveRegion="polite" testID="profile-handle-status">
+          {verdict.free ? `@${handle} is free.` : profileInputMessage("handle_taken")}
+        </AppText>
+      ) : null}
       <EntryField
         ref={nameInput}
         label="Display name"
@@ -120,6 +145,13 @@ export function CreateProfileScreen() {
         </Animated.View>
       </EntryStage>
       <EntryStage slot={4}>
+        <AppText variant="meta" tone="secondary" align="center" testID="profile-terms">
+          {`By creating a profile you confirm that you're ${MINIMUM_AGE} or older and accept the `}
+          <LegalLink page="terms">Terms</LegalLink>
+          {" and the "}
+          <LegalLink page="privacy">Privacy Policy</LegalLink>
+          {"."}
+        </AppText>
         <Button label="Use another email" variant="link" size="sm" onPress={useAnother} testID="profile-other-email" />
       </EntryStage>
     </EntryLayout>

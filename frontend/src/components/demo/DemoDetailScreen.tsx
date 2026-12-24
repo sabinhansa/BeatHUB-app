@@ -1,21 +1,29 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CreatorLine, DetailActions, DetailHero, useStage } from "@/src/components/beat/DetailParts";
+import { CreatorLine, DetailActions, DetailHero, isWidePost, licenseLabel, useStage } from "@/src/components/beat/DetailParts";
 import { DetailState } from "@/src/components/beat/StatePanels";
-import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
-import { PostMedia } from "@/src/components/feed/PostMedia";
+import { BeatCover } from "@/src/components/feed/BeatCover";
 import { ProductChip } from "@/src/components/feed/ProductChip";
+import { DetailPlayer, useDetailPlayer } from "@/src/components/feed/useDetailPlayer";
+import { UploadBar } from "@/src/components/media/UploadBar";
 import { AppText, Button, ClampedTitle, Header, IconButton } from "@/src/components/ui";
 import type { Beat, Demo as DemoPost } from "@/src/contracts/m1";
 import { postDuration } from "@/src/feed/postMedia";
 import { labelSeconds, useSimulatedPlayback } from "@/src/hooks/useSimulatedPlayback";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
+import { takeUri } from "@/src/media/takes";
+import { useBeatSound } from "@/src/media/useBeatSound";
+import { useTakePlayer } from "@/src/media/useTakePlayer";
+import { uploadMessage } from "@/src/repositories/mediaUploads";
 import { toRepoError } from "@/src/repositories/sandboxRepository";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
+import { TakeMissingError } from "@/src/store/useMediaState";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 import type { Demo, Listing } from "@/src/types";
 
@@ -32,15 +40,14 @@ export interface DemoDetailScreenProps {
   onOpenProfile?: (profileId: string) => void;
 }
 
-type Status = "idle" | "saving" | "saved" | "failed";
+type Status = "idle" | "saving" | "saved" | "posted" | "failed";
 
 type FeedLoad = { status: "loading" } | { status: "ready"; post: DemoPost; beat: Beat | null } | { status: "missing" } | { status: "error" };
 
 /**
  * Demo detail: plays the take, shows the beat it was recorded on and ends on two choices, License
  * the beat and Record a demo. Your own demos (drafts and posted takes) keep notes editing behind
- * the header's Edit icon. A demo from the feed opens here too, read-only. Takes are simulated
- * until the app has real audio.
+ * the header's Edit icon. A demo from the feed opens here too, read-only.
  */
 export function DemoDetailScreen({ id, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: DemoDetailScreenProps) {
   const insets = useSafeAreaInsets();
@@ -90,16 +97,18 @@ interface BodyProps extends SharedProps {
   /** A feed post shows its own media and product; your own takes keep the generated artwork. */
   post?: DemoPost;
   product?: Listing | null;
-  artist: { name: string; handle?: string; id?: string };
+  artist: { name: string; handle?: string; id?: string; photo?: string | null };
+  /** The source beat, once loaded: its uploaded cover. */
+  beat?: Beat | null;
   beatId: string;
   beatTitle: string;
   producerName: string;
-  durationSec: number;
+  player: DetailPlayer;
   headerRight?: React.ReactNode;
   children?: React.ReactNode;
 }
 
-function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: string; beatTitle: string; producerName: string; onOpenBeat: (id: string) => void }) {
+function SourceBeat({ beat, beatId, beatTitle, producerName, onOpenBeat }: { beat?: Beat | null; beatId: string; beatTitle: string; producerName: string; onOpenBeat: (id: string) => void }) {
   return (
     <Pressable
       onPress={() => onOpenBeat(beatId)}
@@ -108,7 +117,7 @@ function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: s
       style={({ pressed }) => [styles.source, pressed && styles.pressed]}
       testID="demo-open-beat"
     >
-      <View style={styles.sourceArt}><FeedArtwork id={beatId} /></View>
+      <View style={styles.sourceArt}><BeatCover id={beatId} post={beat} /></View>
       <View style={styles.sourceText}>
         <AppText variant="meta" tone="secondary">Sound</AppText>
         <AppText variant="bodyStrong" numberOfLines={1}>{beatTitle}</AppText>
@@ -119,8 +128,12 @@ function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: s
   );
 }
 
-function DemoBody({ title, post, product = null, artist, beatId, beatTitle, producerName, durationSec, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
-  const player = useSimulatedPlayback(durationSec);
+function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle, producerName, player, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
+  const { commerce, getListing, getPostProduct } = useData();
+  // License sells the sound. The beat a post links wins over the source beat's own listing.
+  const own = getPostProduct(beat?.productId);
+  const listing = product?.type === "beat" ? product : own?.type === "beat" ? own : getListing(beatId) ?? null;
+  const chip = product && product.id !== beatId ? product : null;
   const titleIn = useStage(1);
   const artistIn = useStage(2);
   const sourceIn = useStage(3);
@@ -136,7 +149,8 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
       >
         <DetailHero
           artId={beatId}
-          media={post?.media ? <PostMedia post={post} playing={player.playing} artId={beatId} /> : undefined}
+          wide={isWidePost(post)}
+          media={player.media}
           label={post ? `Post by ${artist.name}` : `Artwork for ${beatTitle}`}
           playing={player.playing}
           progress={player.progress}
@@ -145,16 +159,17 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
           playLabel={post ? "Play" : "Play take"}
           pauseLabel={post ? "Pause" : "Pause take"}
           onToggle={player.toggle}
+          issue={player.issue}
           testID="demo-player"
         />
         <View style={styles.body}>
           <Animated.View style={titleIn}><ClampedTitle title={title} maxSize={17} testID="demo-title" /></Animated.View>
-          <Animated.View style={artistIn}><CreatorLine name={artist.name} handle={artist.handle} onPress={artist.id && onOpenProfile ? () => onOpenProfile(artist.id!) : undefined} /></Animated.View>
+          <Animated.View style={artistIn}><CreatorLine name={artist.name} handle={artist.handle} photo={artist.photo} onPress={artist.id && onOpenProfile ? () => onOpenProfile(artist.id!) : undefined} /></Animated.View>
           <Animated.View style={sourceIn}>
-            {product ? (
-              <ProductChip listing={product} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
+            {chip ? (
+              <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
             ) : (
-              <SourceBeat beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
+              <SourceBeat beat={beat} beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
             )}
           </Animated.View>
           {children ? <Animated.View style={[styles.rest, restIn]}>{children}</Animated.View> : null}
@@ -162,10 +177,10 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
       </KeyboardAwareScrollView>
       <DetailActions
         bottom={insetBottom + spacing.md}
-        onLicense={() => { player.stop(); onLicense?.(product?.id ?? beatId); }}
+        // Offline every beat has a sample listing. On a live session a beat may simply not be for sale.
+        onLicense={listing || !commerce ? () => { player.stop(); onLicense?.(listing?.id ?? beatId); } : undefined}
         onRecord={() => { player.stop(); onRecord?.(beatId); }}
-        primaryLabel={product ? "Shop" : "License"}
-        primaryIcon={product ? "bag-handle" : "pricetag"}
+        primaryLabel={licenseLabel(listing)}
         testIDPrefix="demo"
       />
     </View>
@@ -173,18 +188,20 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
 }
 
 function FromFeed({ post, beat, ...shared }: SharedProps & { post: DemoPost; beat: Beat | null }) {
-  const { getPostProduct } = useData();
+  const { getPostProduct, sandboxAuth } = useData();
+  const player = useDetailPlayer(post, postDuration(post), post.beatId);
   return (
     <DemoBody
       {...shared}
       post={post}
+      beat={beat}
       product={getPostProduct(post.productId) ?? null}
       title={post.caption?.trim() || post.title}
-      artist={{ name: post.author.displayName, handle: post.author.handle, id: post.author.id }}
+      artist={{ name: post.author.displayName, handle: post.author.handle, id: post.author.id, photo: sandboxAuth ? post.author.avatar?.url : null }}
       beatId={post.beatId}
       beatTitle={beat?.title ?? "Source beat"}
       producerName={beat?.author.displayName ?? ""}
-      durationSec={postDuration(post)}
+      player={player}
     />
   );
 }
@@ -209,16 +226,50 @@ function Local({ demo, saveDemo, ...shared }: SharedProps & { demo: Demo; saveDe
     }
   };
 
+  // Your own recording plays from this device, over the beat it was made on.
+  const { user } = useApp();
+  const { media, track } = useData();
+  const { load } = useBeatInfo(demo.beatId);
+  const { sound } = useBeatSound(demo.take?.withBeat && load.status === "ready" ? load.beat : undefined);
+  const userId = user?.id;
+  const file = demo.take?.file;
+  const voice = useCallback(async () => (userId && file ? takeUri(userId, file) : null), [file, userId]);
+  const recorded = useTakePlayer({ voice, beat: sound.status === "ready" ? sound.source : null, leadMs: demo.take?.leadMs ?? 0, durationSec: demo.take?.durationSec ?? 1 });
+  const simulated = useSimulatedPlayback(labelSeconds(demo.durationLabel));
+  const issue = recorded.issue === "missing" ? "This recording is no longer on this device." : recorded.issue ? "Couldn't play this take. Try again." : undefined;
+
+  const [progress, setProgress] = useState<number | null>(null);
+  const [postIssue, setPostIssue] = useState<string | null>(null);
+  // Without a server behind the app, posting only marks the draft.
+  const post = async () => {
+    if (!media) return persist({ ...demo, status: "posted" });
+    if (progress !== null) return;
+    recorded.stop();
+    setStatus("idle");
+    setPostIssue(null);
+    setProgress(0);
+    try {
+      await media.postTake(demo, setProgress);
+      track("record_saved", { beatId: demo.beatId, posted: true });
+      setStatus("posted");
+    } catch (cause) {
+      setPostIssue(cause instanceof TakeMissingError ? "This recording is no longer on this device, so it can't be posted." : uploadMessage(cause));
+    } finally {
+      setProgress(null);
+    }
+  };
+
   const draft = demo.status === "draft";
   return (
     <DemoBody
       {...shared}
       title={demo.beatTitle}
       artist={{ name: draft ? "Your draft" : "Your demo" }}
+      beat={load.status === "ready" ? load.beat.post : null}
       beatId={demo.beatId}
       beatTitle={demo.beatTitle}
       producerName={demo.producerName}
-      durationSec={labelSeconds(demo.durationLabel)}
+      player={demo.take ? { ...recorded, issue } : simulated}
       headerRight={
         <View style={styles.headerRight}>
           <View style={[styles.status, draft ? styles.statusDraft : styles.statusPosted]}>
@@ -252,14 +303,18 @@ function Local({ demo, saveDemo, ...shared }: SharedProps & { demo: Demo; saveDe
         <View style={styles.edit}>
           <AppText variant="meta" tone="secondary">Notes</AppText>
           {demo.notes ? <AppText variant="body" testID="demo-notes-text">{demo.notes}</AppText> : <AppText variant="caption" tone="secondary" testID="demo-notes-empty">No notes.</AppText>}
+          {draft && media ? <AppText variant="meta" tone="secondary" testID="demo-rights">By posting you confirm that this is your own recording, without samples.</AppText> : null}
           {draft ? (
             <View style={styles.postRow}>
-              <Button label="Post demo" icon="send" variant="secondary" loading={status === "saving"} onPress={() => void persist({ ...demo, status: "posted" })} testID="demo-post" />
+              <Button label={postIssue ? "Try again" : "Post demo"} icon="send" variant="secondary" loading={status === "saving" || progress !== null} onPress={() => void post()} testID="demo-post" />
             </View>
           ) : null}
+          {progress === null ? null : <UploadBar progress={progress} testID="demo-progress" />}
+          {postIssue ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="demo-post-error">{postIssue}</AppText> : null}
         </View>
       )}
       {status === "saved" ? <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite" testID="demo-saved">Saved.</AppText> : null}
+      {status === "posted" ? <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite" testID="demo-posted">Posted to Drops.</AppText> : null}
       {status === "failed" ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="demo-error">Couldn&apos;t save. Try again.</AppText> : null}
     </DemoBody>
   );

@@ -232,14 +232,15 @@ export function EntryError({ error, onRetry, onBack, testID = "entry-error" }: E
         <Ionicons name="alert-circle-outline" size={layout.iconSizeSm} color={color.error} />
         <AppText variant="meta" tone="error" style={styles.errorText}>{message.line}</AppText>
       </View>
-      {message.action === "retry" && onRetry ? <Button label="Retry" variant="link" size="sm" onPress={onRetry} testID={`${testID}-retry`} /> : null}
-      {message.action === "back" && onBack ? <Button label="Back to sign in" variant="link" size="sm" onPress={onBack} testID={`${testID}-back`} /> : null}
+      {message.action === "retry" && onRetry ? <Button label="Retry" variant="link" size="sm" onPress={onRetry} style={styles.errorAction} testID={`${testID}-retry`} /> : null}
+      {message.action === "back" && onBack ? <Button label="Back to sign in" variant="link" size="sm" onPress={onBack} style={styles.errorAction} testID={`${testID}-back`} /> : null}
     </StaggerItem>
   );
 }
 
 export const entryStyles = StyleSheet.create({
-  actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  // Pulled out by the text buttons' own padding, so their labels line up with the fields.
+  actions: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginHorizontal: -spacing.md },
   cta: { minHeight: hit.primary + spacing.xs },
 });
 
@@ -291,5 +292,6 @@ const styles = StyleSheet.create({
   },
   error: { gap: spacing.xs, alignItems: "flex-start" },
   errorLine: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  errorAction: { marginLeft: -spacing.md },
   errorText: { flexShrink: 1 },
 });

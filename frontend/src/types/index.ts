@@ -64,6 +64,22 @@ export interface Demo {
   durationLabel: string;
   status: DraftStatus;
   createdAt: string; // ISO
+  /** The recording. Older drafts and seeded demos have none. */
+  take?: Take;
+  /** The feed post made from this draft, chosen before the first attempt so that a retry can't post twice. */
+  postId?: string;
+}
+
+export interface Take {
+  /** Name inside this person's takes folder (src/media/takes.ts). */
+  file: string;
+  /** Without the dot. */
+  extension: string;
+  durationSec: number;
+  /** How far into the recording the beat starts, in milliseconds. Negative when the voice starts late. */
+  leadMs: number;
+  /** True when the beat has to be mixed in. False when the microphone already picked it up. */
+  withBeat: boolean;
 }
 
 export type DemoDraft = Demo;
@@ -107,12 +123,9 @@ export interface Submission {
 export type BetaSubmission = Submission;
 
 export interface FeedbackEntry {
-  tried: string;
-  confusing: string;
-  wouldFindBeats: boolean | null;
-  wouldRecord: boolean | null;
-  missingFeature: string;
-  rating: number;
+  /** Chosen by the device and kept for a retry, so one message is never stored twice. */
+  id: string;
+  message: string;
 }
 
 // Analytics event names prepared for later wiring to Supabase / PostHog.
@@ -151,7 +164,7 @@ export interface ProfileDetails {
   following: number;
   plays: number;
   links?: ProfileLinks;
-  /** Profile photo chosen on this device (a local image URI). Absent shows the generated avatar. */
+  /** The profile photo: a local image on fixtures, the uploaded photo on a live session. Absent shows the generated avatar. */
   avatarUri?: string;
 }
 

@@ -96,10 +96,11 @@ test("the artist walkthrough completes without a dead end", async () => {
   fireEvent.press(screen.getByTestId("profile-saved-beat_fx_23"));
   await waitFor(() => expect(screen.getByTestId("beat-detail")).toBeTruthy());
   expect(screen.getByTestId("beat-title")).toHaveProp("accessibilityLabel", "Afterglow");
-  fireEvent.press(screen.getByRole("button", { name: "Use sound" }));
+  fireEvent.press(screen.getByRole("button", { name: "Record" }));
   await waitFor(() => expect(screen.getByTestId("record-screen")).toBeTruthy());
   fireEvent.press(screen.getByRole("button", { name: "Start recording" }));
-  fireEvent.press(screen.getByRole("button", { name: "Stop" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy());
+  await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Stop" })); });
   await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Keep take" })); });
 
   // Keep -> Demo detail (the record screen was replaced) -> edit and save.

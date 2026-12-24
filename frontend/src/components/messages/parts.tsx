@@ -1,11 +1,11 @@
-// Small shared pieces for Messages (lane M): routes, avatar, search field and time labels.
-import { Ionicons } from "@expo/vector-icons";
+// Small shared pieces for Messages (lane M): routes, avatar and time labels.
 import type { Href } from "expo-router";
 import React from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
 import { initialsOf } from "@/src/data/messageFixtures";
-import { color, layout, radius, spacing, textStyles, weight } from "@/src/theme";
+import { color, textStyles, weight } from "@/src/theme";
 import type { ChatProfile } from "@/src/types/messages";
 
 // Routes ---------------------------------------------------------------------------------------
@@ -24,7 +24,7 @@ export const shareInChatRoute = (kind: ShareKind, id: string, pkg?: string) =>
 
 // Avatar ---------------------------------------------------------------------------------------
 
-export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "name" | "color">; size?: number }) {
+export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "name" | "color" | "avatarUri">; size?: number }) {
   return (
     <View
       style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: profile.color }]}
@@ -32,34 +32,7 @@ export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "nam
       importantForAccessibility="no-hide-descendants"
     >
       <Text style={[styles.initials, size < 40 && styles.initialsSm]} maxFontSizeMultiplier={1.2}>{initialsOf(profile.name)}</Text>
-    </View>
-  );
-}
-
-// Search ---------------------------------------------------------------------------------------
-
-export function SearchField({ value, onChange, placeholder, label, testID, autoFocus }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; testID?: string; autoFocus?: boolean }) {
-  return (
-    <View style={styles.search}>
-      <Ionicons name="search" size={18} color={color.outline} />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={color.outline}
-        style={styles.input}
-        returnKeyType="search"
-        autoCorrect={false}
-        autoCapitalize="none"
-        autoFocus={autoFocus}
-        accessibilityLabel={label}
-        testID={testID}
-      />
-      {value ? (
-        <Pressable onPress={() => onChange("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12}>
-          <Ionicons name="close-circle" size={18} color={color.outline} />
-        </Pressable>
-      ) : null}
+      <AvatarPhoto uri={profile.avatarUri} />
     </View>
   );
 }
@@ -105,17 +78,7 @@ export function sameDay(a: string, b: string): boolean {
 }
 
 const styles = StyleSheet.create({
-  avatar: { alignItems: "center", justifyContent: "center" },
+  avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   initials: { ...textStyles.heading, ...weight.semibold, color: color.text },
   initialsSm: { ...textStyles.meta, ...weight.semibold },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    height: layout.minTouch,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    backgroundColor: color.panel,
-  },
-  input: { ...textStyles.body, flex: 1, color: color.text, paddingVertical: 0, height: "100%" },
 });

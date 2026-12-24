@@ -2,6 +2,7 @@
 // helpers instead of string literals so later tasks can move a screen without breaking links.
 // The full table, including who owns each route, is in docs/frontend-architecture.md#route-map.
 
+import type { LegalPageName } from "@/src/legal/content";
 import type { Role } from "@/src/types";
 
 export const ROUTES = {
@@ -14,14 +15,30 @@ export const ROUTES = {
   profileSettings: "/profile-settings",
   /** Beat Editor, pushed over the tabs from the Create menu or a beat draft. */
   beatEditor: "/beat-editor",
+  /** Pick a beat to record over: the first step of Create > Record a demo. */
+  pickBeat: "/record",
+  /** Likes, comments, offers and sales. Pushed over the tabs from the bell in Messages. */
+  notifications: "/notifications",
+  /** Search posts and people, or browse what is trending. Opened from the feed. */
+  search: "/search",
   betaReview: "/admin",
   /** Live mode only (issue 42): email, code and first-time profile. Fixture mode never opens them. */
   signIn: "/sign-in",
   code: "/code",
   createProfile: "/create-profile",
+  /** Live mode only: sign-in details, sign out everywhere and account deletion. */
+  account: "/account",
+  deleteAccount: "/delete-account",
+  /** Blocked people, decisions about the viewer, their data, and the legal pages. */
+  safety: "/safety",
+  blockedPeople: "/blocked",
+  /** Live mode only: moderation decisions about the viewer, and appeals. */
+  decisions: "/decisions",
+  /** Live mode only: payout setup and sales. Stripe returns to this path. */
+  payouts: "/payouts",
 } as const;
 
-export type AppPath = (typeof ROUTES)[keyof typeof ROUTES] | `/beat/${string}` | `/record/${string}` | `/demo/${string}` | `/post/${string}` | `/response/${string}` | `/profile/${string}`;
+export type AppPath = (typeof ROUTES)[keyof typeof ROUTES] | `/beat/${string}` | `/record/${string}` | `/demo/${string}` | `/post/${string}` | `/response/${string}` | `/profile/${string}` | `/legal/${string}`;
 
 export interface RouteTarget {
   pathname: string;
@@ -40,6 +57,8 @@ export const beatEditorRoute = (id?: string): RouteTarget => ({ pathname: ROUTES
 export const responseRoute = (id: string): RouteTarget => ({ pathname: "/response/[id]", params: { id } });
 /** Anyone's public Profile, read-only, with Follow and Message. */
 export const profileRoute = (id: string): RouteTarget => ({ pathname: "/profile/[id]", params: { id } });
+/** One of the legal texts. Open to everyone, also before sign-in. */
+export const legalRoute = (page: LegalPageName): RouteTarget => ({ pathname: "/legal/[page]", params: { page } });
 /** A conversation with one profile (the Messages tab owns the screen). */
 export const messagesWithPath = (profileId: string) => `/artist/messages/with/${encodeURIComponent(profileId)}`;
 
@@ -100,7 +119,6 @@ export const LEGACY_ROUTES: Readonly<Record<string, LegacyRule>> = {
   "/create": { to: ROUTES.artistProfile },
   "/profile": { to: ROUTES.artistProfile },
   "/beat": { to: ROUTES.artistFeed },
-  "/record": { to: ROUTES.artistFeed },
   "/demo": { to: ROUTES.artistFeed },
   "/post": { to: ROUTES.artistFeed },
 };

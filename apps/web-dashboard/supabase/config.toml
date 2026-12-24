@@ -51,3 +51,12 @@ uri = "pg-functions://postgres/private/sandbox_before_user_created_v1"
 [auth.hook.custom_access_token]
 enabled = true
 uri = "pg-functions://postgres/private/sandbox_access_token_v1"
+
+# Called by the database with its own secret, not by people.
+[functions.push-dispatch]
+verify_jwt = false
+
+[functions.payments]
+# The function checks each caller itself: a session, Stripe's signature or the scheduler's secret.
+verify_jwt = false
+import_map = "./functions/payments/deno.json"

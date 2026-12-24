@@ -2,9 +2,12 @@
 // methods over the deterministic fixture posts, with per-account state and injectable failures.
 // Tests drive the screens and DataContext through it without a network or a Supabase client.
 import type { Beat, ErrorCode, Page, Post, Profile, Session } from "@/src/contracts/m1";
+import type { BlockedPerson, MyDecisions } from "@/src/contracts/safety";
 import { FIXTURE_PROFILES, FIXTURE_VIEWER_STATE } from "@/src/data/sandboxFixtures";
 import { createFixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
 import {
+  AppleCredential,
+  DeletionProof,
   ProfileInput,
   ProfileInputError,
   SandboxAuth,
@@ -21,6 +24,8 @@ export interface FakeAccount {
   profileId: string | null;
   /** The access verdict `sandbox_access_v1` returns for this account. */
   verdict?: "not_invited" | "revoked" | "forbidden";
+  /** Apple user id, for an account that signs in with Apple. */
+  apple?: string;
 }
 
 export interface FakeLive {
@@ -29,11 +34,18 @@ export interface FakeLive {
     requestCode: string[];
     verifyCode: string[];
     signOut: number;
+    signOutEverywhere: number;
+    acceptTerms: string[];
+    requestDeletionCode: number;
+    deleted: string[];
     like: string[];
     unlike: string[];
     save: string[];
     unsave: string[];
-    report: string[];
+    report: [string, string, string][];
+    block: [string, boolean][];
+    appeal: [string, string][];
+    declaredListings: string[];
     listSaved: number;
   };
   /** Fails the next call of a method (`like`, `save`, `listPosts`, `requestCode`, ...) with this code. */
@@ -47,7 +59,7 @@ export interface FakeLive {
   profiles: Profile[];
 }
 
-export function createFakeLive(accounts: Record<string, FakeAccount>, options: { startSignedInAs?: string; profiles?: Profile[] } = {}): FakeLive {
+export function createFakeLive(accounts: Record<string, FakeAccount>, options: { startSignedInAs?: string; profiles?: Profile[]; decisions?: MyDecisions } = {}): FakeLive {
   const profiles = options.profiles ?? [...FIXTURE_PROFILES];
   const removed = new Set<string>();
   const failures = new Map<string, { code: ErrorCode; times: number }>();
@@ -55,7 +67,9 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   const created = new Map<string, Profile>();
   const liked = new Map<string, Set<string>>();
   const saved = new Map<string, Set<string>>();
-  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, like: [], unlike: [], save: [], unsave: [], report: [], listSaved: 0 };
+  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, signOutEverywhere: 0, acceptTerms: [], requestDeletionCode: 0, deleted: [], like: [], unlike: [], save: [], unsave: [], report: [], block: [], appeal: [], declaredListings: [], listSaved: 0 };
+  let blocked: BlockedPerson[] = [];
+  let decisions: MyDecisions = options.decisions ?? { strikes: 0, items: [] };
 
   let signOutGate: Promise<void> | null = null;
   const fail = (method: string) => {
@@ -140,6 +154,29 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
       email = address;
       return session();
     },
+    async signInWithApple(credential: AppleCredential) {
+      fail("signInWithApple");
+      const found = Object.entries(accounts).find(([, account]) => account.apple === credential.appleUserId);
+      if (!found) throw new SandboxRepositoryError("not_invited");
+      email = found[0];
+      return session();
+    },
+    async handleAvailable(handle) {
+      fail("handleAvailable");
+      return !profiles.some((profile) => profile.handle === handle);
+    },
+    async acceptTerms(version) { fail("acceptTerms"); calls.acceptTerms.push(version); },
+    async account() { return email ? { email, apple: Boolean(accounts[email]?.apple) } : null; },
+    async requestDeletionCode() { fail("requestDeletionCode"); calls.requestDeletionCode += 1; },
+    async deleteAccount(proof: DeletionProof) {
+      fail("deleteAccount");
+      if (!email) throw new SandboxRepositoryError("forbidden");
+      if (proof.kind === "code" && proof.code !== GOOD_CODE) throw new SandboxRepositoryError("code_expired");
+      if (proof.kind === "apple" && proof.credential.appleUserId !== accounts[email]?.apple) throw new SandboxRepositoryError("wrong_account");
+      calls.deleted.push(email);
+      return { appleDisconnected: proof.kind === "apple" ? proof.credential.authorizationCode !== null : null };
+    },
+    async signOutEverywhere() { fail("signOutEverywhere"); calls.signOutEverywhere += 1; },
     async needsProfile() {
       return email !== null && !accounts[email]?.verdict && profileOf(email) === null;
     },
@@ -214,12 +251,27 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   };
 
   const moderation: SandboxModeration = {
-    async reportPost(postId) {
+    async report(target, reason) {
       fail("report");
       requireProfile();
-      calls.report.push(postId);
+      calls.report.push([target.type, target.id, reason]);
     },
-    async setBlock() { fail("block"); },
+    async listBlocked() { fail("listBlocked"); return [...blocked]; },
+    async listDecisions() { fail("listDecisions"); return decisions; },
+    async appeal(id, message) {
+      fail("appeal");
+      calls.appeal.push([id, message]);
+      decisions = { ...decisions, items: decisions.items.map((item) => (item.id === id ? { ...item, appeal: message, appealedAt: "2026-12-24T12:00:00Z", appealUntil: null } : item)) };
+    },
+    async exportData() { fail("exportData"); return "{}"; },
+    async declareListingRights(id) { fail("declareListingRights"); calls.declaredListings.push(id); },
+    async setBlock(id, enabled) {
+      fail("block");
+      calls.block.push([id, enabled]);
+      const person = profiles.find((profile) => profile.id === id);
+      blocked = blocked.filter((entry) => entry.id !== id);
+      if (enabled && person) blocked.push({ id, handle: person.handle, displayName: person.displayName });
+    },
     async setMute() { fail("mute"); },
   };
 

@@ -1,11 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { SearchField } from "@/src/components/messages/parts";
+import { postArtwork, postAttachment, SharedPost } from "@/src/components/messages/postAttachment";
 import { ListingArt } from "@/src/components/shop/common";
-import { AppText, Button, Chip, IconButton, ModalSheet, PressableScale, SheetRow, StaggerItem } from "@/src/components/ui";
+import { AppText, Button, Chip, IconButton, ModalSheet, PressableScale, SheetRow, StaggerItem, SearchField } from "@/src/components/ui";
 import { beatAttachment, demoAttachment, listingAttachment, offerAttachment, serviceRequestAttachment } from "@/src/data/messageFixtures";
 import { enabledTiers, formatPrice, parsePrice, priceLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { duration, easing, exit } from "@/src/motion";
@@ -13,7 +13,7 @@ import { matchesQuery } from "@/src/repositories/shopRepository";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles, weight } from "@/src/theme";
 import type { MessageAttachment } from "@/src/types/messages";
-import type { LicenseTierId, Listing, ServicePackageId } from "@/src/types/shop";
+import type { LicenseTierId, Listing, ListingArtwork, ServicePackageId } from "@/src/types/shop";
 
 type Step = "menu" | "beat" | "listing" | "demo" | "offer" | "service";
 
@@ -25,6 +25,7 @@ export interface AttachSheetProps {
   onClose: () => void;
   /** The other profile, so offers and services list their items first. */
   peerId: string;
+  peerName: string;
   viewerId: string | null;
   onSend: (attachment: MessageAttachment) => void;
 }
@@ -34,8 +35,9 @@ export interface AttachSheetProps {
  * a Shop listing, your demo, a license offer (listing, tier and price) or a service request
  * (service and package). Steps crossfade inside one sheet.
  */
-export function AttachSheet({ visible, onClose, peerId, viewerId, onSend }: AttachSheetProps) {
-  const { listings, demos } = useData();
+export function AttachSheet({ visible, onClose, peerId, peerName, viewerId, onSend }: AttachSheetProps) {
+  const { listings, demos, sandboxAuth, loadProfile, profilePosts, savedPosts } = useData();
+  const live = sandboxAuth !== null;
   const { height } = useWindowDimensions();
   const [step, setStep] = useState<Step>("menu");
   const reset = () => setStep("menu");
@@ -49,14 +51,31 @@ export function AttachSheet({ visible, onClose, peerId, viewerId, onSend }: Atta
     const rank = (l: Listing) => (l.producerId === peerId ? 0 : l.producerId === viewerId ? 1 : 2);
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
+  // Live: beats and demos are posts on the server. Both people's posts load when the sheet opens.
+  useEffect(() => {
+    if (!live || !visible) return;
+    void loadProfile(peerId);
+    if (viewerId) void loadProfile(viewerId);
+  }, [live, loadProfile, peerId, viewerId, visible]);
+  const posts = useMemo(() => {
+    if (!live || !visible) return { beats: [], demos: [] };
+    const of = (id: string | null, byline: string) => (id ? profilePosts(id).map((post) => ({ ...post, byline })) : []);
+    const mine = of(viewerId, "You");
+    const saved = savedPosts.map((post) => ({ id: post.id, kind: post.kind, title: post.title, byline: post.author.displayName }));
+    const seen = new Set<string>();
+    const beatsOnce = [...of(peerId, peerName), ...mine, ...saved].filter((post) => post.kind === "beat" && !seen.has(post.id) && seen.add(post.id));
+    return { beats: beatsOnce, demos: mine.filter((post) => post.kind === "demo") };
+  }, [live, peerId, peerName, profilePosts, savedPosts, viewerId, visible]);
   const beats = useMemo(() => listings.filter((l) => l.type === "beat" && l.id.startsWith("beat_fx_")).reverse(), [listings]);
   // Offers and requests are about their beats and services, or yours; everything when neither of you sells any.
   const between = (list: Listing[]) => {
     const ours = list.filter((l) => l.producerId === peerId || l.producerId === viewerId);
+    if (live) return ownerFirst(ours);
     return ownerFirst(ours.length > 0 ? ours : list);
   };
-  const offerable = between(listings.filter((l) => l.type === "beat" && enabledTiers(l).length > 0));
-  const services = ownerFirst(listings.filter((l) => l.type === "service"));
+  // The server takes an offer on their beat only where they allow offers. Your own you can always offer.
+  const offerable = between(listings.filter((l) => l.type === "beat" && enabledTiers(l).some((t) => t.priceCents > 0) && (!live || l.producerId === viewerId || l.offersEnabled)));
+  const services = ownerFirst(listings.filter((l) => l.type === "service" && (!live || l.producerId === peerId)));
 
   const titles: Record<Step, string> = {
     menu: "Share in chat",
@@ -82,10 +101,12 @@ export function AttachSheet({ visible, onClose, peerId, viewerId, onSend }: Atta
             <SheetRow icon="pricetag-outline" label="License offer" onPress={() => setStep("offer")} testID="attach-offer" />
             <SheetRow icon="construct-outline" label="Service request" onPress={() => setStep("service")} testID="attach-service" />
           </View>
+        ) : live && (step === "beat" || step === "demo") ? (
+          <PostList kind={step} posts={step === "beat" ? posts.beats : posts.demos} maxHeight={height * 0.6} onPick={(post) => send(postAttachment(post))} />
         ) : step === "beat" ? (
           <ItemList maxHeight={height * 0.6} items={beats} meta={(l) => `${l.producerName}  ·  ${l.bpm ?? ""} BPM`} onPick={(l) => send(beatAttachment(l.id, l))} testID="attach-beats" />
         ) : step === "listing" ? (
-          <ItemList maxHeight={height * 0.6} items={ownerFirst(listings.filter((l) => l.type !== "beat" || l.id.startsWith("beat_fx_")))} meta={(l) => `${TYPE_LABEL[l.type]}  ·  ${priceLabel(l)}`} onPick={(l) => send(listingAttachment(l))} testID="attach-listings" />
+          <ItemList maxHeight={height * 0.6} items={ownerFirst(listings.filter((l) => live || l.type !== "beat" || l.id.startsWith("beat_fx_")))} meta={(l) => `${TYPE_LABEL[l.type]}  ·  ${priceLabel(l)}`} onPick={(l) => send(listingAttachment(l))} testID="attach-listings" />
         ) : step === "demo" ? (
           demos.length === 0 ? (
             <View style={styles.empty}>
@@ -104,16 +125,16 @@ export function AttachSheet({ visible, onClose, peerId, viewerId, onSend }: Atta
             </ScrollView>
           )
         ) : step === "offer" ? (
-          <OfferForm listings={offerable} maxHeight={height * 0.62} onSend={(l, tier, cents) => send(offerAttachment(l, tier, cents))} />
+          <OfferForm empty={live ? `Neither you nor ${peerName} has a beat open to offers.` : undefined} listings={offerable} maxHeight={height * 0.62} onSend={(l, tier, cents) => send(offerAttachment(l, tier, cents))} />
         ) : (
-          <ServiceForm services={services} maxHeight={height * 0.62} onSend={(l, pkg) => send(serviceRequestAttachment(l, pkg))} />
+          <ServiceForm empty={live ? `${peerName} doesn't offer any services yet.` : undefined} services={services} maxHeight={height * 0.62} onSend={(l, pkg) => send(serviceRequestAttachment(l, pkg))} />
         )}
       </Animated.View>
     </ModalSheet>
   );
 }
 
-function ItemList({ items, meta, onPick, maxHeight, testID }: { items: Listing[]; meta: (l: Listing) => string; onPick: (l: Listing) => void; maxHeight: number; testID: string }) {
+function ItemList({ items, meta, onPick, maxHeight, testID, empty }: { empty?: string; items: Listing[]; meta: (l: Listing) => string; onPick: (l: Listing) => void; maxHeight: number; testID: string }) {
   const [query, setQuery] = useState("");
   const shown = items.filter((l) => matchesQuery(l, query));
   return (
@@ -122,7 +143,7 @@ function ItemList({ items, meta, onPick, maxHeight, testID }: { items: Listing[]
         <SearchField value={query} onChange={setQuery} placeholder="Search by title, genre or BPM" label="Search" testID={`${testID}-search`} />
       </View>
       <ScrollView style={{ maxHeight }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {shown.length === 0 ? <AppText variant="body" tone="secondary" align="center" style={styles.none}>Nothing matches.</AppText> : null}
+        {shown.length === 0 ? <AppText variant="body" tone="secondary" align="center" style={styles.none}>{items.length === 0 && empty ? empty : "Nothing matches."}</AppText> : null}
         {shown.map((l, i) => (
           <PickRow key={l.id} index={i} listing={l} title={l.title} meta={meta(l)} onPress={() => onPick(l)} testID={`${testID}-${l.id}`} />
         ))}
@@ -131,11 +152,32 @@ function ItemList({ items, meta, onPick, maxHeight, testID }: { items: Listing[]
   );
 }
 
-function PickRow({ listing, icon, title, meta, onPress, index, selected, testID }: { listing?: Listing; icon?: Listing["type"]; title: string; meta: string; onPress: () => void; index: number; selected?: boolean; testID?: string }) {
+/** Live posts: theirs first, then yours and the beats you saved. */
+function PostList({ kind, posts, onPick, maxHeight }: { kind: "beat" | "demo"; posts: SharedPost[]; onPick: (post: SharedPost) => void; maxHeight: number }) {
+  if (posts.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Ionicons name={kind === "beat" ? "musical-notes-outline" : "mic-outline"} size={26} color={color.outline} />
+        <AppText variant="body" tone="secondary" align="center">
+          {kind === "beat" ? "Beats you post or save show up here." : "Post a demo on any beat and it shows up here."}
+        </AppText>
+      </View>
+    );
+  }
+  return (
+    <ScrollView style={{ maxHeight }} showsVerticalScrollIndicator={false}>
+      {posts.map((post, i) => (
+        <PickRow key={post.id} index={i} artwork={postArtwork(post)} icon={kind === "beat" ? "beat" : "acapella"} title={post.title} meta={post.byline ?? ""} onPress={() => onPick(post)} testID={`attach-${kind}-${post.id}`} />
+      ))}
+    </ScrollView>
+  );
+}
+
+function PickRow({ listing, artwork = listing?.artwork, icon, title, meta, onPress, index, selected, testID }: { listing?: Listing; artwork?: ListingArtwork; icon?: Listing["type"]; title: string; meta: string; onPress: () => void; index: number; selected?: boolean; testID?: string }) {
   return (
     <StaggerItem index={index}>
       <PressableScale onPress={onPress} haptics="selection" accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`} accessibilityState={selected === undefined ? undefined : { selected }} style={[styles.pick, selected && styles.pickOn]} testID={testID}>
-        {listing ? <ListingArt artwork={listing.artwork} type={icon ?? listing.type} size={44} /> : <View style={styles.artStub} />}
+        {artwork ? <ListingArt artwork={artwork} type={icon ?? listing?.type ?? "beat"} size={44} /> : <View style={styles.artStub} />}
         <View style={styles.flex}>
           <Text style={styles.pickTitle} numberOfLines={1}>{title}</Text>
           <Text style={styles.pickMeta} numberOfLines={1}>{meta}</Text>
@@ -149,7 +191,7 @@ function PickRow({ listing, icon, title, meta, onPress, index, selected, testID 
 /** Cents as an editable dollar amount: 63999 -> "639.99", 4000 -> "40". */
 const dollars = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2));
 
-function OfferForm({ listings, onSend, maxHeight }: { listings: Listing[]; onSend: (l: Listing, tier: LicenseTierId, cents: number) => void; maxHeight: number }) {
+function OfferForm({ listings, onSend, maxHeight, empty }: { empty?: string; listings: Listing[]; onSend: (l: Listing, tier: LicenseTierId, cents: number) => void; maxHeight: number }) {
   const [listing, setListing] = useState<Listing | null>(null);
   const tiers = listing ? enabledTiers(listing) : [];
   const [tierId, setTierId] = useState<LicenseTierId | null>(null);
@@ -163,7 +205,7 @@ function OfferForm({ listings, onSend, maxHeight }: { listings: Listing[]; onSen
     setPrice(first ? dollars(first.priceCents) : "");
   };
   if (!listing) {
-    return <ItemList maxHeight={maxHeight} items={listings} meta={(l) => `${l.producerName}  ·  ${priceLabel(l)}`} onPick={choose} testID="offer-listings" />;
+    return <ItemList empty={empty} maxHeight={maxHeight} items={listings} meta={(l) => `${l.producerName}  ·  ${priceLabel(l)}`} onPick={choose} testID="offer-listings" />;
   }
   return (
     <View style={styles.form}>
@@ -189,11 +231,11 @@ function OfferForm({ listings, onSend, maxHeight }: { listings: Listing[]; onSen
   );
 }
 
-function ServiceForm({ services, onSend, maxHeight }: { services: Listing[]; onSend: (l: Listing, pkg: ServicePackageId) => void; maxHeight: number }) {
+function ServiceForm({ services, onSend, maxHeight, empty }: { empty?: string; services: Listing[]; onSend: (l: Listing, pkg: ServicePackageId) => void; maxHeight: number }) {
   const [listing, setListing] = useState<Listing | null>(null);
   const [pkg, setPkg] = useState<ServicePackageId>("standard");
   if (!listing) {
-    return <ItemList maxHeight={maxHeight} items={services} meta={(l) => `${l.producerName}  ·  ${priceLabel(l)}`} onPick={(l) => { setListing(l); setPkg("standard"); }} testID="service-listings" />;
+    return <ItemList empty={empty} maxHeight={maxHeight} items={services} meta={(l) => `${l.producerName}  ·  ${priceLabel(l)}`} onPick={(l) => { setListing(l); setPkg("standard"); }} testID="service-listings" />;
   }
   const chosen = listing.packages?.find((p) => p.id === pkg);
   return (
@@ -230,7 +272,7 @@ const styles = StyleSheet.create({
   label: { ...textStyles.meta, color: color.textSecondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   action: { marginHorizontal: layout.gutter },
-  priceBox: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 48, paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: layout.controlBorder, borderColor: color.outline },
+  priceBox: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 48, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   dollar: { ...textStyles.title, color: color.textSecondary },
   priceInput: { ...textStyles.title, color: color.text, flex: 1, paddingVertical: 0, height: "100%" },
   listed: { ...textStyles.meta, color: color.textSecondary },

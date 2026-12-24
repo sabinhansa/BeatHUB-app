@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Reanimated from "react-native-reanimated";
 
@@ -36,10 +36,19 @@ interface RowProps {
   index: number;
   onLike: (comment: CommentView) => void;
   onReply: (comment: CommentView) => void;
+  onDelete: (comment: CommentView) => void;
+  /** Absent on the viewer's own comments. */
+  onReport?: (comment: CommentView) => void;
 }
 
 /** One comment: avatar, name, text, age and Reply, with the like heart on the right. */
-export const CommentRow = memo(function CommentRow({ comment, reply, index, onLike, onReply }: RowProps) {
+export const CommentRow = memo(function CommentRow({ comment, reply, index, onLike, onReply, onDelete, onReport }: RowProps) {
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirming]);
   const heartPulse = useChangePulse(comment.liked);
   const size = reply ? REPLY_AVATAR : AVATAR;
   return (
@@ -66,6 +75,28 @@ export const CommentRow = memo(function CommentRow({ comment, reply, index, onLi
               testID={`comment-reply-${comment.id}`}
             >
               <AppText variant="meta" tone="secondary" style={styles.replyAction}>Reply</AppText>
+            </Pressable>
+          ) : null}
+          {onReport && !comment.pending ? (
+            <Pressable
+              onPress={() => onReport(comment)}
+              hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Report comment by ${comment.authorName}`}
+              testID={`comment-report-${comment.id}`}
+            >
+              <AppText variant="meta" tone="secondary" style={styles.replyAction}>Report</AppText>
+            </Pressable>
+          ) : null}
+          {comment.canDelete && !comment.pending ? (
+            <Pressable
+              onPress={() => (confirming ? onDelete(comment) : setConfirming(true))}
+              hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={confirming ? `Tap again to delete the comment by ${comment.authorName}` : `Delete comment by ${comment.authorName}`}
+              testID={`comment-delete-${comment.id}`}
+            >
+              <AppText variant="meta" tone={confirming ? "error" : "secondary"} style={styles.replyAction}>{confirming ? "Tap to delete" : "Delete"}</AppText>
             </Pressable>
           ) : null}
         </View>

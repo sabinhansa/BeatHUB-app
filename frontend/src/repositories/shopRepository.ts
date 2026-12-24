@@ -5,6 +5,7 @@ import { avatarTones } from "@/src/theme/palette";
 import { artworkFor, SHOP_LISTINGS, SHOP_PRODUCERS } from "@/src/data/shopFixtures";
 import { DEFAULT_PREVIEW_LENGTH, optionFor, parsePrice, priceCart, TYPE_LABEL } from "@/src/data/shopPricing";
 import type {
+  AgreedPrice,
   CartItem,
   Listing,
   ListingDraft,
@@ -173,9 +174,12 @@ export class ShopRepository {
       local: true,
       ...(isService ? {} : {
         audioId: draft.audioId ?? undefined,
-        previewStartSec: Math.max(0, draft.previewStart),
+        // An uploaded preview is already cut to the chosen window.
+        previewStartSec: draft.upload ? 0 : Math.max(0, draft.previewStart),
         previewLengthSec: draft.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH,
       }),
+      ...(draft.upload ? { preview: draft.upload.preview ?? null, masterPath: draft.upload.master.path } : {}),
+      ...(draft.postId ? { postId: draft.postId } : {}),
     };
   }
 
@@ -191,13 +195,13 @@ export class ShopRepository {
   }
 
   /** Adds one line per listing and option. Picking another option for the same listing replaces it. */
-  /** `agreedCents` is a price agreed in Messages (an accepted offer); it replaces the list price on this line. */
-  async addToCart(userId: string, listing: Listing, optionId: string, now = new Date(), agreedCents?: number): Promise<CartItem[]> {
+  /** `agreed` comes from an accepted offer in Messages and replaces the list price on this line. */
+  async addToCart(userId: string, listing: Listing, optionId: string, now = new Date(), agreed?: AgreedPrice): Promise<CartItem[]> {
     const option = optionFor(listing, optionId);
     if (!option) throw new Error(`Unknown option ${optionId} for ${listing.id}`);
     const cart = await this.store.getItem<CartItem[]>(KEYS.cart(userId), []);
-    const priceCents = agreedCents !== undefined && agreedCents >= 0 ? Math.round(agreedCents) : option.priceCents;
-    const line: CartItem = { id: `${listing.id}:${option.id}`, listingId: listing.id, optionId: option.id, optionName: option.name, priceCents, addedAt: now.toISOString() };
+    const priceCents = agreed && agreed.priceCents >= 0 ? Math.round(agreed.priceCents) : option.priceCents;
+    const line: CartItem = { id: `${listing.id}:${option.id}`, listingId: listing.id, optionId: option.id, optionName: option.name, priceCents, addedAt: now.toISOString(), ...(agreed?.offerId && { offerId: agreed.offerId }) };
     return this.setCart(userId, [...cart.filter((i) => i.listingId !== listing.id), line]);
   }
 

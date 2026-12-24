@@ -18,6 +18,7 @@ export default function Record() {
       id={String(id)}
       onBack={() => (router.canGoBack() ? router.back() : router.replace(roleHome(role)))}
       onKept={(demoId) => router.replace(demoRoute(demoId) as Href)}
+      onPosted={(postId) => router.replace(demoRoute(postId) as Href)}
     />
   );
 }

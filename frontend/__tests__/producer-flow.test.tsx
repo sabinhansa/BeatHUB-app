@@ -2,6 +2,7 @@
 // Profile. Profile, Post a beat, edit and save a draft, reopen it from Drafts, open a response,
 // return to Profile, Beta Review outcome. The router is a small in-memory stack so the real screens
 // navigate each other; data goes through the real DataProvider and MockRepository (AsyncStorage mock).
+import { beatEditorRoute } from "@/src/navigation/routes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import React from "react";
@@ -76,6 +77,9 @@ async function mount(user = DEMO_USER, readyId = "profile-posts", role: "artist"
   await waitFor(() => expect(screen.getByTestId(readyId)).toBeTruthy());
 }
 
+/** What the tab bar's Create > Post a beat does (shell.test.tsx covers the menu itself). */
+const createPostABeat = () => act(() => mockRouter.push(beatEditorRoute() as Target));
+
 const flag = process.env.EXPO_PUBLIC_ENABLE_ADMIN_PREVIEW;
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -90,11 +94,10 @@ afterEach(() => {
 });
 
 describe("Profile replaces Studio", () => {
-  test("your beats and demos share Posts, with Post a beat leading the Drafts row and no stats", async () => {
+  test("your beats and demos share Posts, with no waitlist stats", async () => {
     await mount();
-    expect(screen.getByTestId("profile-post-beat_01")).toBeTruthy();
+    expect(await screen.findByTestId("profile-post-beat_01")).toBeTruthy();
     expect(screen.getByTestId("profile-post-draft_seed_1")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Post a beat" })).toBeTruthy();
     expect(screen.queryByText(/waitlist|previews/i)).toBeNull();
     // Only your beats are listed.
     expect(screen.queryByTestId("profile-post-beat_02")).toBeNull();
@@ -117,8 +120,8 @@ describe("walkthrough", () => {
   test("Profile → Post a beat → save a draft → reopen it → response → back → Beta Review outcome", async () => {
     await mount();
 
-    // Post a beat
-    fireEvent.press(screen.getByRole("button", { name: "Post a beat" }));
+    // Create > Post a beat
+    createPostABeat();
     await waitFor(() => expect(screen.getByTestId("beat-editor")).toBeTruthy());
 
     // Validation: a draft needs a title, and nothing is saved without one.
@@ -210,7 +213,7 @@ describe("response view", () => {
 describe("beat editor", () => {
   test("rejects an out-of-range BPM and keeps the form", async () => {
     await mount();
-    fireEvent.press(screen.getByRole("button", { name: "Post a beat" }));
+    createPostABeat();
     await waitFor(() => expect(screen.getByTestId("beat-editor")).toBeTruthy());
     fireEvent.changeText(screen.getByTestId("editor-title"), "Too Fast");
     fireEvent.changeText(screen.getByTestId("editor-bpm"), "999");

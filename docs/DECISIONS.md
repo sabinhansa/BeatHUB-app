@@ -2,6 +2,18 @@
 
 Record new decisions here with a date, status, rationale and links to the affected contract or PR. Update superseded decisions with their replacement.
 
+## 2026-12-24 Messages and notifications
+
+**Implemented locally.** Live events carry ids only, and the app reads the content through functions that check access again, so a stale connection cannot leak a message. The sending and catching-up logic has no React in it, so the desktop app can reuse it. `SandboxRepository.messaging` is optional: without it the app runs the offline demo, and the two never mix. The server builds offer cards and prices itself. Every feature notifies through `private.notify_v1`. The iPhone push entitlement is left out unless `BEATHUB_PUSH=1`, because a free Apple ID cannot sign it. [Messages and notifications](messages.md)
+
+## 2026-12-24 Media pipeline
+
+**Implemented locally.** One worker converts every upload. Full beat files sit in a private bucket and table that no post or listing can reference, and people hear a separately encoded preview of at most 60 seconds. The app records the voice alone and the worker mixes it over the beat, so timing can be corrected and the quality does not depend on the phone's speaker. Profile photos are public under unguessable names, everything else needs a short-lived link. [Media pipeline](media-pipeline.md)
+
+## 2026-12-24 Accounts
+
+**Implemented locally.** Sign-up is open, with an invite-only switch for closed tests. Sign-in is an email code or Sign in with Apple, and there are no passwords. The existing access function keeps its name and now covers open accounts, so every policy follows one rule. Deletion is immediate, needs a sign-in from the last ten minutes, and also removes demos recorded on the deleted person's beats, because a demo contains the beat. Apple tokens are never stored: the app gets a fresh authorization code at deletion. [Accounts](accounts.md)
+
 ## 2026-11-30 Sandbox moderation
 
 **Implemented locally for issue #41.** Apply block, mute, and takedown visibility at the database and Storage boundaries. Bind media tickets to the post and its moderation revision so removing one post cannot authorize its old tickets through another reference to the same object. Keep the existing invite grant as the suspension authority and append the owner audit record in the same transaction. [Sandbox moderation](sandbox-moderation.md)
@@ -103,3 +115,34 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **Report reason.** The post hub has one Report action and no reason picker, so a live report is filed as `other`. A reason picker, block and mute UI are moderation-UI work and out of scope. The repository methods exist as a typed seam.
 - **Live identity.** The live profile id is the app user id, and the profile role is the app role. The profile carries no email, so the app user has none. Producer screens still read the local prototype data in live mode until producer posting lands.
 - **Session fencing (issue 42).** Delayed work belongs to the session that started it. DataContext rejects retries and ignores denials from an earlier session epoch, and the live repository applies a denial and local sign-out only while the requesting account is still the active session. See the [handoff](handoffs/task_5b44b6e75cb8.md).
+
+## Core catalog and live Shop
+
+- **One listing table.** Beats, kits and services share `listings`, and everything with a price is a row in `listing_options`. Checkout has one place to read a price from.
+- **Writes through functions.** Listings are written only by `save_listing_v1` and `set_listing_status_v1`, so a listing and its options change together. The client picks the id, which makes a retry safe.
+- **Extension functions.** Feed counts, post media, follower counts and plays come from small replaceable functions, so other features add fields without redefining the serializers.
+- **Optional repository slices.** Live profiles and the Shop are optional members of `SandboxRepository`. Without them `DataContext` uses fixtures, so the offline demo is unchanged.
+- **No pretend purchases on a live session.** The simulated checkout belongs to the offline demo only. [Contract](core-catalog.md)
+
+## Feed ranking, signals and comments
+
+- **Arithmetic, not a model.** Drops is a score computed in the database, with its numbers in one place. There is too little listening data to train on, and a score can be explained and changed in a migration. Signals are stored per listen, so a later model would have data to learn from.
+- **One stored order per visit.** Ranking on every page would repeat and skip posts as scores move. The first page stores the order and the cursor is a place in it.
+- **Private tables, functions only.** No client reads follows, comments or signals directly, so blocks and takedowns are applied in one place.
+- **Losing a signal is fine.** Listening events are sent in the background and never show an error.
+- **An optional repository slice.** `SandboxRepository.social` is live only. Without it the offline demo behaves as before. [Contract](feed.md)
+
+## Payments
+
+- **Stripe Connect, separate charges and transfers.** One charge can cover several sellers, and a payout can wait. BeatHUB carries refunds and disputes. Paddle and Stripe's merchant of record service do not accept marketplaces.
+- **Fee and place of purchase are settings.** The owner has not decided either, so both are database values and need no release.
+- **The database decides, the function carries messages.** Prices, access and state live in SQL. Only the function holds the Stripe key.
+- **A second tab on the web.** Web sessions live in memory, so leaving the page for Stripe would sign the person out.
+- **Fonts inside the function.** The licence PDF embeds its fonts as text, because the edge runtime does not ship extra files. [Contract](payments.md)
+
+## Safety
+
+- **People decide, software only refuses words.** Strikes recommend a suspension and never cause one. The word filter is short, because song titles are full of strong language.
+- **Moderating needs an email code.** Moderator functions refuse password sessions, like the older owner functions.
+- **Content types are found by name.** A feature adds two functions and becomes reportable, without a change to the safety migration.
+- **One source for legal texts.** Both clients are generated from `docs/legal`, and the pages say they are drafts until a lawyer has read them. [Contract](safety.md)

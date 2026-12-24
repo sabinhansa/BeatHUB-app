@@ -1,5 +1,7 @@
 # Sandbox trusted media ingest
 
+The app uses the newer [media pipeline](media-pipeline.md) for full files, takes, video and photos. This page covers the shared admission rules and the older preview endpoint. That endpoint compares an MD5 with Storage's ETag, which can fail for files that hosted Storage writes in parts.
+
 Issue #40 implements backlog item 01 and the upload budget slice of item 02. An invited tester with a profile can prepare a beat or demo preview and an optional cover. Each file gets a separate upload ID. Pass the returned paths to the existing `beats` or `demos` insert to publish.
 
 ## Upload request

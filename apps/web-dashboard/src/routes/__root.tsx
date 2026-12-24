@@ -69,7 +69,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 /** Link-preview image, shared with the mobile web build (frontend/public/og-image.png). */
-const OG_IMAGE = "https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png";
+const OG_IMAGE =
+  "https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {

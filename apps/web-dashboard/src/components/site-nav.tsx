@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { LEGAL_PAGES } from "@/lib/legal-content";
 import { BrandLogo } from "./brand-logo";
 
 export function SiteNav() {
@@ -110,6 +111,26 @@ export function SiteFooter() {
           </Link>
         </div>
       </div>
+      <nav
+        aria-label="Legal"
+        className="mx-auto flex max-w-6xl flex-wrap gap-5 px-5 pb-8 text-sm text-muted-foreground"
+      >
+        {(["terms", "privacy", "guidelines", "copyright"] as const).map(
+          (page) => (
+            <Link
+              key={page}
+              to="/legal/$page"
+              params={{ page }}
+              className="hover:text-foreground"
+            >
+              {LEGAL_PAGES[page].title}
+            </Link>
+          ),
+        )}
+        <Link to="/legal/takedown" className="hover:text-foreground">
+          Report content
+        </Link>
+      </nav>
     </footer>
   );
 }

@@ -101,5 +101,6 @@ The rules the agents worked under are in [AGENTS.md](AGENTS.md) and [CLAUDE.md](
 - [Demo script](docs/DEMO_SCRIPT.md) and [motion rules](docs/motion.md)
 - [Engineering workflow](docs/engineering-workflow.md) and [model routing](docs/MODEL_ROUTING.md)
 - [Product roadmap](docs/management/ROADMAP.md) and [pilot checklist](docs/todo.md)
-- [Multi-user playground](docs/playground.md), [sandbox media ingest](docs/sandbox-ingest.md) and [sandbox moderation](docs/sandbox-moderation.md)
+- [Multi-user playground](docs/playground.md), [media pipeline](docs/media-pipeline.md), [payments](docs/payments.md), [sandbox media ingest](docs/sandbox-ingest.md) and [sandbox moderation](docs/sandbox-moderation.md)
+- [Hosted Supabase project](docs/hosted-supabase.md): what is online, the settings left to finish and how later migrations are applied
 - [Orca control service and dashboard](tools/engineering_control/README.md), [project management](docs/management/PROJECT_MANAGER.md) and [resource plan](docs/management/RESOURCE_PLAN.md)

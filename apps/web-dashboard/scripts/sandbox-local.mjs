@@ -58,6 +58,9 @@ export function client(accessToken) {
   });
 }
 
+/** The counts of a seeded post nobody has commented on, shared or played (docs/feed.md). */
+export const quiet = { comments: 0, shares: 0, plays: 0 };
+
 export function ok(result) {
   assert.equal(result.error, null, result.error?.message);
   return result.data;
@@ -90,7 +93,7 @@ async function messageCode(messageId) {
   );
   assert.ok(detail.ok, "Mailpit message read failed");
   const token = (await detail.json()).HTML?.match(
-    /<strong>(\d{6})<\/strong>/,
+    /<strong[^>]*>(\d{6})<\/strong>/,
   )?.[1];
   assert.ok(token, "Email must include a six-digit OTP");
   return token;

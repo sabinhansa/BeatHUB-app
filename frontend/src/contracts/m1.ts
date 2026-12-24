@@ -3,7 +3,7 @@
 
 export type ProductRole = "producer" | "artist"; // switchable profile role, never an authorization level
 export type Lane = "for_you" | "beats" | "demos";
-export type ErrorCode = "not_invited" | "code_expired" | "revoked" | "forbidden" | "not_found" | "network";
+export type ErrorCode = "not_invited" | "code_expired" | "revoked" | "forbidden" | "not_found" | "rate_limited" | "wrong_account" | "network";
 export interface RepoError {
   code: ErrorCode;
   retryable: boolean; // network is the only retryable code
@@ -15,6 +15,11 @@ export interface MediaRef {
   contentType: string;
   bytes: number;
   durationSec: number | null;
+}
+
+export interface VideoRef extends MediaRef {
+  width: number;
+  height: number;
 }
 
 export interface Profile {
@@ -47,10 +52,15 @@ export interface PostBase {
   createdAt: string; // ISO 8601 UTC
   audio: MediaRef;
   cover: MediaRef | null;
-  counts: { likes: number; saves: number; demos: number };
+  /** `comments`, `shares` and `plays` are additive; adapters that do not send them leave them out. */
+  counts: { likes: number; saves: number; demos: number; comments?: number; shares?: number; plays?: number };
   viewer: { liked: boolean; saved: boolean };
   /** Optional media (video, or audio over artwork). Additive; adapters that do not send it leave it out. */
   media?: PostMedia;
+  /** Uploaded video, with its own sound. `width` and `height` are the picture as shown, after rotation. */
+  video?: VideoRef | null;
+  /** The video's first picture. */
+  poster?: MediaRef | null;
   /** Optional Shop listing attached to the post (one product). */
   productId?: string | null;
 }

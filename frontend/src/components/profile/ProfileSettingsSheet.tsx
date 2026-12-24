@@ -30,14 +30,15 @@ function Staggered({ index, children }: { index: number; children: React.ReactNo
 }
 
 /**
- * The one Profile settings menu: edit profile (photo, name, handle, bio), music links, beta feedback, Beta Review when the tester flag is
+ * The one Profile settings menu: edit profile (photo, name, handle, bio), music links, account (live only), beta feedback, Beta Review when the tester flag is
  * on, and sign out. Everybody has the same kind of profile, so there is no role switch.
  */
 export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLinks, onEditProfile }: ProfileSettingsSheetProps) {
   const router = useRouter();
   const { logout } = useApp();
   const { openFeedback } = useFeedback();
-  const sandboxAuth = useOptionalData()?.sandboxAuth ?? null;
+  const data = useOptionalData();
+  const sandboxAuth = data?.sandboxAuth ?? null;
   const after = useRef<(() => void) | null>(null);
 
   const closeThen = (run: () => void) => {
@@ -69,15 +70,21 @@ export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLink
           <SheetRow icon="musical-notes-outline" label="Music links" onPress={() => closeThen(onEditLinks)} testID="settings-links" />
         </Staggered>
       ) : null}
-      <Staggered index={3}>
+      {sandboxAuth ? (
+        <Staggered index={3}>
+          <SheetRow icon="key-outline" label="Account" onPress={() => closeThen(() => router.push(ROUTES.account as Href))} testID="settings-account" />
+          {data?.commerce ? <SheetRow icon="cash-outline" label="Sales and payouts" onPress={() => closeThen(() => router.push(ROUTES.payouts as Href))} testID="settings-payouts" /> : null}
+        </Staggered>
+      ) : null}
+      <Staggered index={4}>
         <SheetRow icon="chatbubble-outline" label="Give feedback" onPress={() => closeThen(openFeedback)} testID="settings-feedback" />
       </Staggered>
       {betaReviewEnabled() ? (
-        <Staggered index={4}>
+        <Staggered index={5}>
           <SheetRow icon="shield-checkmark-outline" label="Beta Review" onPress={() => closeThen(() => router.push(ROUTES.betaReview as Href))} testID="settings-beta-review" />
         </Staggered>
       ) : null}
-      <Staggered index={5}>
+      <Staggered index={6}>
         <SheetRow
           icon="log-out-outline"
           label="Sign out"

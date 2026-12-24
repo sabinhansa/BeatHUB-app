@@ -1,23 +1,26 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { shareInChatRoute } from "@/src/components/messages/parts";
 import { CartSheet } from "@/src/components/shop/CartSheet";
-import { CartButton, ListingArt, PlayButton } from "@/src/components/shop/common";
+import { CartButton, ListingArt } from "@/src/components/shop/common";
 import { ListingTile } from "@/src/components/shop/ListingCards";
 import { CompareSheet, LicensePicker, PackagePicker } from "@/src/components/shop/LicensePicker";
+import { ListingFiles } from "@/src/components/shop/ListingFiles";
 import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, EmptyState, FadeScroll, IconButton, ModalSheet } from "@/src/components/ui";
+import { AppText, Button, EmptyState, ErrorState, FadeScroll, IconButton, LoadingState, ModalSheet, FooterBar } from "@/src/components/ui";
+import { paymentError } from "@/src/data/commerceText";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { usePulse } from "@/src/motion";
-import { profileRoute } from "@/src/navigation/routes";
+import { profileRoute, recordRoute, ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
@@ -27,10 +30,16 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { getListing, listingsByProducer, cart, addToCart, claimFree, shopReady } = useData();
+  const { getListing, listingsByProducer, cart, commerce, media, addToCart, claimFree, loadListing } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const listing = getListing(String(id));
+  const [lookup, setLookup] = useState<"loading" | "done" | "failed">("loading");
+  const look = useCallback(() => {
+    setLookup("loading");
+    loadListing(String(id)).then(() => setLookup("done"), () => setLookup("failed"));
+  }, [id, loadListing]);
+  useEffect(look, [look]);
   const [option, setOption] = useState<string>(listing ? defaultOptionId(listing) : "standard");
   const [compare, setCompare] = useState(false);
   const [offer, setOffer] = useState(false);
@@ -47,14 +56,18 @@ export default function ListingScreen() {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <View style={styles.header}><IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} /></View>
-        {shopReady ? (
+        {lookup === "loading" ? <LoadingState label="Loading listing" /> : lookup === "failed" ? (
+          <ErrorState title="Couldn't load this listing" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: look, testID: "listing-retry" }} />
+        ) : (
           <EmptyState fill icon="pricetag-outline" title="This listing is not in the Shop" message="The creator may have taken it down." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
-        ) : null}
+        )}
       </SafeAreaView>
     );
   }
 
   const win = previewWindowFor(listing);
+  // Offline listings share their id with the beat. The server names the beat post, or none.
+  const beatId = listing.postId === undefined ? listing.id : listing.postId;
   const picked = optionFor(listing, option);
   const tiers = enabledTiers(listing);
   const more = listingsByProducer(listing.producerId).filter((l) => l.id !== listing.id).slice(0, 8);
@@ -74,9 +87,13 @@ export default function ListingScreen() {
     router.push(routes.checkoutWith({ listingId: listing.id, optionId: picked.id }));
   };
   const free = async () => {
-    const purchase = await claimFree(listing);
-    showToast("Saved to your purchases", "success");
-    router.push(routes.purchase(purchase.id));
+    try {
+      const purchase = await claimFree(listing);
+      showToast("Saved to your purchases", "success");
+      router.push(routes.purchase(purchase.id));
+    } catch (cause) {
+      showToast(commerce ? paymentError(cause) : cause instanceof Error ? cause.message : "Could not download. Try again.", "error");
+    }
   };
 
   return (
@@ -98,14 +115,7 @@ export default function ListingScreen() {
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} scrollEnabled={!scrubbing}>
         <View style={styles.hero}>
-          <View>
-            <ListingArt artwork={listing.artwork} type={listing.type} size={124} rounded={radius.lg} />
-            {win ? (
-              <View style={styles.heroPlay}>
-                <PlayButton listing={listing} size={40} tone="volt" testID="listing-play" />
-              </View>
-            ) : null}
-          </View>
+          <ListingArt artwork={listing.artwork} type={listing.type} size={96} rounded={radius.lg} />
           <View style={styles.heroText}>
             <AppText variant="title" numberOfLines={3} accessibilityLabel={listing.title}>{listing.title}</AppText>
             <Pressable onPress={() => router.push(profileRoute(listing.producerId) as Href)} accessibilityRole="link" accessibilityLabel={`Open ${listing.producerName}'s profile`} style={styles.producer} testID="listing-producer">
@@ -122,6 +132,8 @@ export default function ListingScreen() {
             <FullPlayer listing={listing} onScrubbingChange={setScrubbing} testID="listing-player" />
           </View>
         ) : null}
+
+        {listing.type === "beat" && !own && beatId ? <RecordOver beatId={beatId} /> : null}
 
         {listing.bulkDeal ? (
           <View style={styles.deal}>
@@ -163,6 +175,8 @@ export default function ListingScreen() {
           ) : null}
         </View>
 
+        {own && commerce && media ? <ListingFiles listing={listing} /> : null}
+
         {listing.freeDownload ? (
           <View style={styles.freeRow}>
             <View style={styles.flex}>
@@ -202,15 +216,16 @@ export default function ListingScreen() {
       </ScrollView>
 
       {own ? (
-        <View style={styles.footer}>
+        <FooterBar style={styles.footer}>
           <View style={styles.footerPrice}>
             <AppText variant="meta" tone="secondary" numberOfLines={1}>Your listing</AppText>
             <AppText variant="title">{picked ? formatPrice(picked.priceCents) : ""}</AppText>
           </View>
+          {commerce ? <Button label="Payouts" variant="secondary" onPress={() => router.push(ROUTES.payouts as Href)} testID="listing-own-payouts" /> : null}
           <Button label="View your store" icon="storefront-outline" onPress={() => router.push(routes.store(listing.producerId))} testID="listing-own-store" />
-        </View>
+        </FooterBar>
       ) : picked ? (
-        <View style={styles.footer}>
+        <FooterBar style={styles.footer}>
           <View style={styles.footerPrice}>
             <AppText variant="meta" tone="secondary" numberOfLines={1}>{picked.name}</AppText>
             <AppText variant="title">{formatPrice(picked.priceCents)}</AppText>
@@ -223,13 +238,25 @@ export default function ListingScreen() {
           ) : (
             <Button label="Get it free now" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
           )}
-        </View>
+        </FooterBar>
       ) : null}
 
       <CompareSheet visible={compare} tiers={tiers} onClose={() => setCompare(false)} onPick={setOption} />
       <OfferSheet visible={offer} listing={listing} onClose={() => setOffer(false)} onSent={(amount) => { setOffer(false); showToast(`Offer of ${formatPrice(amount)} sent to ${listing.producerName}`, "success"); }} />
       <CartSheet visible={cartOpen} onClose={() => setCartOpen(false)} />
     </SafeAreaView>
+  );
+}
+
+/** Try the beat before paying for it: shown when the recorder can open this listing's beat. */
+function RecordOver({ beatId }: { beatId: string }) {
+  const router = useRouter();
+  const { load } = useBeatInfo(beatId);
+  if (load.status !== "ready") return null;
+  return (
+    <View style={styles.gutter}>
+      <Button label="Record over it first" variant="secondary" icon="mic" fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID="listing-record" />
+    </View>
   );
 }
 
@@ -277,10 +304,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.xs, paddingRight: spacing.sm, minHeight: layout.headerHeight },
   body: { paddingBottom: layout.scrollEnd, gap: spacing.lg },
   gutter: { paddingHorizontal: layout.gutter },
-  hero: { flexDirection: "row", gap: spacing.lg, paddingHorizontal: layout.gutter, alignItems: "flex-end" },
+  hero: { flexDirection: "row", gap: spacing.lg, paddingHorizontal: layout.gutter, alignItems: "center" },
   heroText: { flex: 1, gap: 2 },
   producer: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: layout.minTouch, alignSelf: "flex-start" },
-  heroPlay: { position: "absolute", right: spacing.sm, bottom: spacing.sm },
   deal: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: layout.gutter },
   section: { gap: spacing.md, paddingHorizontal: layout.gutter },
   sectionHead: { flexDirection: "row", alignItems: "center" },
@@ -291,9 +317,9 @@ const styles = StyleSheet.create({
   tag: { paddingVertical: 2 },
   moreBlock: { gap: spacing.xs },
   shelf: { gap: spacing.md, paddingHorizontal: layout.gutter },
-  footer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider, backgroundColor: color.canvas },
+  footer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   footerPrice: { flex: 1 },
   offer: { paddingHorizontal: layout.gutter, gap: spacing.md, paddingBottom: spacing.md },
-  offerInput: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 52, paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: layout.controlBorder, borderColor: color.outline },
+  offerInput: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 52, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   offerText: { ...textStyles.title, flex: 1, color: color.text, paddingVertical: 0 },
 });

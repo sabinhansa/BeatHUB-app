@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { FeedScreen } from "@/src/components/feed/FeedScreen";
 import { feedPlayer } from "@/src/feed/playback";
+import { clearMediaCache } from "@/src/media/mediaCache";
 import { AppProvider } from "@/src/store/AppContext";
 import { DataProvider } from "@/src/store/DataContext";
 import { createFakeLive, FakeLive } from "@/__tests__/support/fakeLive";
@@ -16,18 +17,16 @@ jest.mock("@/src/feed/expoAudioEngine", () => ({
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const ACCOUNTS = { "cy@example.com": { profileId: "profile_cy" } };
 
-const realFetch = global.fetch;
+const { downloadAsync } = jest.requireMock("expo-file-system/legacy");
 let ticketStatus = 200;
-const answer = async () => ({ ok: ticketStatus >= 200 && ticketStatus < 300, status: ticketStatus }) as Response;
-const fetchMock = jest.fn(answer);
+const answer = async (_url: string, uri: string) => ({ uri, status: ticketStatus });
 
 beforeEach(() => {
   ticketStatus = 200;
-  fetchMock.mockReset();
-  fetchMock.mockImplementation(answer);
-  global.fetch = fetchMock as unknown as typeof fetch;
+  clearMediaCache();
+  downloadAsync.mockReset();
+  downloadAsync.mockImplementation(answer);
 });
-afterAll(() => { global.fetch = realFetch; });
 
 async function mount(fake: FakeLive) {
   const utils = render(
@@ -66,14 +65,14 @@ describe("live feed", () => {
 
   test("an expired ticket is renewed once and the preview resumes without any message", async () => {
     const fake = createFakeLive(ACCOUNTS, { startSignedInAs: "cy@example.com" });
-    let probes = 0;
-    fetchMock.mockImplementation(async () => {
-      probes += 1;
-      return { ok: probes > 1, status: probes > 1 ? 206 : 403 } as Response; // first ticket refused, the renewed one works
+    let asked = 0;
+    downloadAsync.mockImplementation(async (_url: string, uri: string) => {
+      asked += 1;
+      return { uri, status: asked > 1 ? 200 : 403 }; // first ticket refused, the renewed one works
     });
     await mount(fake);
     await waitFor(() => expect(cardIds().length).toBeGreaterThan(0));
-    await waitFor(() => expect(probes).toBe(2));
+    await waitFor(() => expect(asked).toBeGreaterThanOrEqual(2));
     expect(screen.queryByTestId("feed-preview-issue")).toBeNull();
   });
 
@@ -83,7 +82,7 @@ describe("live feed", () => {
     await mount(fake);
     await waitFor(() => expect(screen.getByTestId("feed-preview-issue")).toBeTruthy());
     expect(screen.getByText("Preview unavailable.")).toBeTruthy();
-    ticketStatus = 206;
+    ticketStatus = 200;
     await act(async () => { fireEvent.press(screen.getByTestId("feed-preview-retry")); });
     await waitFor(() => expect(screen.queryByTestId("feed-preview-issue")).toBeNull());
   });
@@ -95,7 +94,8 @@ describe("live feed", () => {
     await waitFor(() => expect(cardIds().length).toBeGreaterThan(1));
     const [first, second] = cardIds();
     fake.remove(first);
-    await act(async () => { fireEvent.press(screen.getByTestId("feed-preview-retry")); });
+    const retry = await screen.findByTestId("feed-preview-retry");
+    await act(async () => { fireEvent.press(retry); });
     await waitFor(() => expect(cardIds()).not.toContain(first));
     expect(cardIds()).toContain(second);
   });

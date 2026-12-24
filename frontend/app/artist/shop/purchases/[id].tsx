@@ -7,9 +7,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { haptic, ListingArt, PressableScale } from "@/src/components/shop/common";
 import { FullPlayer } from "@/src/components/shop/FullPlayer";
+import { LivePurchase } from "@/src/components/shop/LivePurchase";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
-import { AppText, Button, EmptyState, Header } from "@/src/components/ui";
+import { AppText, Button, EmptyState, Header, LoadingState } from "@/src/components/ui";
 import { formatPrice, isLimit, termsSummary } from "@/src/data/shopPricing";
 import { easing, useCrossfade, usePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
@@ -22,7 +23,7 @@ export default function PurchaseDetail() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { purchases, getListing } = useData();
+  const { commerce, purchases, getListing } = useData();
   const purchase = purchases.find((p) => p.id === String(id));
   const [scrubbing, setScrubbing] = useState(false);
   useStopPreviewOnBlur();
@@ -33,6 +34,7 @@ export default function PurchaseDetail() {
     else router.replace(routes.purchases);
   };
 
+  if (!purchase && commerce && !commerce.purchasesReady) return <LoadingState label="Loading your purchase…" />;
   if (!purchase) {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
@@ -75,7 +77,7 @@ export default function PurchaseDetail() {
                 );
               })}
             </View>
-          ) : purchase.deliveryDays ? (
+          ) : purchase.record?.service ? null : purchase.deliveryDays ? (
             <AppText variant="meta" tone="secondary">Delivery in {purchase.deliveryDays} days. {purchase.producerName} will message you to start.</AppText>
           ) : (
             <AppText variant="meta" tone="secondary">Royalty free for your releases. Do not resell or share the files as they are.</AppText>
@@ -85,12 +87,16 @@ export default function PurchaseDetail() {
           ) : null}
         </View>
 
-        <View style={styles.group}>
-          <AppText variant="heading">Files</AppText>
-          {purchase.files.map((f) => <FileRow key={`${f.name}-${f.format}`} file={f} />)}
-        </View>
+        {purchase.record ? <LivePurchase purchase={purchase} record={purchase.record} /> : (
+          <>
+            <View style={styles.group}>
+              <AppText variant="heading">Files</AppText>
+              {purchase.files.map((f) => <FileRow key={`${f.name}-${f.format}`} file={f} />)}
+            </View>
 
-        <AppText variant="meta" tone="muted">Order <AppText variant="meta" tone="secondary" style={codeStyle}>{purchase.orderId.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}</AppText>. Demo files, nothing is downloaded to your device.</AppText>
+            <AppText variant="meta" tone="muted">Order <AppText variant="meta" tone="secondary" style={codeStyle}>{purchase.orderId.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}</AppText>. Demo files, nothing is downloaded to your device.</AppText>
+          </>
+        )}
         {listing ? <Button label="View in Shop" variant="secondary" onPress={() => router.push(routes.listing(listing.id))} /> : null}
       </ScrollView>
     </SafeAreaView>

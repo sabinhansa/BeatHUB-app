@@ -4,6 +4,14 @@ Update this list after each completion. Link implementation evidence and the Git
 
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
+| Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
+| Completed | Apply the schema to the hosted Supabase project. | Ten migrations, checked against the local schema. [Hosted project](hosted-supabase.md). |
+| Awaiting | Sign-in on the hosted project. | Needs the two Auth hooks and a mail service from the owner. [Settings](hosted-supabase.md#settings-to-finish-in-the-dashboard). |
+| Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
+| Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |
+| Completed locally | Checkout, licences, paid files, refunds, the fee and producer payouts. | [Contract](payments.md). The commerce verifier, app tests and a browser walkthrough passed against a local stand-in for Stripe. |
+| Awaiting | Run payments against Stripe's test mode, then deploy the function, webhooks and schedule. | Needs a Stripe test key and the owner's choices. [List](payments.md#before-real-money). |
+| Completed locally | Real sign-up, Sign in with Apple, sign-out on all devices and account deletion. | [Accounts](accounts.md). `playground verify` passed. Apple sign-in on a device waits for the Apple Developer account. |
 | Completed locally | Device entry and live feed: email OTP sign-in, restore, sign-out, live likes, saves and signed previews. | Issue #42, branch `sabinhansa/control-42-frontend-entry-f25f3ae3322f`. `verify` passed, the playground integration test passed 6 of 6, and an Android emulator walkthrough is captured. [Worker checkpoint](handoffs/task_b2486cb1eb50.md), evidence. A physical device and audible playback remain open. Account-isolation fix: [handoff](handoffs/task_5b44b6e75cb8.md). Sign-out and session-ownership fix: [handoff](handoffs/task_fd21bfe3b90b.md). |
 | Walkthrough complete locally | Independent Night Volt Android QA on integrated commit `b6681e8`. | Issue #36, findings and gates, [owner setup](try-the-app.md). Audible media, platform focus and physical-device QR acceptance remain open. |
 | Completed locally | Run and verify the multi-user playground with deterministic fixtures. | Issue #37, worker commit `7d994ae`. Two clean local runs, Windows lifecycle, collision and ownership checks passed. [Worker checkpoint](handoffs/task_f1e450d285f7.md). |
@@ -17,17 +25,14 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Artist demo recording and posting. | Backlog item 05 (P0, both, complex, needs a native development build). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Owner invite operations. | Backlog item 06 (P0, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Profile editing and avatars. | Backlog item 07 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Follows and Following lane. | Backlog item 08 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Search and filters. | Backlog item 09 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Comments and replies. | Backlog item 10 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Completed locally | Follows, Following, comments, search and first-stage Drops ranking. | Backlog items 08, 09, 10 and 18. Local `playground verify`, adapter and app tests passed. Post-type filters and follower lists remain. [Contract](feed.md). |
 | Awaiting | Invited share links. | Backlog item 11 (P1, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | In-app notifications. | Backlog item 12 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Collaboration requests. | Backlog item 13 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Producer analytics. | Backlog item 14 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Offline cache and playback recovery. | Backlog item 15 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Credits and licensing placeholders. | Backlog item 16 (P1, frontend, standard, no hosted sandbox). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Account deletion and export. | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | For You discovery ranking. | Backlog item 18 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Awaiting | Account data export. Deletion is done, see [Accounts](accounts.md). | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Opt-in inbox and DMs. | Backlog item 19 (P2, both, complex, hold for a product decision). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed | Verify Orca, subscription catalogs, GitHub access and prototype architecture. | Setup commit `d86116e`. See [Project state](PROJECT_STATE.md). |
 | Completed | Establish versioned instructions and recovery checkpoint. | Root [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md) and [Handoff](HANDOFF.md). |

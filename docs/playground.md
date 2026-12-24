@@ -33,6 +33,7 @@ When the app presents the OTP form, request a code for the assigned address. In 
    EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live
    EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.10:54721
    EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<local publishable key printed by up>
+   EXPO_PUBLIC_BEATHUB_INGEST_URL=http://192.168.1.10:54725
    ```
 
 4. From `frontend/`, run `corepack yarn install --frozen-lockfile` if needed, then `corepack yarn expo start --lan`. Open the Metro QR on each compatible client or development build. Check that each device reaches Metro and the API, signs in with its own address and plays the same beat preview. [Expo CLI](https://docs.expo.dev/more/expo-cli/)

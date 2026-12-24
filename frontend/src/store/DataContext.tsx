@@ -600,7 +600,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       throw cause;
     }
   }, [endIfDenied, remember]);
-  const media = useMediaState({ media: sandboxRepository.media, userId: profileId ?? undefined, saveDemo, inSession: postInSession });
+  const media = useMediaState({ media: sandboxRepository.media, userId, saveDemo, inSession: postInSession });
 
   const upsertBeat = useCallback(async (input: BeatDraftInput, submitForReview: boolean, existingId?: string) => {
     if (!user) throw new Error("A session is required to save a beat.");

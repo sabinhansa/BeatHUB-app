@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import type { Post } from "@/src/contracts/m1";
+import type { ListenSource } from "@/src/contracts/social";
+import { createListenTracker, Listen } from "@/src/feed/listening";
 import { audiblePost, feedPlayer } from "@/src/feed/playback";
 import { useLivePreview } from "@/src/feed/useLivePreview";
 
@@ -16,7 +18,11 @@ function useAppActive(): boolean {
   return active;
 }
 
-export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused: boolean, live: boolean) {
+/**
+ * `onListen` reports how long each post was really heard, once per visit (live sessions only), with
+ * the `source` it was opened from: by then the viewer may already be on the other tab.
+ */
+export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused: boolean, live: boolean, source: ListenSource, onListen?: (listen: Listen & { source: ListenSource }) => void) {
   const appActive = useAppActive();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pausedId, setPausedId] = useState<string | null>(null);
@@ -37,6 +43,17 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
   const next = live && currentActive ? posts[posts.findIndex((post) => post.id === currentActive) + 1] ?? null : null;
   const livePreview = useLivePreview(live, audible ? byId.get(audible) ?? null : null, { next });
 
+  const report = useRef(onListen);
+  report.current = onListen;
+  const visit = useRef<{ postId: string | null; source: ListenSource }>({ postId: null, source });
+  const [tracker] = useState(() => createListenTracker((listen) => report.current?.({ ...listen, source: visit.current.source })));
+  const onScreen = focused && appActive ? currentActive : null;
+  useEffect(() => {
+    tracker.show(onScreen);
+    if (visit.current.postId !== onScreen) visit.current = { postId: onScreen, source };
+  }, [onScreen, source, tracker]);
+  useEffect(() => () => tracker.show(null), [tracker]);
+
   const activeRef = useRef<string | null>(null);
   const onActiveChange = useCallback((post: Post | null) => {
     const id = post?.id ?? null;
@@ -56,5 +73,5 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
     setPausedId(null);
   }, []);
 
-  return { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback };
+  return { currentActive, audible, livePreview, onPlayed: live ? tracker.tick : undefined, onActiveChange, onTogglePlay, resetPlayback };
 }

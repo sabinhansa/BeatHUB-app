@@ -4,6 +4,7 @@ import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import {
   AppleCredential,
+  ContentRejectedError,
   DEFAULT_PAGE_LIMIT,
   ListingInputError,
   DeletionProof,
@@ -18,7 +19,9 @@ import {
   SandboxRepository,
   SandboxRepositoryError,
   SandboxShop,
+  SandboxSocial,
 } from "@/src/repositories/sandboxRepository";
+import { createLiveSocial } from "@/src/repositories/liveSocial";
 
 /** Error shape shared by supabase-js Auth, PostgREST and fetch failures. */
 export interface ClientError {
@@ -86,7 +89,7 @@ export function mapClientError(error: ClientError | unknown): SandboxRepositoryE
   if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
   if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
   const status = typeof e.status === "number" ? e.status : undefined;
-  if (status === 429) return new SandboxRepositoryError("rate_limited");
+  if (status === 429 || e.code === "54000") return new SandboxRepositoryError("rate_limited");
   if (status !== undefined && status >= 400 && status < 500 && status !== 408) return new SandboxRepositoryError("forbidden");
   return new SandboxRepositoryError("network");
 }
@@ -106,6 +109,7 @@ export interface LiveSandboxRepository extends SandboxRepository {
   readonly moderation: SandboxModeration;
   readonly profiles: SandboxProfiles;
   readonly shop: SandboxShop;
+  readonly social: SandboxSocial;
 }
 
 type Json = Record<string, any>;
@@ -125,7 +129,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     try {
       return await run();
     } catch (cause) {
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof ContentRejectedError) throw cause;
       throw mapClientError(cause);
     }
   };
@@ -197,6 +201,10 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     return { path: m.path, url: resolveUrl(m.url), contentType: m.contentType, bytes: m.bytes, durationSec: m.durationSec };
   };
 
+  /** Counts that only a server with the feed functions sends. */
+  const feedCounts = (counts: Json) =>
+    Object.fromEntries(["comments", "shares", "plays"].filter((key) => typeof counts[key] === "number").map((key) => [key, counts[key]]));
+
   /** A video without its size can't be framed, so it is left out and the post plays its audio. */
   const mapVideo = (value: unknown): VideoRef | null => {
     const video = mapMedia(value);
@@ -221,7 +229,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       audio,
       cover: mapMedia(p.cover),
       ...(p.video ? { video: mapVideo(p.video), poster: mapMedia(p.poster) } : {}),
-      counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0) },
+      counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0), ...feedCounts(counts) },
       viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
       ...(p.productId === undefined ? {} : { productId: typeof p.productId === "string" ? p.productId : null }),
     };
@@ -357,6 +365,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     if (reply.error) {
       const rejection = reply.error.code === "22023" ? LISTING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
       if (rejection) throw new ListingInputError(rejection);
+      if (reply.error.message === "objectionable_content") throw new ContentRejectedError();
       const failure = mapClientError(reply.error);
       if (DENIAL.includes(failure.code)) {
         const outcome = await denyOwner(session.user.id, owner, failure.code);
@@ -663,6 +672,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     media,
     profiles,
     shop,
+    social: createLiveSocial({ guard, read, pageArgs, mapPost, mapPage, mapCard }),
     getSession: () => guard(resolveSession),
     listPosts: (lane: Lane, options) =>
       guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),

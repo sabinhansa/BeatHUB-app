@@ -21,7 +21,7 @@ import type { ChatProfile, MessageAttachment } from "@/src/types/messages";
  */
 export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pkg?: string }) {
   const router = useRouter();
-  const { getListing, demos, chatPeople, listThreads, openThreadWith, sendMessage, messagesReady } = useData();
+  const { getListing, demos, chatPeople, listThreads, openThreadWith, sendMessage, messagesReady, recordShare } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const [note, setNote] = useState("");
@@ -61,10 +61,11 @@ export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pk
   const pick = async (person: ChatProfile) => {
     if (!attachment || busy) return;
     setBusy(true);
+    const shared = () => { if (kind === "beat" || kind === "demo") recordShare(id, "chat"); };
     try {
       const threadId = await openThreadWith(person.id);
       const text = note.trim();
-      void sendMessage(threadId, { attachment }).then(() => (text ? sendMessage(threadId, { text }) : undefined)).catch(() => showToast("Couldn't send that. Try again.", "error"));
+      void sendMessage(threadId, { attachment }).then(() => { shared(); return text ? sendMessage(threadId, { text }) : undefined; }).catch(() => showToast("Couldn't send that. Try again.", "error"));
       router.replace(threadRoute(threadId));
     } finally {
       setBusy(false);

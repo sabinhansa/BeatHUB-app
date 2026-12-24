@@ -13,6 +13,8 @@ export interface ProfileCard extends Profile {
   links: ProfileLinks;
   createdAt: string;
   counts: { posts: number; listings: number; followers: number; following: number; plays: number };
+  /** How the caller and this person follow each other. Only `get_person_v1` and the search functions send it. */
+  viewer?: { following: boolean; followedBy: boolean };
 }
 
 /** The part of a profile its owner edits outside sign-up. Omitted fields keep their value. */

@@ -58,6 +58,9 @@ export function client(accessToken) {
   });
 }
 
+/** The counts of a seeded post nobody has commented on, shared or played (docs/feed.md). */
+export const quiet = { comments: 0, shares: 0, plays: 0 };
+
 export function ok(result) {
   assert.equal(result.error, null, result.error?.message);
   return result.data;

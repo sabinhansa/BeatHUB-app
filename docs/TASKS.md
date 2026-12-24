@@ -24,9 +24,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Artist demo recording and posting. | Backlog item 05 (P0, both, complex, needs a native development build). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Owner invite operations. | Backlog item 06 (P0, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Profile editing and avatars. | Backlog item 07 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Follows and Following lane. | Backlog item 08 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Search and filters. | Backlog item 09 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Comments and replies. | Backlog item 10 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Completed locally | Follows, Following, comments, search and first-stage Drops ranking. | Backlog items 08, 09, 10 and 18. Local `playground verify`, adapter and app tests passed. Post-type filters and follower lists remain. [Contract](feed.md). |
 | Awaiting | Invited share links. | Backlog item 11 (P1, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | In-app notifications. | Backlog item 12 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Collaboration requests. | Backlog item 13 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
@@ -34,7 +32,6 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Offline cache and playback recovery. | Backlog item 15 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Credits and licensing placeholders. | Backlog item 16 (P1, frontend, standard, no hosted sandbox). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Account data export. Deletion is done, see [Accounts](accounts.md). | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | For You discovery ranking. | Backlog item 18 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Opt-in inbox and DMs. | Backlog item 19 (P2, both, complex, hold for a product decision). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed | Verify Orca, subscription catalogs, GitHub access and prototype architecture. | Setup commit `d86116e`. See [Project state](PROJECT_STATE.md). |
 | Completed | Establish versioned instructions and recovery checkpoint. | Root [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md) and [Handoff](HANDOFF.md). |

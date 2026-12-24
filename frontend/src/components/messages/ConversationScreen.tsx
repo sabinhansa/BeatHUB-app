@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { Href, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
@@ -11,14 +12,17 @@ import { GroupPosition, MessageBubble, TypingIndicator } from "@/src/components/
 import { Avatar, dayLabel, MESSAGES_HOME, sameDay } from "@/src/components/messages/parts";
 import { CartSheet } from "@/src/components/shop/CartSheet";
 import { useShopRoutes } from "@/src/components/shop/routes";
+import { sendProblem } from "@/src/components/messages/problems";
 import { useToast } from "@/src/components/ToastProvider";
-import { EmptyState, IconButton, LoadingState } from "@/src/components/ui";
+import { EmptyState, ErrorState, IconButton, LoadingState } from "@/src/components/ui";
 import { duration, easing, exit, haptic } from "@/src/motion";
 import { beatRoute, demoRoute } from "@/src/navigation/routes";
+import { useAppActive } from "@/src/hooks/useAppActive";
+import { showingConversation } from "@/src/notifications/push";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { avatar, color, layout, spacing, textStyles, weight } from "@/src/theme";
-import type { ChatMessage, MessageAttachment } from "@/src/types/messages";
+import type { ChatMessage, MessageAttachment, OfferAnswer } from "@/src/types/messages";
 
 /** Messages from one sender this close together read as one run. */
 const RUN_MS = 5 * 60_000;
@@ -48,25 +52,39 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const shop = useShopRoutes();
   const insets = useSafeAreaInsets();
   const { user } = useApp();
-  const { getThread, messagesReady, sendMessage, retryMessage, markRead, isTyping, respondToOffer, getListing, addToCart } = useData();
+  const {
+    getThread, threadStatus, watchThread, reloadThread, hasOlderMessages, loadOlderMessages, noteTyping,
+    sendMessage, retryMessage, markRead, isTyping, respondToOffer, getListing, loadListing, addToCart,
+  } = useData();
   const { showToast } = useToast();
   const summary = getThread(threadId);
+  const status = threadStatus(threadId);
   const [draft, setDraft] = useState("");
   const [sentKey, setSentKey] = useState(0);
   const [attach, setAttach] = useState(false);
   const [cart, setCart] = useState(false);
+  const [answering, setAnswering] = useState<string | null>(null);
   const input = useRef<TextInput>(null);
   const seen = useRef<Set<string> | null>(null);
-  if (seen.current === null && summary) seen.current = new Set(summary.thread.messages.map((m) => m.id));
+  const opened = useRef(new Date().toISOString());
+  // Only messages that arrive while the conversation is open animate in, not the history.
+  if (seen.current === null && summary && status === "ready") seen.current = new Set(summary.thread.messages.map((m) => m.id));
 
   const messages = summary?.thread.messages;
   const typing = isTyping(threadId);
   const rows = useMemo(() => (messages ? buildRows(messages).reverse() : []), [messages]);
 
-  // Reading the thread clears its unread marker, including replies that land while it is open.
+  useEffect(() => watchThread(threadId), [threadId, watchThread]);
+
+  // Reading the thread clears its unread marker, including replies that land while it is open. A
+  // screen left behind another tab, or an app in the background, has not been read.
+  const focused = useIsFocused();
+  const active = useAppActive();
+  useEffect(() => (focused ? showingConversation(threadId) : undefined), [focused, threadId]);
+  const unread = summary?.unread ?? 0;
   useEffect(() => {
-    if (summary && summary.unread > 0) markRead(threadId);
-  }, [markRead, summary, threadId]);
+    if (focused && active && status === "ready" && unread > 0) markRead(threadId);
+  }, [active, focused, markRead, status, threadId, unread]);
 
   // The composer rides the keyboard; the home-indicator inset folds away as it opens.
   const kb = useReanimatedKeyboardAnimation();
@@ -78,10 +96,19 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     try {
       await sendMessage(threadId, payload);
       setSentKey((k) => k + 1);
-    } catch {
-      showToast("Couldn't send that. Tap the message to retry.", "error");
+    } catch (cause) {
+      showToast(sendProblem(cause), "error");
     }
   }, [sendMessage, showToast, threadId]);
+
+  const retry = (messageId: string) => { retryMessage(threadId, messageId).catch((cause) => showToast(sendProblem(cause), "error")); };
+
+  const loadOlder = () => { loadOlderMessages(threadId).catch(() => showToast("Couldn't load older messages.", "error")); };
+
+  const write = (text: string) => {
+    setDraft(text);
+    if (text.trim()) noteTyping(threadId);
+  };
 
   const sendDraft = () => {
     const text = draft.trim();
@@ -101,37 +128,46 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     }
   };
 
-  const acceptOffer = async (message: ChatMessage) => {
-    const a = message.attachment;
-    if (a?.kind !== "offer") return;
-    const listing = getListing(a.listingId);
-    if (!listing) {
-      showToast("That listing is no longer in the Shop.", "error");
-      return;
-    }
-    respondToOffer(threadId, message.id, true);
-    haptic("success");
+  type Deal = Extract<MessageAttachment, { kind: "offer" | "service_request" }>;
+  const isBuyer = (a: Deal) => (a.buyerId ? a.buyerId === user?.id : getListing(a.listingId)?.producerId !== user?.id);
+
+  const addAccepted = async (a: Deal) => {
     try {
-      await addToCart(listing, a.tierId, a.priceCents);
+      const listing = getListing(a.listingId) ?? await loadListing(a.listingId);
+      if (!listing) {
+        showToast("That listing is no longer in the Shop.", "error");
+        return;
+      }
+      await addToCart(listing, a.kind === "offer" ? a.tierId : a.packageId, { priceCents: a.priceCents, offerId: a.offerId });
       setCart(true);
     } catch {
       showToast("Couldn't add it to your cart.", "error");
     }
   };
 
-  const addAccepted = async (a: Extract<MessageAttachment, { kind: "offer" }>) => {
-    const listing = getListing(a.listingId);
-    if (!listing) return;
-    await addToCart(listing, a.tierId, a.priceCents);
-    setCart(true);
+  const answer = async (message: ChatMessage, a: Deal, choice: OfferAnswer) => {
+    if (answering) return;
+    setAnswering(message.id);
+    try {
+      await respondToOffer(threadId, message.id, choice);
+      if (choice === "accepted") haptic("success");
+    } catch (cause) {
+      showToast(sendProblem(cause), "error");
+      return;
+    } finally {
+      setAnswering(null);
+    }
+    if (choice === "accepted" && isBuyer(a)) await addAccepted(a);
   };
 
-  if (!summary) {
+  if (!summary || status === "missing" || (status !== "ready" && summary.thread.messages.length <= 1)) {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <View style={styles.header}><IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} style={styles.back} /></View>
-        {messagesReady ? (
-          <EmptyState fill icon="chatbubbles-outline" title="This conversation is gone" message="It may have been deleted on this device." action={{ label: "Back to Messages", onPress: () => router.replace(MESSAGES_HOME) }} />
+        {status === "error" ? (
+          <ErrorState title="Couldn't open this conversation" message="Check your connection and try again." action={{ label: "Try again", onPress: () => reloadThread(threadId), testID: "conversation-retry" }} />
+        ) : status !== "loading" ? (
+          <EmptyState fill icon="chatbubbles-outline" title="This conversation is gone" message="It was deleted or is no longer available." action={{ label: "Back to Messages", onPress: () => router.replace(MESSAGES_HOME) }} />
         ) : (
           <LoadingState label="Opening…" />
         )}
@@ -163,6 +199,9 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
+        onEndReached={hasOlderMessages(threadId) ? loadOlder : undefined}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={hasOlderMessages(threadId) ? <LoadingState fill={false} label="Loading older messages…" /> : null}
         ListHeaderComponent={typing ? <TypingIndicator name={peer.name} /> : null}
         ListEmptyComponent={
           <View style={styles.start}>
@@ -176,20 +215,23 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
           const m = item.message;
           const own = m.senderId === viewerId;
           const a = m.attachment;
-          const offer = a?.kind === "offer" ? a : null;
-          const buyer = offer ? getListing(offer.listingId)?.producerId !== viewerId : false;
+          // A request in the fixture demo has no state and can't be answered.
+          const deal = a?.kind === "offer" || (a?.kind === "service_request" && a.state) ? a : null;
+          const received = deal && !own;
           return (
             <MessageBubble
               message={m}
               own={own}
               position={item.position}
-              animateIn={!seen.current?.has(m.id)}
-              onRetry={() => void retryMessage(threadId, m.id)}
+              animateIn={seen.current !== null && !seen.current.has(m.id) && m.createdAt > opened.current}
+              onRetry={() => retry(m.id)}
               card={a ? {
                 onOpen: () => open(a),
-                onAccept: offer && !own ? () => void acceptOffer(m) : undefined,
-                onDecline: offer && !own ? () => respondToOffer(threadId, m.id, false) : undefined,
-                onAddToCart: offer && own && buyer && offer.state === "accepted" ? () => void addAccepted(offer) : undefined,
+                onAccept: received ? () => void answer(m, deal, "accepted") : undefined,
+                onDecline: received ? () => void answer(m, deal, "declined") : undefined,
+                onWithdraw: deal?.offerId && own ? () => void answer(m, deal, "withdrawn") : undefined,
+                busy: answering === m.id,
+                onAddToCart: deal?.state === "accepted" && (own || deal.offerId) && isBuyer(deal) ? () => void addAccepted(deal) : undefined,
                 testID: `card-${m.id}`,
               } : undefined}
             />
@@ -199,11 +241,11 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
       />
 
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <Composer ref={input} value={draft} onChange={setDraft} onSend={sendDraft} onAttach={() => setAttach(true)} sentKey={sentKey} peerName={peer.name.split(" ")[0]} />
+        <Composer ref={input} value={draft} onChange={write} onSend={sendDraft} onAttach={() => setAttach(true)} sentKey={sentKey} peerName={peer.name.split(" ")[0]} />
       </View>
       <Animated.View style={spacer} />
 
-      <AttachSheet visible={attach} onClose={() => setAttach(false)} peerId={peer.id} viewerId={user?.id ?? null} onSend={(attachment) => void send({ attachment })} />
+      <AttachSheet visible={attach} onClose={() => setAttach(false)} peerId={peer.id} peerName={peer.name.split(" ")[0]} viewerId={user?.id ?? null} onSend={(attachment) => void send({ attachment })} />
       <CartSheet visible={cart} onClose={() => setCart(false)} />
     </SafeAreaView>
   );

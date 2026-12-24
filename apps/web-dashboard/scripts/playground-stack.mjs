@@ -375,7 +375,7 @@ export class Stack {
     this.cli(
       "start",
       "-x",
-      "studio,postgres-meta,edge-runtime,logflare,vector,supavisor,realtime,imgproxy",
+      "studio,postgres-meta,edge-runtime,logflare,vector,supavisor,imgproxy",
     );
     assert.ok(
       this.owned(),

@@ -630,7 +630,10 @@ export type Database = {
       attach_listing_file_v1: { Args: { kind: string; listing_id: string; master_path: string; name: string }; Returns: Json };
       cancel_purchase_v1: { Args: { item_id: string }; Returns: Json };
       claim_media_job_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
+      claim_push_receipts_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      claim_push_v1: { Args: { batch?: number }; Returns: Json };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
+      clear_conversation_v1: { Args: { conversation_id: string }; Returns: undefined };
       commerce_claim_work_v1: { Args: { job_limit?: number }; Returns: Json };
       commerce_close_checkout_v1: { Args: { order_id: string }; Returns: boolean };
       commerce_dispute_v1: { Args: { dispute: string; outcome: string; payment_intent: string }; Returns: undefined };
@@ -670,8 +673,11 @@ export type Database = {
       deliver_service_v1: { Args: { item_id: string; note: string }; Returns: Json };
       discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       finish_media_job_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
+      finish_push_receipts_v1: { Args: { checked: string[]; dead: string[] }; Returns: undefined };
+      finish_push_v1: { Args: { dead: string[]; done: number[]; tickets: Json }; Returns: undefined };
       finish_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       follow_profile_v1: { Args: { profile_id: string }; Returns: Json };
+      get_conversation_v1: { Args: { conversation_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
       get_order_v1: { Args: { order_id: string }; Returns: Json };
       get_person_v1: { Args: { profile_id: string }; Returns: Json };
@@ -679,8 +685,10 @@ export type Database = {
       get_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_report_v1: { Args: { report_id: string }; Returns: Json };
       handle_available_v1: { Args: { candidate: string }; Returns: boolean };
+      inbox_counts_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       like_post_v1: { Args: { post_id: string }; Returns: Json };
       list_comments_v1: { Args: { cursor?: string; page_limit?: number; post_id: string }; Returns: Json };
+      list_conversations_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_demos_for_beat_v1: { Args: { beat_id: string; cursor?: string; page_limit?: number }; Returns: Json };
       list_drops_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_followed_ids_v1: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -689,13 +697,18 @@ export type Database = {
       list_following_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_listing_files_v1: { Args: { listing_id: string }; Returns: Json };
       list_listings_v1: { Args: { cursor?: string; listing_type?: string; page_limit?: number; seller_id?: string }; Returns: Json };
+      list_messages_v1: { Args: { after_seq?: number; before_seq?: number; conversation_id: string; page_limit?: number }; Returns: Json };
       list_my_listings_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_notifications_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_people_v1: { Args: { page_limit?: number; search?: string }; Returns: Json };
       list_posts_v1: { Args: { cursor?: string; lane: string; page_limit?: number }; Returns: Json };
       list_profile_posts_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_purchases_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_reports_v1: { Args: { cursor?: string; page_limit?: number; status_filter?: string }; Returns: Json };
       list_sales_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_saved_beats_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      mark_conversation_v1: { Args: { conversation_id: string; opened?: boolean; up_to: number }; Returns: undefined };
+      mark_notifications_read_v1: { Args: { up_to: string }; Returns: undefined };
       media_master_v1: {
         Args: { master_path: string };
         Returns: {
@@ -707,12 +720,15 @@ export type Database = {
           sha256: string;
         }[];
       };
+      notification_preferences_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      open_conversation_v1: { Args: { profile_id: string }; Returns: Json };
       payout_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       purchase_file_v1: { Args: { file_id: string; item_id: string }; Returns: Json };
       quote_cart_v1: { Args: { items: Json; platform: string }; Returns: Json };
       record_feed_events_v1: { Args: { events: Json }; Returns: number };
       record_share_v1: { Args: { channel: string; post_id: string }; Returns: Json };
       refund_sale_v1: { Args: { item_id: string }; Returns: Json };
+      register_push_token_v1: { Args: { platform: string; token: string }; Returns: undefined };
       report_post_v1: { Args: { note?: string; post_id: string; reason_code: string }; Returns: Json };
       reserve_media_job_v1: {
         Args: { filename: string; mime: string; options?: Json; size_bytes: number; upload_id: string; upload_kind: string };
@@ -723,16 +739,23 @@ export type Database = {
         Returns: Json;
       };
       resolve_report_v1: { Args: { reason: string; report_id: string; status: string }; Returns: Json };
+      respond_to_offer_v1: { Args: { answer: string; offer_id: string }; Returns: Json };
       sandbox_access_v1: { Args: Record<PropertyKey, never>; Returns: string };
       save_beat_v1: { Args: { post_id: string }; Returns: Json };
       save_listing_v1: { Args: { listing: Json; publish: boolean }; Returns: Json };
       search_people_v1: { Args: { page_limit?: number; query: string }; Returns: Json };
       search_posts_v1: { Args: { cursor?: string; page_limit?: number; post_kind?: string; query: string }; Returns: Json };
+      send_message_v1: { Args: { attachment?: Json; body?: string; client_id: string; conversation_id: string }; Returns: Json };
       set_account_suspended_v1: { Args: { invite_id: string; reason: string; suspended: boolean }; Returns: Json };
       set_block_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
       set_comment_like_v1: { Args: { comment_id: string; liked: boolean }; Returns: Json };
+      set_conversation_muted_v1: { Args: { conversation_id: string; muted: boolean }; Returns: undefined };
       set_listing_status_v1: { Args: { listing_id: string; status: string }; Returns: Json };
       set_mute_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
+      set_notification_preferences_v1: {
+        Args: { activity?: boolean; messages?: boolean; offers?: boolean; sales?: boolean };
+        Returns: Json;
+      };
       set_post_removed_v1: { Args: { post_id: string; reason: string; removed: boolean }; Returns: Json };
       sweep_media_jobs_v1: {
         Args: Record<PropertyKey, never>;
@@ -750,6 +773,7 @@ export type Database = {
       };
       unfollow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       unlike_post_v1: { Args: { post_id: string }; Returns: Json };
+      unregister_push_token_v1: { Args: { token: string }; Returns: undefined };
       unsave_beat_v1: { Args: { post_id: string }; Returns: Json };
     };
     Enums: {

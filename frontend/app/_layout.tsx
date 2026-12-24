@@ -19,6 +19,7 @@ import { EntryProvider } from "@/src/auth/EntryContext";
 import { LiveSessionBridge } from "@/src/auth/LiveSessionBridge";
 import { RetirementGate } from "@/src/auth/RetirementGate";
 import { isColdStart, launchHandoffReady, launchMotion, markLaunchPlayed } from "@/src/launch/launchDecision";
+import { PushBridge } from "@/src/notifications/PushBridge";
 import { paymentTabResult } from "@/src/services/paymentPage";
 import { AppProvider, useApp } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
@@ -86,6 +87,7 @@ export default function RootLayout() {
                     <EntryProvider>
                       <StatusBar style="light" />
                       <LiveSessionBridge />
+                      <PushBridge />
                       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.canvas }, animation: "fade" }} />
                       <RetirementGate />
                       <LaunchGate />

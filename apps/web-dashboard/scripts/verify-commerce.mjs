@@ -18,33 +18,6 @@ assert.ok(secretKey, "Set the disposable stack's secret key");
 const one = (query) => sql(query).trim();
 const signedOut = client();
 
-// Messages arrive with another migration. Where a function is missing, a stand-in takes its place.
-sql(`
-  create table if not exists private.verify_notices (recipient uuid, kind text, order_id uuid);
-  create table if not exists private.verify_offers (id uuid primary key, buyer uuid, listing_id uuid,
-    option_key text, price_cents integer, used_by uuid);
-  do $do$ begin
-    if to_regprocedure('private.notify_v1(uuid,text,uuid,text,uuid,text)') is null then
-      create function private.notify_v1(recipient uuid, kind text, actor uuid, target_type text, target_id uuid, preview text)
-      returns void language sql as 'insert into private.verify_notices values (recipient, kind, target_id)';
-    end if;
-    if to_regprocedure('private.accepted_offer_v1(uuid,uuid)') is null then
-      create function private.accepted_offer_v1(offer uuid, by_buyer uuid)
-      returns table(listing_id uuid, option_key text, price_cents integer, currency text) stable language sql as
-      'select o.listing_id, o.option_key, o.price_cents, ''usd'' from private.verify_offers o
-        where o.id = offer and o.buyer = by_buyer and o.used_by is null';
-      create function private.mark_offer_used_v1(offer uuid, by_order uuid) returns boolean language sql as
-      'with used as (update private.verify_offers o set used_by = by_order where o.id = offer
-        and (o.used_by is null or o.used_by = by_order) returning 1) select exists (select from used)';
-    end if;
-  end $do$;
-  notify pgrst, 'reload schema';
-`);
-const standIn = (name) =>
-  one(
-    `select prosrc like '%verify_%' from pg_proc where proname = '${name}';`,
-  ) === "t";
-
 // Fresh accounts, because one of them is deleted along the way.
 const suffix = randomBytes(4).toString("hex");
 const startingMode = one("select signup_mode from private.account_settings;");
@@ -419,13 +392,13 @@ assert.equal(
   ),
   "1",
 );
-if (standIn("notify_v1"))
-  assert.equal(
-    one(
-      `select string_agg(kind, ',' order by kind) from private.verify_notices where order_id = '${orderId}';`,
-    ),
-    "order_paid,sale",
-  );
+assert.equal(
+  one(
+    `select string_agg(kind, ',' order by kind) from private.notifications
+     where target_type = 'order' and target_id = '${orderId}';`,
+  ),
+  "order_paid,sale",
+);
 
 const uploaded = await upload(`${seller.id}/${beat}-MP3.wav`);
 assert.ok(uploaded.ok, await uploaded.text());
@@ -618,23 +591,35 @@ const both = await Promise.all(
 );
 assert.deepEqual(both.map(({ status }) => status).sort(), [200, 409]);
 
-// 9. Offers have their own price and work once.
-if (standIn("accepted_offer_v1")) {
-  const offer = randomUUID();
-  sql(
-    `insert into private.verify_offers values ('${offer}', '${ana.id}', '${beat}', 'basic', 1500);`,
-  );
-  assert.equal(
-    await problem(ben, [line(beat, "basic", offer)]),
-    "offer_invalid",
-  );
-  const deal = await buy(ana, [line(beat, "basic", offer)]);
-  assert.equal(deal.order.totalCents, 1500);
-  assert.equal(
-    await problem(ana, [line(beat, "basic", offer)]),
-    "offer_invalid",
-  );
-}
+// 9. An offer accepted in a chat has its own price and works once, for its buyer only.
+const chat = ok(
+  await ana.sb.rpc("open_conversation_v1", { profile_id: seller.id }),
+);
+const proposal = ok(
+  await ana.sb.rpc("send_message_v1", {
+    conversation_id: chat.id,
+    client_id: randomUUID(),
+    attachment: {
+      kind: "offer",
+      listingId: beat,
+      optionKey: "basic",
+      priceCents: 1500,
+    },
+  }),
+);
+const { offerId } = proposal.attachment;
+const agreed = [line(beat, "basic", offerId)];
+assert.equal(await problem(ana, agreed), "offer_invalid", "not accepted yet");
+ok(
+  await seller.sb.rpc("respond_to_offer_v1", {
+    offer_id: offerId,
+    answer: "accepted",
+  }),
+);
+assert.equal(await problem(ben, agreed), "offer_invalid");
+const bargain = await buy(ana, agreed);
+assert.equal(bargain.order.totalCents, 1500);
+assert.equal(await problem(ana, agreed), "offer_invalid");
 
 // 10. Free items need no payment, and taking one again opens the first copy.
 const gift = await sell(seller, { basic: 2999 }, { freeDownload: true });

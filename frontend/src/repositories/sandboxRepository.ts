@@ -1,4 +1,5 @@
 import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
+import { MessagingError, SandboxMessaging } from "@/src/contracts/messages";
 import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, FileKind, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
 import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
@@ -23,6 +24,8 @@ export interface SandboxRepository {
   readonly profiles?: SandboxProfiles;
   /** The server's Shop catalog (docs/core-catalog.md). Fixtures leave it undefined. */
   readonly shop?: SandboxShop;
+  /** Conversations, offers and notifications between real accounts (docs/messages.md). Fixtures leave it undefined. */
+  readonly messaging?: SandboxMessaging;
   /** Payments, purchases and payouts (docs/payments.md). Fixtures leave it undefined and simulate them. */
   readonly commerce?: SandboxCommerce;
   /** Personal feeds, follows, comments, signals and search (docs/feed.md). Fixtures leave it undefined. */
@@ -235,6 +238,11 @@ export function toRepoError(cause: unknown): RepoError {
   return { code: "network", retryable: true };
 }
 
+/** The server understood the input and refused it. The caller shows why; retrying never helps. */
+export function isRefusal(cause: unknown): boolean {
+  return cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || cause instanceof ContentRejectedError || cause instanceof MessagingError;
+}
+
 /** Retries only retryable errors (network). Other codes surface immediately. */
 export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3): Promise<Value> {
   let last: unknown;
@@ -243,7 +251,7 @@ export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3):
       return await run();
     } catch (cause) {
       last = cause;
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || cause instanceof ContentRejectedError || !toRepoError(cause).retryable) throw cause;
+      if (isRefusal(cause) || !toRepoError(cause).retryable) throw cause;
     }
   }
   throw last;

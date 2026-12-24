@@ -24,7 +24,9 @@ import { createFixtureSearch } from "@/src/repositories/fixtureSearch";
 import { uuid } from "@/src/utils/uuid";
 import type { FeedEvent, FeedName, SearchSource, ShareChannel } from "@/src/contracts/social";
 import { MediaActions, useMediaState } from "@/src/store/useMediaState";
+import { useLiveInbox } from "@/src/store/useLiveInbox";
 import { MessagesState, useMessagesState } from "@/src/store/useMessagesState";
+import { NotificationsState, useNotificationsState } from "@/src/store/useNotificationsState";
 import { ShopState, useShopState } from "@/src/store/useShopState";
 import {
   AnalyticsEvent,
@@ -54,6 +56,8 @@ interface ProducerProfileView {
 export type FeedSignal = FeedEvent extends infer Event ? (Event extends FeedEvent ? Omit<Event, "id"> : never) : never;
 
 interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState, FollowsState, SearchSource {
+  /** What happened while you were away: likes, comments, offers, sales. */
+  notifications: NotificationsState;
   /**
    * The personal feeds. On a live session `drops` is ranked for this account and `following` comes
    * from the server. Fixtures answer both with every post, newest first, and `followingOnServer` is
@@ -831,8 +835,14 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const serverCommentCount = useCallback((id: string) => knownRef.current[id]?.counts.comments ?? 0, []);
   const liveComments = useLiveComments(liveSocial, user, serverCommentCount);
   const comments = social ? liveComments : localComments;
-  // Messages (lane M): threads seeded from fixtures, sends and simulated replies stored locally.
-  const messages = useMessagesState(user);
+  // Messages and notifications (lane M). Real conversations on a live session; the fixture demo has
+  // seeded threads with simulated replies, and those never run next to the live ones.
+  const messaging = sandboxRepository.messaging;
+  const liveInbox = useLiveInbox(useMemo(() => (messaging ? { messaging, profileId, run } : null), [messaging, profileId, run]));
+  const localMessages = useMessagesState(messaging ? null : user);
+  const localNotifications = useNotificationsState(messaging ? null : user);
+  const messages = liveInbox?.messages ?? localMessages;
+  const notifications = liveInbox?.notifications ?? localNotifications;
 
   const getProfile = useCallback((id: string): PublicProfile | null => {
     if (user && id === user.id) {
@@ -888,6 +898,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     recordSignal,
     recordShare,
     ...messages,
+    notifications,
     ready,
     loadedUserId,
     error,
@@ -935,7 +946,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [search, listFeed, social, recordSignal, recordShare, getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, media, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [search, listFeed, social, recordSignal, recordShare, getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, notifications, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, media, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

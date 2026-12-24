@@ -4,7 +4,7 @@ Buying, licence PDFs, paid-file delivery, exclusives, refunds, the platform fee 
 
 Reporting, blocking, takedown notices, a moderation queue, strikes, appeals, rights declarations, a data copy and draft legal pages are built and checked locally. The contact address and a lawyer's check are missing. See [Safety](safety.md).
 
-Feedback sent from a signed-in app is stored for the team and read at `/admin`. Checked locally, not on the hosted project yet. See [Feedback](feedback.md).
+Feedback sent from a signed-in app is stored for the team and read at `/admin`. Checked locally and, with rolled-back data, on the hosted project. No phone has sent any. See [Feedback](feedback.md).
 
 Uploads, recording and playback are real on a live session: beats, videos, covers, profile photos and takes recorded over a beat. Paid files stay in a private bucket. Verified on the local stack and in a browser, not on a phone or the hosted project. See [Media pipeline](media-pipeline.md).
 

@@ -4,20 +4,19 @@ _Last updated: 2026-06-28_
 
 What this web app does NOT do yet. Tracked here so we don't over-promise in conversations or in the UI.
 
-## Marketing site / waitlist
+## Landing page
 
-- **No email confirmation.** A waitlist submission writes to Postgres only. We do not send a "thanks for signing up" email yet. To add: wire a TanStack server function or a Supabase trigger to send via Resend / Postmark.
-- **No duplicate-protection on the form.** Someone can submit the same email twice. The DB has no unique constraint on `email` (intentional — people sometimes resubmit with corrections). Dedupe at export time.
-- **No CAPTCHA / spam protection.** The `INSERT` policy is open to anon, with only a regex check on email and a non-empty name. If we see spam, add hCaptcha or Turnstile in front of the form.
+- **No email confirmation.** A demo signup is stored in Postgres only. Nobody gets a "thanks for signing up" email, and the owner is not notified.
+- **No CAPTCHA.** The form takes at most 500 signups an hour, all visitors together. Someone who floods it can lock others out for that hour. If that happens, add Turnstile in front of the form.
 - **No analytics.** No PostHog / Plausible / GA wired up.
 - **No per-route OG images.** Routes have unique titles/descriptions but no images.
 
 ## Admin dashboard (`/admin`)
 
 - **Loads all rows at once.** No pagination or virtualisation. Fine at hundreds, will get painful at tens of thousands.
-- **No inline editing of waitlist fields.** Status + invite creation only; everything else is read-only from the UI.
-- **No bulk actions.** Can't multi-select rows to bulk-contact or bulk-invite.
-- **No saved filters or search.** Free-text genre filter + status filter only.
+- **No editing of signups.** Accept, deny or delete only.
+- **No bulk actions.** Can't multi-select rows.
+- **No saved filters or search.** Free-text genre filter only.
 - **Admin role granted manually via SQL** (see `admin-workflow.md`). No UI for managing admins.
 - **No audit log.** We don't record who exported a CSV, who approved a beat, or when.
 - **`beats.status` vocabulary is informal.** UI assumes `pending`/`approved`/`rejected` and treats `approved`/`published`/`live` as "approved". A producer portal that writes other statuses will not show up as approved.

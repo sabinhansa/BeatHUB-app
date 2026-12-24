@@ -90,6 +90,7 @@ async function verify(stack) {
     console.log(stack.runFixture("./verify-accounts.mjs", key, count));
     console.log(stack.runFixture("./verify-safety.mjs", key, count));
     console.log(stack.runFixture("./verify-feedback.mjs", key, count));
+    console.log(stack.runFixture("./verify-demo-signups.mjs", key, count));
     console.log(stack.runFixture("./verify-media-pipeline.mjs", key, count));
     console.log(stack.runFixture("./verify-messages.mjs", key, count));
     console.log(stack.runFixture("./verify-commerce.mjs", key, count));

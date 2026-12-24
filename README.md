@@ -37,7 +37,7 @@ All screens read data through one repository boundary (`DataContext`). By defaul
 
 ### Web dashboard (`apps/web-dashboard/`)
 
-A TanStack Start site with the landing page, artist and producer waitlists, and an admin dashboard (behind Supabase Auth and an admin role) for triaging signups, approving submitted beats, sending beta invites and exporting seed data. See [its docs](apps/web-dashboard/docs/project-overview.md).
+A TanStack Start site with the landing page, the demo signup, and an admin dashboard (behind Supabase Auth and an admin role) for triaging signups, approving submitted beats, sending beta invites and exporting seed data. See [its docs](apps/web-dashboard/docs/project-overview.md).
 
 ## Run it
 
@@ -81,7 +81,7 @@ bun run dev
 
 ```text
 frontend/               Expo mobile app (screens in app/, components and data layer in src/)
-apps/web-dashboard/     Landing page, waitlists and admin dashboard
+apps/web-dashboard/     Landing page, demo signup and admin dashboard
 fixtures/               SQL catalog fixture for the dashboard
 design/app-icon/        Source SVG for the app icon
 docs/                   Architecture, decisions, project state, demo script and screenshots
@@ -101,6 +101,6 @@ The rules the agents worked under are in [AGENTS.md](AGENTS.md) and [CLAUDE.md](
 - [Demo script](docs/DEMO_SCRIPT.md) and [motion rules](docs/motion.md)
 - [Engineering workflow](docs/engineering-workflow.md) and [model routing](docs/MODEL_ROUTING.md)
 - [Product roadmap](docs/management/ROADMAP.md) and [pilot checklist](docs/todo.md)
-- [Multi-user playground](docs/playground.md), [media pipeline](docs/media-pipeline.md), [payments](docs/payments.md), [messages and notifications](docs/messages.md), [sandbox media ingest](docs/sandbox-ingest.md), [sandbox moderation](docs/sandbox-moderation.md) [safety and legal pages](docs/safety.md) and [feedback](docs/feedback.md)
+- [Multi-user playground](docs/playground.md), [media pipeline](docs/media-pipeline.md), [payments](docs/payments.md), [messages and notifications](docs/messages.md), [sandbox media ingest](docs/sandbox-ingest.md), [sandbox moderation](docs/sandbox-moderation.md) [safety and legal pages](docs/safety.md), [feedback](docs/feedback.md) and [demo signups](docs/demo-signups.md)
 - [Hosted Supabase project](docs/hosted-supabase.md): what is online, the settings left to finish and how later migrations are applied
 - [Orca control service and dashboard](tools/engineering_control/README.md), [project management](docs/management/PROJECT_MANAGER.md) and [resource plan](docs/management/RESOURCE_PLAN.md)

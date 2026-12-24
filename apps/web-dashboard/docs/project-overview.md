@@ -20,9 +20,9 @@ BeatHub closes the loop: discovery → demo → license, all on mobile, all in m
 
 ## MVP scope
 
-See [`beta`](../src/routes/beta.tsx) page for the user-facing version, and `current-limitations.md` for what's intentionally out of scope.
+See `current-limitations.md` for what's intentionally out of scope.
 
-1. **Landing & waitlists** (this web app).
+1. **Landing page & demo signup** (this web app).
 2. **iOS beta**: swipe feed, beat previews, in-app recorder, save/share demos.
 3. **Producer web portal**: upload beat, cover, tags, BPM, key; basic analytics.
 
@@ -34,18 +34,15 @@ See [`beta`](../src/routes/beta.tsx) page for the user-facing version, and `curr
 
 ## Routes in this web app
 
-| Route        | Purpose                                          |
-| ------------ | ------------------------------------------------ |
-| `/`          | Landing page                                     |
-| `/beta`      | Beta explainer                                   |
-| `/artists`   | Artist waitlist form                             |
-| `/producers` | Producer waitlist form                           |
-| `/admin`     | Internal beta dashboard (auth + admin role gate) |
+| Route    | Purpose                                          |
+| -------- | ------------------------------------------------ |
+| `/`      | Landing page with the demo signup                |
+| `/admin` | Internal beta dashboard (auth + admin role gate) |
 
 ## Assumptions
 
 - The web app is the marketing + signup + admin surface only. The actual mobile/producer apps live outside this repo.
-- A small group of operators (the founders) will manually triage the waitlist and send invites by hand for the closed beta.
+- A small group of operators (the founders) will manually go through the signups and send invites by hand for the closed beta.
 - Approved beats from the `beats` table will be exported as JSON and shipped into the iOS app as seed fixtures.
 - One Supabase project for everything; no staging/production split yet.
 

@@ -9,29 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ProducersRouteImport } from './routes/producers'
-import { Route as BetaRouteImport } from './routes/beta'
-import { Route as ArtistsRouteImport } from './routes/artists'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LegalTakedownRouteImport } from './routes/legal.takedown'
 import { Route as LegalPageRouteImport } from './routes/legal.$page'
 
-const ProducersRoute = ProducersRouteImport.update({
-  id: '/producers',
-  path: '/producers',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BetaRoute = BetaRouteImport.update({
-  id: '/beta',
-  path: '/beta',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ArtistsRoute = ArtistsRouteImport.update({
-  id: '/artists',
-  path: '/artists',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -56,18 +38,12 @@ const LegalPageRoute = LegalPageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/artists': typeof ArtistsRoute
-  '/beta': typeof BetaRoute
-  '/producers': typeof ProducersRoute
   '/legal/$page': typeof LegalPageRoute
   '/legal/takedown': typeof LegalTakedownRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/artists': typeof ArtistsRoute
-  '/beta': typeof BetaRoute
-  '/producers': typeof ProducersRoute
   '/legal/$page': typeof LegalPageRoute
   '/legal/takedown': typeof LegalTakedownRoute
 }
@@ -75,75 +51,26 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
-  '/artists': typeof ArtistsRoute
-  '/beta': typeof BetaRoute
-  '/producers': typeof ProducersRoute
   '/legal/$page': typeof LegalPageRoute
   '/legal/takedown': typeof LegalTakedownRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/admin'
-    | '/artists'
-    | '/beta'
-    | '/producers'
-    | '/legal/$page'
-    | '/legal/takedown'
+  fullPaths: '/' | '/admin' | '/legal/$page' | '/legal/takedown'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/admin'
-    | '/artists'
-    | '/beta'
-    | '/producers'
-    | '/legal/$page'
-    | '/legal/takedown'
-  id:
-    | '__root__'
-    | '/'
-    | '/admin'
-    | '/artists'
-    | '/beta'
-    | '/producers'
-    | '/legal/$page'
-    | '/legal/takedown'
+  to: '/' | '/admin' | '/legal/$page' | '/legal/takedown'
+  id: '__root__' | '/' | '/admin' | '/legal/$page' | '/legal/takedown'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
-  ArtistsRoute: typeof ArtistsRoute
-  BetaRoute: typeof BetaRoute
-  ProducersRoute: typeof ProducersRoute
   LegalPageRoute: typeof LegalPageRoute
   LegalTakedownRoute: typeof LegalTakedownRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/producers': {
-      id: '/producers'
-      path: '/producers'
-      fullPath: '/producers'
-      preLoaderRoute: typeof ProducersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/beta': {
-      id: '/beta'
-      path: '/beta'
-      fullPath: '/beta'
-      preLoaderRoute: typeof BetaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/artists': {
-      id: '/artists'
-      path: '/artists'
-      fullPath: '/artists'
-      preLoaderRoute: typeof ArtistsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -178,9 +105,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
-  ArtistsRoute: ArtistsRoute,
-  BetaRoute: BetaRoute,
-  ProducersRoute: ProducersRoute,
   LegalPageRoute: LegalPageRoute,
   LegalTakedownRoute: LegalTakedownRoute,
 }

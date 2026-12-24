@@ -172,6 +172,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
               "Safety records: people you block or mute, reports you send, decisions about your content and your appeals.",
               "What you confirm about your rights when you upload, including the samples you declare.",
               "Feedback you send us from the app, with your app version.",
+              "What you leave on our website to join the demo: your name, your email address, a link if you add one, and our answer.",
             ],
           },
           {
@@ -188,6 +189,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
               "To order the feed. We use what you play, like, save and follow. This is our legitimate interest in showing you music you care about. You can object to it.",
               "To keep people safe, stop abuse and handle copyright claims. This is our legitimate interest, and in some cases a legal duty.",
               "To send you sign-in codes and notices about your account.",
+              "To decide who joins the demo and write back to people who asked to. You asked us to, and you can take that back at any time.",
             ],
           },
           { text: "We do not sell your data and we show no ads." },
@@ -231,6 +233,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
           {
             list: [
               "Your account and content: until you delete them.",
+              "A request to join the demo: until you ask us to delete it, or delete the account with the same address.",
               "Uploaded files: removed from storage shortly after you delete the post or the account.",
               "Reports: two years after they are handled. If you delete your account, your name, your note and your reported words are removed from them at once.",
               "Takedown notices: three years after they are handled, in case of a legal claim.",

@@ -17,8 +17,12 @@ assert.deepEqual(
   rows(
     `select p.oid::regprocedure::text from ${FUNCTIONS} and has_function_privilege('anon', p.oid, 'execute') order by 1;`,
   ),
-  ["submit_takedown_notice_v1(jsonb)", "takedown_notice_status_v1(uuid,text)"],
-  "signed-out visitors may only send a takedown notice and check it",
+  [
+    "submit_demo_signup_v1(text,text,text)",
+    "submit_takedown_notice_v1(jsonb)",
+    "takedown_notice_status_v1(uuid,text)",
+  ],
+  "signed-out visitors may only ask to join the demo, send a takedown notice and check it",
 );
 assert.deepEqual(
   rows(`select p.oid::regprocedure from ${FUNCTIONS} and p.prosecdef
@@ -33,15 +37,15 @@ assert.deepEqual(
   [],
   "a view must apply the reader's own rules",
 );
-// Clients write to these tables directly. Everything else goes through a function. The waitlists
-// belong to the public website, where signed-out visitors add themselves.
+// Members write to these tables directly, and row rules decide which rows. Everything else goes
+// through a function. Signed-out visitors write to no table at all.
 const writable = (role) =>
   rows(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where c.relkind in ('r', 'v') and n.nspname in ${APP}
       and (has_table_privilege('${role}', c.oid, 'insert, update, delete')
         or has_any_column_privilege('${role}', c.oid, 'insert, update'))
     order by 1;`);
-assert.deepEqual(writable("anon"), ["artist_waitlist", "producer_waitlist"]);
+assert.deepEqual(writable("anon"), []);
 assert.deepEqual(writable("authenticated"), [
   "artist_waitlist",
   "beats",

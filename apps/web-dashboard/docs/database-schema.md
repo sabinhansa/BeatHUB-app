@@ -25,7 +25,7 @@ Postgres on Supabase. Row-level security is enabled on every public table (an ev
 
 **RLS**
 
-- `INSERT` — anyone (anon + authenticated), but `WITH CHECK` requires non-empty `name` (1–200 chars) and a valid-looking `email` (5–320 chars, matches `^[^@\s]+@[^@\s]+\.[^@\s]+$`).
+- `INSERT`: nobody since `20261224210000`, when [demo signups](../../../docs/demo-signups.md) replaced both waitlists. The older policy stays, whose `WITH CHECK` requires non-empty `name` (1–200 chars) and a valid-looking `email` (5–320 chars, matches `^[^@\s]+@[^@\s]+\.[^@\s]+$`).
 - `SELECT` / `UPDATE` / `DELETE` — admins only (`private.has_role(auth.uid(), 'admin')`).
 
 ## `producer_waitlist`
@@ -47,7 +47,7 @@ Postgres on Supabase. Row-level security is enabled on every public table (an ev
 | `status`            | text NOT NULL | `new` / `contacted` / `accepted` / `rejected` (default `new`) |
 | `contacted_at`      | timestamptz   |                                                               |
 
-**RLS** — same shape as `artist_waitlist` (validated public INSERT, admin-only reads/writes).
+**RLS** — same shape as `artist_waitlist` (no INSERT, admin-only reads/writes).
 
 ## `beta_invites`
 
@@ -59,7 +59,7 @@ Postgres on Supabase. Row-level security is enabled on every public table (an ev
 | `role`       | text NOT NULL | `artist` or `producer`                              |
 | `status`     | text NOT NULL | `pending` / `sent` / `accepted` (default `pending`) |
 
-**RLS** — admins only for all operations. The admin UI inserts an invite when you click **+ invite** on a waitlist row.
+**RLS** — admins only for all operations. The admin UI inserts an invite when you accept a demo signup.
 
 ## Product tables (used by mobile + producer portal, not by this web app)
 

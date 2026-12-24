@@ -1,25 +1,27 @@
-import logoAsset from "@/assets/bheuabt-logo.png.asset.json";
-
 type BrandLogoProps = {
   className?: string;
   height?: number;
 };
 
-/** BeatHub wordmark image — "B h E u A b T". */
+/** The Play B mark and the BeatHUB wordmark, as in the app. */
 export function BrandLogo({ className = "", height = 36 }: BrandLogoProps) {
   return (
-    <img
-      src={logoAsset.url}
-      alt="BeatHub"
-      height={height}
-      style={{ height, width: "auto" }}
-      className={`inline-block select-none ${className}`}
-      draggable={false}
-    />
+    <span
+      className={`inline-flex select-none items-center gap-2.5 ${className}`}
+    >
+      <img
+        src="/mark.svg"
+        alt=""
+        width={height}
+        height={height}
+        draggable={false}
+      />
+      <span
+        className="font-black leading-none"
+        style={{ fontSize: height * 0.62, letterSpacing: "-0.045em" }}
+      >
+        BeatHUB
+      </span>
+    </span>
   );
-}
-
-/** Compact mark — same wordmark, smaller. */
-export function BrandMark({ size = 32 }: { size?: number }) {
-  return <BrandLogo height={size} />;
 }

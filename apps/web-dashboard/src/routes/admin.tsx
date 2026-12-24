@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { DemoSignups } from "@/components/demo-signups";
 import { FeedbackInbox } from "@/components/feedback-inbox";
 import { Moderation } from "@/components/moderation";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
@@ -16,48 +17,14 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Tab =
+  | "signups"
   | "dashboard"
-  | "artists"
-  | "producers"
   | "beats"
   | "approved"
   | "invites"
   | "feedback"
   | "moderation";
-type WaitlistStatus = "new" | "contacted" | "accepted" | "rejected";
 
-interface ArtistRow {
-  id: string;
-  created_at: string;
-  name: string;
-  email: string;
-  artist_name: string;
-  genre: string | null;
-  location: string | null;
-  music_links: string | null;
-  buys_beats: boolean | null;
-  current_platforms: string | null;
-  wants_beta: boolean | null;
-  notes: string | null;
-  status: WaitlistStatus;
-  contacted_at: string | null;
-}
-interface ProducerRow {
-  id: string;
-  created_at: string;
-  name: string;
-  email: string;
-  producer_name: string;
-  genres: string | null;
-  links: string | null;
-  beta_beat_count: number | null;
-  sells_beats: boolean | null;
-  current_platforms: string | null;
-  biggest_problem: string | null;
-  notes: string | null;
-  status: WaitlistStatus;
-  contacted_at: string | null;
-}
 interface InviteRow {
   id: string;
   created_at: string;
@@ -166,8 +133,8 @@ function AdminPage() {
           </span>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Not for public use. Waitlist, beat submissions, and invites for the
-          BeatHub closed beta.
+          Not for public use. Demo signups, beat submissions, invites, feedback
+          and moderation.
         </p>
 
         {authState === "loading" && (
@@ -286,38 +253,18 @@ function AdminPage() {
   );
 }
 
-const STATUS_OPTIONS: WaitlistStatus[] = [
-  "new",
-  "contacted",
-  "accepted",
-  "rejected",
-];
-
 function AdminTables() {
-  const [tab, setTab] = useState<Tab>("dashboard");
-  const [artists, setArtists] = useState<ArtistRow[]>([]);
-  const [producers, setProducers] = useState<ProducerRow[]>([]);
+  const [tab, setTab] = useState<Tab>("signups");
   const [invites, setInvites] = useState<InviteRow[]>([]);
   const [beats, setBeats] = useState<BeatRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [genreFilter, setGenreFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | WaitlistStatus>(
-    "all",
-  );
 
   async function load() {
     setLoading(true);
     setErr(null);
-    const [a, p, i, b] = await Promise.all([
-      supabase
-        .from("artist_waitlist")
-        .select("*")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("producer_waitlist")
-        .select("*")
-        .order("created_at", { ascending: false }),
+    const [i, b] = await Promise.all([
       supabase
         .from("beta_invites")
         .select("*")
@@ -327,11 +274,7 @@ function AdminTables() {
         .select("*")
         .order("created_at", { ascending: false }),
     ]);
-    if (a.error || p.error || i.error || b.error) {
-      setErr((a.error || p.error || i.error || b.error)!.message);
-    }
-    setArtists((a.data as ArtistRow[]) || []);
-    setProducers((p.data as ProducerRow[]) || []);
+    if (i.error || b.error) setErr((i.error || b.error)!.message);
     setInvites((i.data as InviteRow[]) || []);
     setBeats((b.data as BeatRow[]) || []);
     setLoading(false);
@@ -339,46 +282,6 @@ function AdminTables() {
   useEffect(() => {
     load();
   }, []);
-
-  async function updateStatus(
-    table: "artist_waitlist" | "producer_waitlist",
-    id: string,
-    status: WaitlistStatus,
-  ) {
-    const patch: { status: WaitlistStatus; contacted_at?: string | null } = {
-      status,
-    };
-    if (status === "contacted") patch.contacted_at = new Date().toISOString();
-    const { error } = await supabase.from(table).update(patch).eq("id", id);
-    if (error) {
-      setErr(error.message);
-      return;
-    }
-    if (table === "artist_waitlist") {
-      setArtists((rows) =>
-        rows.map((r) => (r.id === id ? ({ ...r, ...patch } as ArtistRow) : r)),
-      );
-    } else {
-      setProducers((rows) =>
-        rows.map((r) =>
-          r.id === id ? ({ ...r, ...patch } as ProducerRow) : r,
-        ),
-      );
-    }
-  }
-
-  async function inviteFromRow(emailVal: string, role: "artist" | "producer") {
-    const { data, error } = await supabase
-      .from("beta_invites")
-      .insert({ email: emailVal, role, status: "pending" })
-      .select()
-      .single();
-    if (error) {
-      setErr(error.message);
-      return;
-    }
-    setInvites((rows) => [data as InviteRow, ...rows]);
-  }
 
   async function updateInviteStatus(id: string, status: InviteRow["status"]) {
     const { error } = await supabase
@@ -406,46 +309,13 @@ function AdminTables() {
     setBeats((rows) => rows.map((r) => (r.id === id ? { ...r, status } : r)));
   }
 
-  const allGenres = useMemo(() => {
-    const set = new Set<string>();
-    if (tab === "artists")
-      artists.forEach((r) =>
-        r.genre?.split(/[,/]/).forEach((g) => {
-          const t = g.trim();
-          if (t) set.add(t);
-        }),
-      );
-    if (tab === "producers")
-      producers.forEach((r) =>
-        r.genres?.split(/[,/]/).forEach((g) => {
-          const t = g.trim();
-          if (t) set.add(t);
-        }),
-      );
-    if (tab === "beats" || tab === "approved")
-      beats.forEach((r) => {
-        const t = r.genre?.trim();
-        if (t) set.add(t);
-      });
-    return Array.from(set).sort();
-  }, [tab, artists, producers, beats]);
-
-  function filterRows<T extends { status: WaitlistStatus }>(
-    rows: T[],
-    genreOf: (r: T) => string | null,
-  ) {
-    return rows.filter((r) => {
-      if (statusFilter !== "all" && r.status !== statusFilter) return false;
-      if (genreFilter) {
-        const g = (genreOf(r) || "").toLowerCase();
-        if (!g.includes(genreFilter.toLowerCase())) return false;
-      }
-      return true;
-    });
-  }
-
-  const filteredArtists = filterRows(artists, (r) => r.genre);
-  const filteredProducers = filterRows(producers, (r) => r.genres);
+  const allGenres = useMemo(
+    () =>
+      Array.from(
+        new Set(beats.map((r) => r.genre?.trim()).filter((g) => !!g)),
+      ).sort(),
+    [beats],
+  );
 
   const approvedBeats = useMemo(
     () => beats.filter((b) => b.status && APPROVED_STATUSES.has(b.status)),
@@ -471,9 +341,8 @@ function AdminTables() {
   );
 
   const tabsList: { id: Tab; label: string; count?: number }[] = [
+    { id: "signups", label: "Signups" },
     { id: "dashboard", label: "Dashboard" },
-    { id: "artists", label: "Artists", count: artists.length },
-    { id: "producers", label: "Producers", count: producers.length },
     { id: "beats", label: "Beat submissions", count: beats.length },
     { id: "approved", label: "Approved beats", count: approvedBeats.length },
     { id: "invites", label: "Invites", count: invites.length },
@@ -481,12 +350,7 @@ function AdminTables() {
     { id: "moderation", label: "Moderation" },
   ];
 
-  const showFilters =
-    tab === "artists" ||
-    tab === "producers" ||
-    tab === "beats" ||
-    tab === "approved";
-  const showStatusFilter = tab === "artists" || tab === "producers";
+  const showFilters = tab === "beats" || tab === "approved";
 
   return (
     <div className="mt-8">
@@ -538,50 +402,25 @@ function AdminTables() {
               ))}
             </datalist>
           </div>
-          {showStatusFilter && (
-            <div className="flex items-center gap-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground">
-                Status
-              </label>
-              <select
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as typeof statusFilter)
-                }
-                className="rounded-md border border-border bg-input/40 px-2.5 py-1.5 text-sm outline-none focus:border-primary"
-              >
-                <option value="all">All</option>
-                {STATUS_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {(genreFilter || statusFilter !== "all") && (
+          {genreFilter && (
             <button
-              onClick={() => {
-                setGenreFilter("");
-                setStatusFilter("all");
-              }}
+              onClick={() => setGenreFilter("")}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
               Clear filters
             </button>
           )}
           <ExportButtons
-            tab={tab}
-            artists={filteredArtists}
-            producers={filteredProducers}
-            beats={filteredBeats}
-            approved={filteredApproved}
+            rows={tab === "beats" ? filteredBeats : filteredApproved}
+            filename={tab === "beats" ? "beat-submissions" : "approved-beats"}
           />
         </div>
       )}
 
       {err && <p className="mt-4 text-sm text-destructive">{err}</p>}
-      {tab === "feedback" ? (
+      {tab === "signups" ? (
+        <DemoSignups onSignOut={() => supabase.auth.signOut()} />
+      ) : tab === "feedback" ? (
         <FeedbackInbox onSignOut={() => supabase.auth.signOut()} />
       ) : tab === "moderation" ? (
         <Moderation onSignOut={() => supabase.auth.signOut()} />
@@ -589,24 +428,10 @@ function AdminTables() {
         <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
       ) : tab === "dashboard" ? (
         <DashboardView
-          artists={artists}
-          producers={producers}
           beats={beats}
           approved={approvedBeats}
           invites={invites}
           onJump={setTab}
-        />
-      ) : tab === "artists" ? (
-        <ArtistTable
-          rows={filteredArtists}
-          onStatus={(id, s) => updateStatus("artist_waitlist", id, s)}
-          onInvite={(email) => inviteFromRow(email, "artist")}
-        />
-      ) : tab === "producers" ? (
-        <ProducerTable
-          rows={filteredProducers}
-          onStatus={(id, s) => updateStatus("producer_waitlist", id, s)}
-          onInvite={(email) => inviteFromRow(email, "producer")}
         />
       ) : tab === "beats" ? (
         <BeatTable rows={filteredBeats} onStatus={updateBeatStatus} />
@@ -626,32 +451,16 @@ function AdminTables() {
 // ============ Dashboard ============
 
 function DashboardView({
-  artists,
-  producers,
   beats,
   approved,
   invites,
   onJump,
 }: {
-  artists: ArtistRow[];
-  producers: ProducerRow[];
   beats: BeatRow[];
   approved: BeatRow[];
   invites: InviteRow[];
   onJump: (t: Tab) => void;
 }) {
-  const artistsContacted = artists.filter(
-    (a) => a.status === "contacted" || a.contacted_at,
-  ).length;
-  const producersContacted = producers.filter(
-    (p) => p.status === "contacted" || p.contacted_at,
-  ).length;
-  const artistsAccepted = artists.filter((a) => a.status === "accepted").length;
-  const producersAccepted = producers.filter(
-    (p) => p.status === "accepted",
-  ).length;
-  const wantsBeta = artists.filter((a) => a.wants_beta).length;
-
   const topGenres = useMemo(() => {
     const counts = new Map<string, number>();
     const bump = (s: string | null | undefined) => {
@@ -661,29 +470,17 @@ function DashboardView({
         if (t) counts.set(t, (counts.get(t) || 0) + 1);
       });
     };
-    artists.forEach((a) => bump(a.genre));
-    producers.forEach((p) => bump(p.genres));
     beats.forEach((b) => bump(b.genre));
     return Array.from(counts.entries())
       .sort((x, y) => y[1] - x[1])
       .slice(0, 8);
-  }, [artists, producers, beats]);
+  }, [beats]);
 
   return (
     <div className="mt-6 space-y-6">
       <section>
-        <h2 className="font-display text-lg font-semibold">Waitlist summary</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Metric
-            label="Total artists"
-            value={artists.length}
-            onClick={() => onJump("artists")}
-          />
-          <Metric
-            label="Total producers"
-            value={producers.length}
-            onClick={() => onJump("producers")}
-          />
+        <h2 className="font-display text-lg font-semibold">Summary</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3">
           <Metric
             label="Beat submissions"
             value={beats.length}
@@ -693,14 +490,6 @@ function DashboardView({
             label="Approved beats"
             value={approved.length}
             onClick={() => onJump("approved")}
-          />
-          <Metric label="Producers contacted" value={producersContacted} />
-          <Metric label="Artists accepted" value={artistsAccepted} />
-          <Metric label="Producers accepted" value={producersAccepted} />
-          <Metric
-            label="Want mobile beta"
-            value={wantsBeta}
-            hint={`of ${artists.length} artists`}
           />
         </div>
       </section>
@@ -739,35 +528,19 @@ function DashboardView({
 
         <div className="rounded-2xl border border-border bg-card p-5">
           <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Pipeline
+            Invites
           </h3>
           <dl className="mt-3 space-y-2 text-sm">
             <Row
-              label="Artists contacted"
-              value={`${artistsContacted} / ${artists.length}`}
-            />
-            <Row
-              label="Artists accepted"
-              value={`${artistsAccepted} / ${artists.length}`}
-            />
-            <Row
-              label="Producers contacted"
-              value={`${producersContacted} / ${producers.length}`}
-            />
-            <Row
-              label="Producers accepted"
-              value={`${producersAccepted} / ${producers.length}`}
-            />
-            <Row
-              label="Invites pending"
+              label="Pending"
               value={invites.filter((i) => i.status === "pending").length}
             />
             <Row
-              label="Invites sent"
+              label="Sent"
               value={invites.filter((i) => i.status === "sent").length}
             />
             <Row
-              label="Invites accepted"
+              label="Accepted"
               value={invites.filter((i) => i.status === "accepted").length}
             />
           </dl>
@@ -894,37 +667,13 @@ function SeedJsonBlock({ approved }: { approved: BeatRow[] }) {
 // ============ Export helpers ============
 
 function ExportButtons({
-  tab,
-  artists,
-  producers,
-  beats,
-  approved,
+  rows: beats,
+  filename,
 }: {
-  tab: Tab;
-  artists: ArtistRow[];
-  producers: ProducerRow[];
-  beats: BeatRow[];
-  approved: BeatRow[];
+  rows: BeatRow[];
+  filename: string;
 }) {
-  const rows: Record<string, unknown>[] = (tab === "artists"
-    ? artists
-    : tab === "producers"
-      ? producers
-      : tab === "beats"
-        ? beats
-        : tab === "approved"
-          ? approved
-          : []) as unknown as Record<string, unknown>[];
-  const filename =
-    tab === "artists"
-      ? "artists-waitlist"
-      : tab === "producers"
-        ? "producers-waitlist"
-        : tab === "beats"
-          ? "beat-submissions"
-          : tab === "approved"
-            ? "approved-beats"
-            : "export";
+  const rows = beats as unknown as Record<string, unknown>[];
   if (!rows.length)
     return (
       <span className="ml-auto text-xs text-muted-foreground">
@@ -1011,194 +760,6 @@ function TabBtn({
     >
       {children}
     </button>
-  );
-}
-
-function StatusBadge({ s }: { s: WaitlistStatus }) {
-  const cls: Record<WaitlistStatus, string> = {
-    new: "bg-surface text-muted-foreground border-border",
-    contacted: "bg-accent/15 text-accent border-accent/40",
-    accepted: "bg-primary/15 text-primary border-primary/40",
-    rejected: "bg-destructive/15 text-destructive border-destructive/40",
-  };
-  return (
-    <span
-      className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${cls[s]}`}
-    >
-      {s}
-    </span>
-  );
-}
-
-function ActionMenu({
-  current,
-  onStatus,
-  onInvite,
-}: {
-  current: WaitlistStatus;
-  onStatus: (s: WaitlistStatus) => void;
-  onInvite: () => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {STATUS_OPTIONS.filter((s) => s !== current).map((s) => (
-        <button
-          key={s}
-          onClick={() => onStatus(s)}
-          className="rounded-md border border-border px-2 py-1 text-xs hover:border-primary/60 hover:text-primary"
-        >
-          {s === "contacted"
-            ? "✉ contacted"
-            : s === "accepted"
-              ? "✓ accept"
-              : s === "rejected"
-                ? "✕ reject"
-                : "↺ new"}
-        </button>
-      ))}
-      <button
-        onClick={onInvite}
-        className="rounded-md border border-primary/60 bg-primary/10 px-2 py-1 text-xs text-primary hover:bg-primary/20"
-      >
-        + invite
-      </button>
-    </div>
-  );
-}
-
-function ArtistTable({
-  rows,
-  onStatus,
-  onInvite,
-}: {
-  rows: ArtistRow[];
-  onStatus: (id: string, s: WaitlistStatus) => void;
-  onInvite: (email: string) => void;
-}) {
-  if (!rows.length)
-    return (
-      <p className="mt-6 text-sm text-muted-foreground">
-        No matching artist signups.
-      </p>
-    );
-  return (
-    <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-      <table className="w-full min-w-[1100px] text-sm">
-        <thead className="bg-surface text-left text-xs uppercase tracking-wider text-muted-foreground">
-          <tr>
-            <Th>Date</Th>
-            <Th>Artist</Th>
-            <Th>Email</Th>
-            <Th>Genre</Th>
-            <Th>Location</Th>
-            <Th>Buys?</Th>
-            <Th>Beta?</Th>
-            <Th>Status</Th>
-            <Th>Actions</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-border/60 align-top">
-              <Td>{fmt(r.created_at)}</Td>
-              <Td className="font-semibold">
-                {r.artist_name}
-                <div className="text-xs font-normal text-muted-foreground">
-                  {r.name}
-                </div>
-              </Td>
-              <Td>
-                <a href={`mailto:${r.email}`} className="text-primary">
-                  {r.email}
-                </a>
-              </Td>
-              <Td>{r.genre}</Td>
-              <Td>{r.location}</Td>
-              <Td>{yn(r.buys_beats)}</Td>
-              <Td>{yn(r.wants_beta)}</Td>
-              <Td>
-                <StatusBadge s={r.status} />
-              </Td>
-              <Td>
-                <ActionMenu
-                  current={r.status}
-                  onStatus={(s) => onStatus(r.id, s)}
-                  onInvite={() => onInvite(r.email)}
-                />
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ProducerTable({
-  rows,
-  onStatus,
-  onInvite,
-}: {
-  rows: ProducerRow[];
-  onStatus: (id: string, s: WaitlistStatus) => void;
-  onInvite: (email: string) => void;
-}) {
-  if (!rows.length)
-    return (
-      <p className="mt-6 text-sm text-muted-foreground">
-        No matching producer signups.
-      </p>
-    );
-  return (
-    <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-card">
-      <table className="w-full min-w-[1100px] text-sm">
-        <thead className="bg-surface text-left text-xs uppercase tracking-wider text-muted-foreground">
-          <tr>
-            <Th>Date</Th>
-            <Th>Producer</Th>
-            <Th>Email</Th>
-            <Th>Genres</Th>
-            <Th>Beats</Th>
-            <Th>Sells?</Th>
-            <Th>Platform</Th>
-            <Th>Status</Th>
-            <Th>Actions</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-border/60 align-top">
-              <Td>{fmt(r.created_at)}</Td>
-              <Td className="font-semibold">
-                {r.producer_name}
-                <div className="text-xs font-normal text-muted-foreground">
-                  {r.name}
-                </div>
-              </Td>
-              <Td>
-                <a href={`mailto:${r.email}`} className="text-primary">
-                  {r.email}
-                </a>
-              </Td>
-              <Td>{r.genres}</Td>
-              <Td>{r.beta_beat_count ?? "—"}</Td>
-              <Td>{yn(r.sells_beats)}</Td>
-              <Td>{r.current_platforms}</Td>
-              <Td>
-                <StatusBadge s={r.status} />
-              </Td>
-              <Td>
-                <ActionMenu
-                  current={r.status}
-                  onStatus={(s) => onStatus(r.id, s)}
-                  onInvite={() => onInvite(r.email)}
-                />
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -1328,7 +889,7 @@ function InviteTable({
   if (!rows.length)
     return (
       <p className="mt-6 text-sm text-muted-foreground">
-        No beta invites yet. Use “+ invite” on a waitlist row.
+        No invites yet. Accepting a signup adds one.
       </p>
     );
   return (
@@ -1415,9 +976,6 @@ function Td({
   className?: string;
 }) {
   return <td className={`px-3 py-2.5 ${className}`}>{children}</td>;
-}
-function yn(v: boolean | null) {
-  return v === null ? "—" : v ? "Yes" : "No";
 }
 function fmt(s: string) {
   return new Date(s).toLocaleDateString(undefined, {

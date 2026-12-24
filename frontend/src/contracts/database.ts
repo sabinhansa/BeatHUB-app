@@ -669,12 +669,14 @@ export type Database = {
         Args: { client_key: string; expected_cents: number; items: Json; licensee: string; platform: string };
         Returns: Json;
       };
+      decide_demo_signup_v1: { Args: { signup_id: string; status: string }; Returns: undefined };
       declare_rights_v1: {
         Args: { sample_details: string; samples: string; target_id: string; target_type: string; terms_version: string };
         Returns: undefined;
       };
       delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_comment_v1: { Args: { comment_id: string }; Returns: undefined };
+      delete_demo_signup_v1: { Args: { signup_id: string }; Returns: undefined };
       deliver_service_v1: { Args: { item_id: string; note: string }; Returns: Json };
       discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       export_my_data_v1: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -699,6 +701,7 @@ export type Database = {
       list_blocked_terms_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       list_comments_v1: { Args: { cursor?: string; page_limit?: number; post_id: string }; Returns: Json };
       list_conversations_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_demo_signups_v1: { Args: { cursor?: string; page_limit?: number; status?: string }; Returns: Json };
       list_demos_for_beat_v1: { Args: { beat_id: string; cursor?: string; page_limit?: number }; Returns: Json };
       list_drops_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_feedback_v1: { Args: { cursor?: string; open_only?: boolean; page_limit?: number }; Returns: Json };
@@ -780,6 +783,7 @@ export type Database = {
         Returns: Json;
       };
       set_post_removed_v1: { Args: { post_id: string; reason: string; removed: boolean }; Returns: Json };
+      submit_demo_signup_v1: { Args: { email: string; link?: string; name: string }; Returns: undefined };
       submit_feedback_v1: { Args: { app_version?: string; feedback_id: string; message: string; platform: string }; Returns: undefined };
       submit_takedown_notice_v1: { Args: { notice: Json }; Returns: Json };
       sweep_media_jobs_v1: {

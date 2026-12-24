@@ -33,40 +33,45 @@
   --color-surface-elevated: var(--surface-elevated);
   --color-neon: var(--neon);
   --color-neon-foreground: var(--neon-foreground);
-  --font-display: "Space Grotesk", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
 }
 
+/* One family. The width axis (62 to 125) separates headlines from copy. */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* The app's cyan and slate palette (frontend/src/theme/palette.ts). */
 :root {
   --radius: 1.25rem;
-  --background: oklch(0.19 0.05 285);
-  --foreground: oklch(0.98 0.01 285);
-  --surface: oklch(0.24 0.07 285);
-  --surface-elevated: oklch(0.29 0.08 285);
-  --card: oklch(0.24 0.07 285);
-  --card-foreground: oklch(0.98 0.01 285);
-  --popover: oklch(0.24 0.07 285);
-  --popover-foreground: oklch(0.98 0.01 285);
-  --primary: oklch(0.82 0.2 152);
-  --primary-foreground: oklch(0.16 0.04 285);
-  --neon: oklch(0.82 0.2 152);
-  --neon-foreground: oklch(0.16 0.04 285);
-  --secondary: oklch(0.3 0.07 285);
-  --secondary-foreground: oklch(0.98 0.01 285);
-  --muted: oklch(0.28 0.06 285);
-  --muted-foreground: oklch(0.72 0.04 285);
-  --accent: oklch(0.82 0.2 152);
-  --accent-foreground: oklch(0.16 0.04 285);
-  --destructive: oklch(0.65 0.24 27);
-  --destructive-foreground: oklch(0.98 0.01 285);
-  --border: oklch(0.34 0.06 285);
-  --input: oklch(0.28 0.06 285);
-  --ring: oklch(0.82 0.2 152);
-}
-
-.dark {
-  --background: oklch(0.19 0.05 285);
-  --foreground: oklch(0.98 0.01 285);
+  --background: #05080b;
+  --foreground: #ffffff;
+  --surface: #0a1218;
+  --surface-elevated: #152a3b;
+  --card: #0e1a24;
+  --card-foreground: #ffffff;
+  --popover: #0e1a24;
+  --popover-foreground: #ffffff;
+  --primary: #00b4f0;
+  --primary-foreground: #05080b;
+  --neon: #00b4f0;
+  --neon-foreground: #05080b;
+  --secondary: #152a3b;
+  --secondary-foreground: #ffffff;
+  --muted: #0e1a24;
+  --muted-foreground: #bed1e0;
+  --accent: #00b4f0;
+  --accent-foreground: #05080b;
+  --destructive: #abeaff;
+  --destructive-foreground: #05080b;
+  --border: #294054;
+  --input: #0e1a24;
+  --ring: #00b4f0;
 }
 
 @layer base {
@@ -80,44 +85,28 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    background-image:
-      radial-gradient(
-        ellipse 90% 60% at 50% -10%,
-        oklch(0.32 0.12 290 / 0.85),
-        transparent 65%
-      ),
-      radial-gradient(
-        ellipse 70% 50% at 10% 20%,
-        oklch(0.82 0.2 152 / 0.08),
-        transparent 60%
-      ),
-      linear-gradient(
-        180deg,
-        oklch(0.22 0.08 288) 0%,
-        oklch(0.16 0.04 285) 100%
-      );
-    background-attachment: fixed;
   }
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-stretch: 118%;
+    letter-spacing: -0.025em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
   }
 }
 
-@utility glow-neon {
-  box-shadow: 0 0 40px -8px oklch(0.78 0.19 145 / 0.6);
-}
-
-@utility text-gradient {
-  background: linear-gradient(
-    120deg,
-    oklch(0.97 0.01 280),
-    oklch(0.78 0.19 145)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+  }
 }

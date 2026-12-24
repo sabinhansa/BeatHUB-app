@@ -167,6 +167,33 @@ export const readFeedback = (open_only: boolean, cursor: string | null) =>
 export const setFeedbackHandled = (feedback_id: string, handled: boolean) =>
   call("set_feedback_handled_v1", { feedback_id, handled });
 
+/** Open to visitors. A second try with the same address changes nothing. */
+export const submitDemoSignup = (name: string, email: string, link: string) =>
+  call("submit_demo_signup_v1", { name, email, link });
+
+export type SignupStatus = "new" | "accepted" | "denied";
+export interface DemoSignup {
+  id: string;
+  name: string;
+  email: string;
+  /** Whatever the person typed, so not always a link. */
+  link: string | null;
+  status: SignupStatus;
+  createdAt: string;
+  decidedAt: string | null;
+}
+/** Who asked to join the demo on the landing page (docs/demo-signups.md). */
+export const readDemoSignups = (status: SignupStatus, cursor: string | null) =>
+  call<{
+    items: DemoSignup[];
+    nextCursor: string | null;
+    counts: Record<SignupStatus, number>;
+  }>("list_demo_signups_v1", { status, cursor });
+export const decideDemoSignup = (signup_id: string, status: SignupStatus) =>
+  call("decide_demo_signup_v1", { signup_id, status });
+export const deleteDemoSignup = (signup_id: string) =>
+  call("delete_demo_signup_v1", { signup_id });
+
 export const submitTakedown = (notice: TakedownInput) =>
   call<{ reference: string }>("submit_takedown_notice_v1", { notice });
 export const takedownStatus = (reference: string, email: string) =>

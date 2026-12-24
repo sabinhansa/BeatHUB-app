@@ -65,6 +65,8 @@ Apple accounts also have to be disconnected from Apple. The Edge Function `apple
 
 ## Setting up a hosted project
 
+The current state is in [Hosted Supabase project](hosted-supabase.md).
+
 1. Follow [sandbox identity](sandbox-identity.md#owner-provisioned-sandbox-configuration) for the email settings and both Auth hooks.
 2. Enable the Apple provider and add the app's bundle identifier under Client IDs. Native sign-in needs no Apple secret.
 3. Turn on the Sign in with Apple capability for the bundle identifier. `app.json` already requests it.

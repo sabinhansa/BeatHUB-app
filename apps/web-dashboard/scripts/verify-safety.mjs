@@ -351,6 +351,33 @@ for (const [type, id, shown] of [
 }
 assert.equal((await decisions(maya)).strikes, 0, "only copyright strikes");
 
+// Messages can be reported by the people in the conversation, and a decision sends a notification.
+const chat = ok(await call(omar, "open_conversation", { profile_id: noah.id }));
+const message = ok(
+  await call(omar, "send_message", {
+    conversation_id: chat.id,
+    client_id: randomUUID(),
+    body: "Pay me or else",
+  }),
+);
+await missing(report(maya, "message", message.id));
+const filedMessage = ok(
+  await report(noah, "message", message.id, "harassment"),
+);
+assert.equal(filedMessage.targetType, "message");
+ok(
+  await moderate(mod, "message", message.id, "remove", "terms", {
+    statement: "A threat.",
+  }),
+);
+const inbox = ok(await call(omar, "list_notifications"));
+const news = inbox.items.find(({ kind }) => kind === "moderation");
+assert.equal(news.preview, "A threat.");
+assert.equal(news.targetId, null);
+const sentCopy = ok(await call(omar, "export_my_data")).messages;
+assert.equal(sentCopy.sent.length, 1);
+assert.equal(sentCopy.conversations.length, 1);
+
 // Three strikes are flagged. A person decides about the account.
 for (const id of posts)
   ok(await moderate(mod, "post", id, "remove", "copyright"));
@@ -383,7 +410,7 @@ assert.deepEqual(audit, [
   "accept_notice|1",
   "change_filter|2",
   "reject_notice|1",
-  "remove_content|6",
+  "remove_content|7",
   "reverse_decision|4",
   "suspend_account|1",
   "unsuspend_account|1",
@@ -409,7 +436,7 @@ assert.deepEqual(ok(await call(omar, "list_blocked_people")), []);
 const copy = ok(await call(noah, "export_my_data"));
 assert.equal(copy.account.email, email("noah"));
 assert.equal(copy.comments.length, 2);
-assert.equal(copy.reportsMade.length, 4);
+assert.equal(copy.reportsMade.length, 5);
 assert.equal(copy.moderationDecisions.length, 1);
 assert.equal(copy.rightsDeclarations.length, 1);
 assert.deepEqual(copy.orders, { purchases: [], sales: [] });

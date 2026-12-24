@@ -135,6 +135,12 @@ export interface CartItem {
   offerId?: string;
 }
 
+/** A price agreed in Messages. Live sessions also need the accepted offer, which checkout verifies. */
+export interface AgreedPrice {
+  priceCents: number;
+  offerId?: string;
+}
+
 export type PaymentMethod = "apple_pay" | "card" | "paypal";
 
 export interface PurchaseFile {

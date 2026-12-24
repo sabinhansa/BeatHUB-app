@@ -11,10 +11,12 @@ interface PersonMenuProps {
   visible: boolean;
   onClose: () => void;
   onShare?: () => void;
+  /** In a conversation: choose one message to report. */
+  onReportMessage?: () => void;
 }
 
 /** What you can do about another person: share, report or block. */
-export function PersonMenu({ person, visible, onClose, onShare }: PersonMenuProps) {
+export function PersonMenu({ person, visible, onClose, onShare, onReportMessage }: PersonMenuProps) {
   const { isBlocked, setBlocked } = useData();
   const { showToast } = useToast();
   const [reporting, setReporting] = useState(false);
@@ -50,7 +52,8 @@ export function PersonMenu({ person, visible, onClose, onShare }: PersonMenuProp
         testID="person-menu"
       >
         {onShare ? <SheetRow icon="share-outline" label="Share profile" onPress={() => closeThen(onShare)} testID="person-share" /> : null}
-        <SheetRow icon="flag-outline" label="Report" onPress={() => closeThen(() => setReporting(true))} testID="person-report" />
+        {onReportMessage ? <SheetRow icon="chatbubble-ellipses-outline" label="Report a message" onPress={() => closeThen(onReportMessage)} testID="person-report-message" /> : null}
+        <SheetRow icon="flag-outline" label={onReportMessage ? "Report this person" : "Report"} onPress={() => closeThen(() => setReporting(true))} testID="person-report" />
         <SheetRow
           icon={blocked ? "lock-open-outline" : "ban-outline"}
           label={blocked ? "Unblock" : "Block"}

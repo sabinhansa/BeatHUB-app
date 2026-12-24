@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHAT_PEOPLE, seedThreads, simulatedReply } from "@/src/data/messageFixtures";
 import { mockRepository, MockRepository } from "@/src/repositories/mockRepository";
 import type { SessionUser } from "@/src/types";
-import type { ChatMessage, ChatProfile, ChatThread, MessagePayload, OfferState, ThreadSummary } from "@/src/types/messages";
+import type { ChatMessage, ChatProfile, ChatThread, MessagePayload, OfferAnswer, OfferState, ThreadStatus, ThreadSummary } from "@/src/types/messages";
 import { fallbackProfile, inboxOf, summarize, unreadIn } from "./inbox";
 
 export { fallbackProfile, inboxOf, previewOf, summarize, unreadIn } from "./inbox";
@@ -20,12 +20,25 @@ export const REPLY_TIMING = { delivered: 400, typing: 700, replyMin: 1500, reply
 
 export interface MessagesState {
   messagesReady: boolean;
-  /** Everyone you can message (fixture directory), without yourself. */
+  /** The inbox could not be loaded. `refreshMessages` tries again. */
+  messagesFailed: boolean;
+  refreshMessages: () => void;
+  /** Everyone you can message (fixture directory), without yourself. Empty on live sessions, which search instead. */
   chatPeople: ChatProfile[];
+  /** Searches every account on the server. Null on fixtures, where `chatPeople` is everybody. */
+  findChatPeople: ((query: string) => Promise<ChatProfile[]>) | null;
   getChatProfile: (id: string) => ChatProfile;
   /** Inbox rows, newest first. Threads with no messages yet stay hidden. `query` filters by name, handle or text. */
   listThreads: (query?: string) => ThreadSummary[];
   getThread: (threadId: string) => ThreadSummary | undefined;
+  threadStatus: (threadId: string) => ThreadStatus;
+  /** Keeps a conversation current while it is on screen. Returns the way to stop. */
+  watchThread: (threadId: string) => () => void;
+  reloadThread: (threadId: string) => void;
+  hasOlderMessages: (threadId: string) => boolean;
+  loadOlderMessages: (threadId: string) => Promise<void>;
+  /** The viewer is writing. Safe to call on every keystroke. */
+  noteTyping: (threadId: string) => void;
   /** Finds the 1:1 thread with a profile or creates an empty one. Resolves to its id. */
   openThreadWith: (profileId: string) => Promise<string>;
   /** Optimistic: the bubble shows at once as `sending`. Rejects (and marks it failed) when storage fails. */
@@ -35,10 +48,11 @@ export interface MessagesState {
   markRead: (threadId: string) => void;
   /** Unread messages across threads that are not muted (the tab badge). */
   unreadCount: number;
-  respondToOffer: (threadId: string, messageId: string, accept: boolean) => void;
-  setThreadMuted: (threadId: string, muted: boolean) => void;
-  deleteThread: (threadId: string) => void;
-  /** True while the other profile is "typing" a simulated reply. */
+  /** Accepts, declines or withdraws an offer or a request. Rejects when it can no longer be answered. */
+  respondToOffer: (threadId: string, messageId: string, answer: OfferAnswer) => Promise<void>;
+  setThreadMuted: (threadId: string, muted: boolean) => Promise<void>;
+  deleteThread: (threadId: string) => Promise<void>;
+  /** True while the other person is typing. */
   isTyping: (threadId: string) => boolean;
 }
 
@@ -70,6 +84,12 @@ export function patchMessage(threads: ChatThread[], threadId: string, messageId:
 export function setOfferState(threads: ChatThread[], threadId: string, messageId: string, state: OfferState): ChatThread[] {
   return patchMessage(threads, threadId, messageId, (m) => (m.attachment?.kind === "offer" ? { ...m, attachment: { ...m.attachment, state } } : m));
 }
+
+// The fixture demo holds everything on the device, so there is nothing to wait for or fetch.
+const stay = () => () => undefined;
+const nothing = () => undefined;
+const never = () => false;
+const settled = async () => undefined;
 
 const localId = () => `msg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 
@@ -232,11 +252,12 @@ export function useMessagesState(user: SessionUser | null, repository: MockRepos
     quietly((all) => patchThread(all, threadId, (t) => ({ ...t, lastReadAt: latest })));
   }, [quietly, viewerId]);
 
-  const respondToOffer = useCallback<MessagesState["respondToOffer"]>((threadId, messageId, accept) => {
+  const respondToOffer = useCallback<MessagesState["respondToOffer"]>(async (threadId, messageId, answer) => {
     const thread = threadsRef.current.find((t) => t.id === threadId);
     const offer = thread?.messages.find((m) => m.id === messageId)?.attachment;
     if (!thread || offer?.kind !== "offer" || offer.state !== "pending") return;
-    quietly((all) => setOfferState(all, threadId, messageId, accept ? "accepted" : "declined"));
+    quietly((all) => setOfferState(all, threadId, messageId, answer));
+    if (answer === "withdrawn") return;
     later(REPLY_TIMING.typing, () => setTypingFor(threadId, true));
     later(REPLY_TIMING.replyMin, () => {
       setTypingFor(threadId, false);
@@ -244,7 +265,7 @@ export function useMessagesState(user: SessionUser | null, repository: MockRepos
         id: localId(),
         threadId,
         senderId: thread.peerId,
-        text: accept ? "Deal. The files unlock as soon as checkout goes through." : "No worries. The offer stays open if you change your mind.",
+        text: answer === "accepted" ? "Deal. The files unlock as soon as checkout goes through." : "No worries. The offer stays open if you change your mind.",
         createdAt: new Date().toISOString(),
         status: "read",
       };
@@ -252,11 +273,11 @@ export function useMessagesState(user: SessionUser | null, repository: MockRepos
     });
   }, [later, quietly, setTypingFor]);
 
-  const setThreadMuted = useCallback((threadId: string, muted: boolean) => {
+  const setThreadMuted = useCallback(async (threadId: string, muted: boolean) => {
     quietly((all) => patchThread(all, threadId, (t) => ({ ...t, muted })));
   }, [quietly]);
 
-  const deleteThread = useCallback((threadId: string) => {
+  const deleteThread = useCallback(async (threadId: string) => {
     setTypingFor(threadId, false);
     quietly((all) => all.filter((t) => t.id !== threadId));
   }, [quietly, setTypingFor]);
@@ -271,10 +292,20 @@ export function useMessagesState(user: SessionUser | null, repository: MockRepos
     () => (viewerId ? threads.reduce((sum, t) => sum + (t.muted ? 0 : unreadIn(t, viewerId)), 0) : 0),
     [threads, viewerId],
   );
+  const threadStatus = useCallback((threadId: string): ThreadStatus => (threads.some((t) => t.id === threadId) ? "ready" : ready ? "missing" : "loading"), [ready, threads]);
   const isTyping = useCallback((threadId: string) => typing.has(threadId), [typing]);
 
   return useMemo(() => ({
     messagesReady: ready,
+    messagesFailed: false,
+    refreshMessages: nothing,
+    findChatPeople: null,
+    threadStatus,
+    watchThread: stay,
+    reloadThread: nothing,
+    hasOlderMessages: never,
+    loadOlderMessages: settled,
+    noteTyping: nothing,
     chatPeople,
     getChatProfile: fallbackProfile,
     listThreads,
@@ -288,5 +319,5 @@ export function useMessagesState(user: SessionUser | null, repository: MockRepos
     setThreadMuted,
     deleteThread,
     isTyping,
-  }), [chatPeople, deleteThread, getThread, isTyping, listThreads, markRead, openThreadWith, ready, respondToOffer, retryMessage, sendMessage, setThreadMuted, unreadCount]);
+  }), [chatPeople, deleteThread, getThread, isTyping, listThreads, markRead, openThreadWith, ready, respondToOffer, retryMessage, sendMessage, setThreadMuted, threadStatus, unreadCount]);
 }

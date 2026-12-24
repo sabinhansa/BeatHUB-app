@@ -397,14 +397,10 @@ returns void language sql volatile security definer set search_path = '' as $$
   values (auth.uid(), audit_action, target, left(reason, 500));
 $$;
 
-create function private.moderation_notify_v1(recipient uuid, target_type text, target uuid, message text)
-returns void language plpgsql volatile security definer set search_path = '' as $$
-begin
-  if to_regprocedure('private.notify_v1(uuid,text,uuid,text,uuid,text)') is not null then
-    execute 'select private.notify_v1($1, $2, $3, $4, $5, $6)'
-      using recipient, 'moderation', null::uuid, target_type, target, message;
-  end if;
-end;
+-- Without a target: it opens the person's list of decisions, since the content may be gone.
+create function private.moderation_notify_v1(recipient uuid, message text)
+returns void language sql volatile security definer set search_path = '' as $$
+  select private.notify_v1(recipient, 'moderation', preview => message);
 $$;
 
 create function private.moderate_v1(kind text, target uuid, decided_action text, ground text, statement text, notice uuid)
@@ -465,7 +461,7 @@ begin
   perform private.moderation_audit_v1(case decided_action when 'remove' then 'remove_content'
     when 'suspend' then 'suspend_account' else 'warn_account' end,
     case decided_action when 'remove' then target else person end, statement);
-  perform private.moderation_notify_v1(person, kind, target, left(statement, 140));
+  perform private.moderation_notify_v1(person, left(statement, 140));
   perform private.safety_purge_v1();
   return private.decision_json_v1(decision) || jsonb_build_object('strikes', private.copyright_strikes_v1(person));
 end;
@@ -534,7 +530,7 @@ begin
     perform private.moderation_audit_v1('unsuspend_account', decision.subject_id, reason);
   end if;
   perform private.moderation_audit_v1(case when reversed then 'reverse_decision' else 'uphold_decision' end, decision_id, reason);
-  perform private.moderation_notify_v1(decision.subject_id, decision.target_type, decision.target_id, left(reason, 140));
+  perform private.moderation_notify_v1(decision.subject_id, left(reason, 140));
   return private.decision_json_v1(decision);
 end;
 $$;
@@ -796,6 +792,21 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       where i.seller_id = person and o.paid_at is not null));
 $$;
 
+create function private.export_section_messages_v1(person uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'sent', (select coalesce(jsonb_agg(jsonb_build_object('conversationId', m.conversation_id, 'text', m.body,
+      'attachment', m.attachment, 'at', m.created_at) order by m.created_at), '[]')
+      from private.messages m where m.sender_id = person),
+    'conversations', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id,
+      'with', case when c.low_id = person then c.high_id else c.low_id end, 'since', c.created_at) order by c.created_at), '[]')
+      from private.conversations c where person in (c.low_id, c.high_id)),
+    'offers', (select coalesce(jsonb_agg(jsonb_build_object('listingId', o.listing_id, 'kind', o.kind, 'priceCents', o.price_cents,
+      'currency', o.currency, 'state', o.state, 'at', o.created_at) order by o.created_at), '[]')
+      from private.offers o where o.sender_id = person),
+    'notificationSettings', (select to_jsonb(p) - 'profile_id' from private.notification_preferences p where p.profile_id = person));
+$$;
+
 -- 9. Public surface --------------------------------------------------------------------------
 
 create function public.report_content_v1(target_type text, target_id uuid, reason_code text, note text default null)
@@ -844,8 +855,9 @@ revoke all on function private.safety_text_blocked_v1(text), private.safety_chec
   private.safety_target_profile_v1(uuid, boolean), private.safety_target_v1(text, uuid, boolean),
   private.safety_remove_v1(text, uuid, boolean), private.safety_forget_person_v1(), private.safety_purge_v1(),
   private.sandbox_report_json_v1(private.sandbox_reports), private.copyright_strikes_v1(uuid), private.decision_json_v1(private.moderation_decisions),
-  private.moderation_audit_v1(text, uuid, text), private.moderation_notify_v1(uuid, text, uuid, text),
-  private.safety_person_v1(uuid), private.safety_case_v1(text, uuid), private.export_section_orders_v1(uuid)
+  private.moderation_audit_v1(text, uuid, text), private.moderation_notify_v1(uuid, text),
+  private.safety_person_v1(uuid), private.safety_case_v1(text, uuid), private.export_section_orders_v1(uuid),
+  private.export_section_messages_v1(uuid)
   from public, anon, authenticated, service_role;
 
 do $$

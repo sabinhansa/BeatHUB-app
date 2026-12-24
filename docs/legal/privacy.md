@@ -9,6 +9,7 @@ This page explains what BeatHUB stores about you, why, and what you can do about
 ## What we store
 
 - Your account: email address, or the private relay address Apple gives us, when you signed up, and the version of the terms you accepted.
+- Your phone's notification address, if you allow notifications.
 - Your sign-ins: time, IP address and the kind of device or app.
 - Your profile: name, handle, photo, bio, location if you write one, and music links.
 - What you post: beats, demos, videos, covers, listings, comments and messages, with their details.
@@ -37,7 +38,8 @@ We do not sell your data and we show no ads.
 ## Who works for us
 
 - Supabase stores the database, sign-ins and files, on servers in Ireland.
-- Apple handles Sign in with Apple and notifications on iPhones.
+- Apple handles Sign in with Apple.
+- Expo, Apple and Google deliver notifications to phones.
 - Our email provider sends sign-in codes. Its name will be added here before launch.
 - Stripe takes payments. If you sell, Stripe also checks your identity and pays you out. We never see your full card number or your identity documents.
 

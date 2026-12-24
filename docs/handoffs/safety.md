@@ -5,7 +5,6 @@ Status on 2026-12-24: built on `feature/safety`, pull request into `feature/next
 ## Left
 
 - The Database lane applies `20261224190000_safety_v1.sql` online after the merge. No other lane changes the hosted project.
-- After the Messages migration lands: add the Report and Block menu to `ConversationScreen`. Reporting a `message` then works through the two functions that lane provides.
 - When `contactEmail` is set in `docs/legal/details.json`: show it to suspended people, in the `revoked` message of `frontend/src/auth/entryMachine.ts`.
 
 ## Local setup in the cloud container

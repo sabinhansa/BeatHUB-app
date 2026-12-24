@@ -17,6 +17,8 @@ export const ROUTES = {
   beatEditor: "/beat-editor",
   /** Pick a beat to record over: the first step of Create > Record a demo. */
   pickBeat: "/record",
+  /** Likes, comments, offers and sales. Pushed over the tabs from the bell in Messages. */
+  notifications: "/notifications",
   /** Search posts and people, or browse what is trending. Opened from the feed. */
   search: "/search",
   betaReview: "/admin",

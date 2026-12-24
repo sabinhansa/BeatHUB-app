@@ -37,7 +37,7 @@ Shapes are in `frontend/src/contracts/safety.ts` and `apps/web-dashboard/src/lib
 
 - **New content type.** Create `private.safety_target_<type>_v1(target uuid, as_viewer boolean)` returning `{authorId, text}` or null, and `private.safety_remove_<type>_v1(target uuid, removed boolean)` returning boolean. They are found by name.
 - **New personal data.** Create `private.export_section_<name>_v1(person uuid)` returning jsonb. It appears in the copy of a person's data. `export_section_orders_v1` is an example.
-- **Notices.** A decision calls `private.notify_v1` with kind `moderation` when that function exists.
+- **Notices.** A decision sends a `moderation` notification through [Messages](messages.md). It opens the person's list of decisions.
 
 ## Rules this follows (checked 2026-12-24)
 

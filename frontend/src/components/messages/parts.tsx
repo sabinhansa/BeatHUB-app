@@ -3,6 +3,7 @@ import type { Href } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
 import { initialsOf } from "@/src/data/messageFixtures";
 import { color, textStyles, weight } from "@/src/theme";
 import type { ChatProfile } from "@/src/types/messages";
@@ -23,7 +24,7 @@ export const shareInChatRoute = (kind: ShareKind, id: string, pkg?: string) =>
 
 // Avatar ---------------------------------------------------------------------------------------
 
-export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "name" | "color">; size?: number }) {
+export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "name" | "color" | "avatarUri">; size?: number }) {
   return (
     <View
       style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: profile.color }]}
@@ -31,6 +32,7 @@ export function Avatar({ profile, size = 48 }: { profile: Pick<ChatProfile, "nam
       importantForAccessibility="no-hide-descendants"
     >
       <Text style={[styles.initials, size < 40 && styles.initialsSm]} maxFontSizeMultiplier={1.2}>{initialsOf(profile.name)}</Text>
+      <AvatarPhoto uri={profile.avatarUri} />
     </View>
   );
 }
@@ -76,7 +78,7 @@ export function sameDay(a: string, b: string): boolean {
 }
 
 const styles = StyleSheet.create({
-  avatar: { alignItems: "center", justifyContent: "center" },
+  avatar: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   initials: { ...textStyles.heading, ...weight.semibold, color: color.text },
   initialsSm: { ...textStyles.meta, ...weight.semibold },
 });

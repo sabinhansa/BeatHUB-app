@@ -84,6 +84,7 @@ async function verify(stack) {
     );
     const fingerprint = stack.runFixture("./verify-playground.mjs", key, count);
     console.log(stack.runFixture("./verify-core-catalog.mjs", key, count));
+    console.log(stack.runFixture("./verify-feed.mjs", key, count));
     console.log(stack.runFixture("./verify-accounts.mjs", key, count));
     console.log(
       "Running the sandbox identity, media and reaction verifiers...",

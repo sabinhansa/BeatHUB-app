@@ -82,10 +82,16 @@ alter table private.feed_sessions enable row level security;
 revoke all on private.follows, private.post_comments, private.comment_likes, private.post_shares,
   private.feed_events, private.feed_sessions from public, anon, authenticated, service_role;
 
+-- A follow and a block of the same two people take this lock, so neither can miss the other.
+create function private.lock_pair_v1(a uuid, b uuid)
+returns void language sql volatile set search_path = ''
+return pg_advisory_xact_lock(hashtextextended('pair:' || least(a, b) || greatest(a, b), 0));
+
 -- A block ends the follow in both directions.
 create function private.drop_follows_on_block_v1()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  perform private.lock_pair_v1(new.actor_id, new.target_id);
   delete from private.follows f
   where (f.follower_id, f.followee_id) in ((new.actor_id, new.target_id), (new.target_id, new.actor_id));
   return new;
@@ -95,6 +101,23 @@ create trigger drop_follows_on_block after insert on private.sandbox_blocks
   for each row execute function private.drop_follows_on_block_v1();
 
 -- Helpers -------------------------------------------------------------------
+
+-- Hands an event to the notifications feature. It arrives in its own migration, so look it up by
+-- name and do nothing until it exists. `undo` takes the notification back.
+create function private.feed_notify_v1(recipient uuid, kind text, target_type text, target_id uuid, preview text, undo boolean)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if recipient = auth.uid() then return; end if;
+  if undo then
+    if to_regprocedure('private.unnotify_v1(uuid,text,uuid,text,uuid)') is not null then
+      execute 'select private.unnotify_v1($1, $2, $3, $4, $5)' using recipient, kind, auth.uid(), target_type, target_id;
+    end if;
+  elsif to_regprocedure('private.notify_v1(uuid,text,uuid,text,uuid,text)') is not null then
+    execute 'select private.notify_v1($1, $2, $3, $4, $5, $6)'
+      using recipient, kind, auth.uid(), target_type, target_id, preview;
+  end if;
+end;
+$$;
 
 create function private.require_member_v1()
 returns uuid language plpgsql stable security definer set search_path = '' as $$
@@ -113,26 +136,6 @@ begin
   if page_limit is null or page_limit not between 1 and 50 then
     raise no_data_found using message = 'not_found';
   end if;
-end;
-$$;
-
--- Cursors look like 'comments-v1|2026-12-24T10:00:00.000000Z|<uuid>'.
-create function private.time_cursor_v1(prefix text, at timestamptz, id uuid)
-returns text language sql stable set search_path = ''
-return prefix || '|' || to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') || '|' || id;
-
-create function private.read_time_cursor_v1(prefix text, cursor text, out at timestamptz, out id uuid)
-language plpgsql stable set search_path = '' as $$
-begin
-  if cursor is null then return; end if;
-  if split_part(cursor, '|', 1) <> prefix or split_part(cursor, '|', 4) <> ''
-    or split_part(cursor, '|', 2) !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{6}Z$' then
-    raise no_data_found using message = 'not_found';
-  end if;
-  at := split_part(cursor, '|', 2)::timestamptz;
-  id := split_part(cursor, '|', 3)::uuid;
-exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow then
-  raise no_data_found using message = 'not_found';
 end;
 $$;
 
@@ -166,7 +169,7 @@ $$;
 
 -- A play is one person listening for at least three seconds on one day. The
 -- author's own listening never counts.
-create or replace function private.post_plays_v1(target uuid)
+create function private.post_plays_v1(target uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
   select count(distinct (e.profile_id, (e.created_at at time zone 'UTC')::date))
   from private.feed_events e
@@ -194,18 +197,21 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       where p.author_id = $1 and p.removed_at is null));
 $$;
 
+-- A listing is heard through the post that sells it.
+create or replace function private.listing_plays_v1(listing_id uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce((select private.post_plays_v1(l.post_id) from public.listings l where l.id = $1), 0);
+$$;
+
 -- Follows -------------------------------------------------------------------
 
+-- A profile card plus how the caller and that person follow each other.
 create function private.person_json_v1(target uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', p.id, 'handle', p.handle, 'displayName', p.display_name,
-    'avatar', p.avatar, 'role', p.role,
-    'counts', private.profile_feed_counts_v1(p.id),
-    'viewer', jsonb_build_object(
-      'following', exists (select from private.follows f where f.follower_id = auth.uid() and f.followee_id = p.id),
-      'followedBy', exists (select from private.follows f where f.follower_id = p.id and f.followee_id = auth.uid())))
-  from public.profiles p
-  where p.id = target and not private.sandbox_people_blocked_v1(auth.uid(), p.id);
+  select private.profile_json_v1(p) || jsonb_build_object('viewer', jsonb_build_object(
+    'following', exists (select from private.follows f where f.follower_id = auth.uid() and f.followee_id = p.id),
+    'followedBy', exists (select from private.follows f where f.follower_id = p.id and f.followee_id = auth.uid())))
+  from public.profiles p where p.id = target;
 $$;
 
 create function private.set_follow_v1(target uuid, enabled boolean)
@@ -218,12 +224,16 @@ begin
     raise no_data_found using message = 'not_found';
   end if;
   if enabled then
+    perform private.lock_pair_v1(actor, target);
     if private.sandbox_people_blocked_v1(actor, target) then
       raise no_data_found using message = 'not_found';
     end if;
     insert into private.follows (follower_id, followee_id) values (actor, target) on conflict do nothing;
   else
     delete from private.follows f where f.follower_id = actor and f.followee_id = target;
+  end if;
+  if found then
+    perform private.feed_notify_v1(target, 'follow', 'profile', actor, null, not enabled);
   end if;
   person := private.person_json_v1(target);
   if person is null then raise no_data_found using message = 'not_found'; end if;
@@ -253,7 +263,7 @@ declare
 begin
   perform private.get_person_v1(target);
   perform private.require_page_limit_v1(page_limit);
-  select * into after from private.read_time_cursor_v1(prefix, cursor);
+  select * into after from private.read_cursor_v1(cursor, prefix);
   return (
     with candidates as materialized (
       select f.created_at, other.id
@@ -267,7 +277,7 @@ begin
     select jsonb_build_object(
       'items', coalesce((select jsonb_agg(private.person_json_v1(id) order by created_at desc, id desc) from page), '[]'),
       'nextCursor', case when (select count(*) from candidates) > page_limit then
-        (select private.time_cursor_v1(prefix, created_at, id) from page order by created_at, id limit 1) end)
+        (select private.write_cursor_v1(prefix, created_at, id) from page order by created_at, id limit 1) end)
   );
 end;
 $$;
@@ -306,7 +316,7 @@ begin
   perform private.sandbox_require_tester_v1();
   perform private.require_page_limit_v1(page_limit);
   perform private.visible_post_v1(target);
-  select * into after from private.read_time_cursor_v1('comments-v1', cursor);
+  select * into after from private.read_cursor_v1(cursor, 'comments-v1');
   return (
     with candidates as materialized (
       select c as comment, c.id, c.created_at from private.post_comments c
@@ -322,7 +332,7 @@ begin
             order by x.created_at, x.id limit 100) r), '[]'))
         order by created_at desc, id desc) from page), '[]'),
       'nextCursor', case when (select count(*) from candidates) > page_limit then
-        (select private.time_cursor_v1('comments-v1', created_at, id) from page order by created_at, id limit 1) end)
+        (select private.write_cursor_v1('comments-v1', created_at, id) from page order by created_at, id limit 1) end)
   );
 end;
 $$;
@@ -331,10 +341,10 @@ create function private.add_comment_v1(comment_id uuid, target uuid, body text, 
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
   actor uuid := private.require_member_v1();
+  post public.sandbox_posts := private.visible_post_v1(target);
   saved private.post_comments;
   answered private.post_comments;
 begin
-  perform private.visible_post_v1(target);
   body := btrim(body, E' \t\r\n');
   if comment_id is null or body is null or char_length(body) not between 1 and 340 then
     raise invalid_parameter_value using message = 'invalid_comment';
@@ -365,6 +375,12 @@ begin
 
   insert into private.post_comments (id, post_id, author_id, parent_id, body)
   values (comment_id, target, actor, parent, body) returning * into saved;
+  if answered.id is not null then
+    perform private.feed_notify_v1(answered.author_id, 'reply', 'post', target, body, false);
+  end if;
+  if post.author_id is distinct from answered.author_id then
+    perform private.feed_notify_v1(post.author_id, 'comment', 'post', target, body, false);
+  end if;
   return private.comment_json_v1(saved) || '{"replies":[]}';
 end;
 $$;
@@ -395,6 +411,9 @@ begin
     insert into private.comment_likes (comment_id, profile_id) values (target, actor) on conflict do nothing;
   else
     delete from private.comment_likes l where l.comment_id = target and l.profile_id = actor;
+  end if;
+  if found then
+    perform private.feed_notify_v1(saved.author_id, 'comment_like', 'post', saved.post_id, saved.body, not liked);
   end if;
   return private.comment_json_v1(saved);
 exception when foreign_key_violation then
@@ -516,9 +535,9 @@ create function public.record_feed_events_v1(events jsonb)
 returns integer language sql volatile security invoker set search_path = ''
 return private.record_feed_events_v1(events);
 
-revoke all on function private.drop_follows_on_block_v1(), private.require_member_v1(),
-  private.require_page_limit_v1(integer), private.time_cursor_v1(text, timestamptz, uuid),
-  private.read_time_cursor_v1(text, text), private.visible_post_v1(uuid),
+revoke all on function private.lock_pair_v1(uuid, uuid),
+  private.feed_notify_v1(uuid, text, text, uuid, text, boolean), private.drop_follows_on_block_v1(), private.require_member_v1(),
+  private.require_page_limit_v1(integer), private.visible_post_v1(uuid),
   private.comment_visible_v1(private.post_comments), private.post_plays_v1(uuid),
   private.post_feed_counts_v1(public.sandbox_posts), private.profile_feed_counts_v1(uuid),
   private.person_json_v1(uuid), private.comment_json_v1(private.post_comments),

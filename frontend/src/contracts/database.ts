@@ -607,22 +607,35 @@ export type Database = {
     };
     Functions: {
       accept_terms_v1: { Args: { version: string }; Returns: undefined };
+      add_comment_v1: { Args: { body: string; comment_id: string; parent_id?: string; post_id: string }; Returns: Json };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
+      delete_comment_v1: { Args: { comment_id: string }; Returns: undefined };
+      discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       finish_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
+      follow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
+      get_person_v1: { Args: { profile_id: string }; Returns: Json };
       get_post_v1: { Args: { post_id: string }; Returns: Json };
       get_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_report_v1: { Args: { report_id: string }; Returns: Json };
       handle_available_v1: { Args: { candidate: string }; Returns: boolean };
       like_post_v1: { Args: { post_id: string }; Returns: Json };
+      list_comments_v1: { Args: { cursor?: string; page_limit?: number; post_id: string }; Returns: Json };
       list_demos_for_beat_v1: { Args: { beat_id: string; cursor?: string; page_limit?: number }; Returns: Json };
+      list_drops_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_followed_ids_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      list_followed_people_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
+      list_followers_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
+      list_following_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_listings_v1: { Args: { cursor?: string; listing_type?: string; page_limit?: number; seller_id?: string }; Returns: Json };
       list_my_listings_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_posts_v1: { Args: { cursor?: string; lane: string; page_limit?: number }; Returns: Json };
       list_profile_posts_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_reports_v1: { Args: { cursor?: string; page_limit?: number; status_filter?: string }; Returns: Json };
       list_saved_beats_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      record_feed_events_v1: { Args: { events: Json }; Returns: number };
+      record_share_v1: { Args: { channel: string; post_id: string }; Returns: Json };
       report_post_v1: { Args: { note?: string; post_id: string; reason_code: string }; Returns: Json };
       reserve_sandbox_upload_v1: {
         Args: { filename: string; mime: string; post_kind: string; size_bytes: number; upload_id: string };
@@ -632,8 +645,11 @@ export type Database = {
       sandbox_access_v1: { Args: Record<PropertyKey, never>; Returns: string };
       save_beat_v1: { Args: { post_id: string }; Returns: Json };
       save_listing_v1: { Args: { listing: Json; publish: boolean }; Returns: Json };
+      search_people_v1: { Args: { page_limit?: number; query: string }; Returns: Json };
+      search_posts_v1: { Args: { cursor?: string; page_limit?: number; post_kind?: string; query: string }; Returns: Json };
       set_account_suspended_v1: { Args: { invite_id: string; reason: string; suspended: boolean }; Returns: Json };
       set_block_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
+      set_comment_like_v1: { Args: { comment_id: string; liked: boolean }; Returns: Json };
       set_listing_status_v1: { Args: { listing_id: string; status: string }; Returns: Json };
       set_mute_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
       set_post_removed_v1: { Args: { post_id: string; reason: string; removed: boolean }; Returns: Json };
@@ -644,6 +660,7 @@ export type Database = {
           path: string;
         }[];
       };
+      unfollow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       unlike_post_v1: { Args: { post_id: string }; Returns: Json };
       unsave_beat_v1: { Args: { post_id: string }; Returns: Json };
     };
@@ -662,14 +679,13 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
@@ -687,11 +703,11 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
@@ -708,11 +724,11 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
@@ -729,11 +745,11 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
@@ -742,11 +758,11 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]

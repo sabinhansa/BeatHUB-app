@@ -6,11 +6,12 @@ import Animated from "react-native-reanimated";
 import { useEntry } from "@/src/auth/EntryContext";
 import { MINIMUM_AGE, TERMS_VERSION } from "@/src/auth/terms";
 import { EntryField, EntryLayout, EntryStage, entryStyles } from "@/src/components/auth/EntryParts";
+import { LegalLink } from "@/src/components/safety/LegalLink";
 import { AppText, Button, StaggerItem } from "@/src/components/ui";
 import { haptic, usePulse } from "@/src/motion";
 import type { ProductRole } from "@/src/contracts/m1";
 import { ROUTES, roleHome } from "@/src/navigation/routes";
-import { ProfileInputError, toRepoError } from "@/src/repositories/sandboxRepository";
+import { ContentRejectedError, ProfileInputError, REJECTED_TEXT, toRepoError } from "@/src/repositories/sandboxRepository";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 
@@ -84,7 +85,7 @@ export function CreateProfileScreen() {
       done.pulse();
       haptic("success");
     } catch (cause) {
-      setError(cause instanceof ProfileInputError ? profileInputMessage(cause.reason) : toRepoError(cause).retryable ? "Can't reach BeatHUB." : "Something went wrong.");
+      setError(cause instanceof ContentRejectedError ? REJECTED_TEXT : cause instanceof ProfileInputError ? profileInputMessage(cause.reason) : toRepoError(cause).retryable ? "Can't reach BeatHUB." : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -145,7 +146,11 @@ export function CreateProfileScreen() {
       </EntryStage>
       <EntryStage slot={4}>
         <AppText variant="meta" tone="secondary" align="center" testID="profile-terms">
-          {`By creating a profile you confirm that you're ${MINIMUM_AGE} or older and accept the Terms and the Privacy Policy.`}
+          {`By creating a profile you confirm that you're ${MINIMUM_AGE} or older and accept the `}
+          <LegalLink page="terms">Terms</LegalLink>
+          {" and the "}
+          <LegalLink page="privacy">Privacy Policy</LegalLink>
+          {"."}
         </AppText>
         <Button label="Use another email" variant="link" size="sm" onPress={useAnother} testID="profile-other-email" />
       </EntryStage>

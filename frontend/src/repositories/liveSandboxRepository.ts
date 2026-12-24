@@ -2,6 +2,8 @@ import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from
 import { MessagingError, MessagingRejection, SandboxMessaging } from "@/src/contracts/messages";
 import type { CartQuote, CommerceProblem, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SaleRecord } from "@/src/contracts/commerce";
 import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
+import type { BlockedPerson, MyDecisions, RightsDeclaration } from "@/src/contracts/safety";
+import { LEGAL_VERSION } from "@/src/legal/content";
 import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import { createLiveMessaging, RealtimeClient } from "@/src/repositories/liveMessaging";
@@ -16,7 +18,6 @@ import {
   MediaRequest,
   ProfileInput,
   ProfileInputError,
-  ReportReason,
   SandboxAuth,
   SandboxCommerce,
   SandboxModeration,
@@ -98,13 +99,17 @@ export function mapClientError(error: ClientError | unknown): SandboxRepositoryE
   if (e.code === "otp_expired" || /otp_expired|code_expired/.test(message)) return new SandboxRepositoryError("code_expired");
   const named = IDENTITY_CODES.find((code) => new RegExp(`(^|[^a-z_])${code}($|[^a-z_])`).test(message));
   if (named) return new SandboxRepositoryError(named);
-  if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
+  // 22023 is input the server refuses, such as a second appeal. It must not read as a denial.
+  if (e.code === "P0002" || e.code === "22P02" || e.code === "22023") return new SandboxRepositoryError("not_found");
   if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
   const status = typeof e.status === "number" ? e.status : undefined;
   if (status === 429 || e.code === "PT429" || e.code === "54000") return new SandboxRepositoryError("rate_limited");
   if (status !== undefined && status >= 400 && status < 500 && status !== 408) return new SandboxRepositoryError("forbidden");
   return new SandboxRepositoryError("network");
 }
+
+/** Like `mapClientError`, for writes of text that people typed. */
+const writeError = (error: ClientError) => (error.message === "objectionable_content" ? new ContentRejectedError() : mapClientError(error));
 
 export interface LiveOptions {
   client: LiveClient;
@@ -462,7 +467,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       if (reply.error.message === "invalid_avatar") throw new ProfileInputError("invalid_avatar");
       if (reply.error.code === "23514") throw new ProfileInputError("invalid_handle");
       // PostgREST reports a write that matched no visible row as PGRST116.
-      throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
+      throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : writeError(reply.error);
     }
     return mapProfile(reply.data);
   };
@@ -619,9 +624,21 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       }),
   };
 
+  const declareRights = async (type: "post" | "listing", id: string, { samples, details }: RightsDeclaration): Promise<void> => {
+    await read("declare_rights_v1", { target_type: type, target_id: id, samples, sample_details: details, terms_version: LEGAL_VERSION });
+  };
+
   const moderation: SandboxModeration = {
-    reportPost: (postId, reason: ReportReason, note = null) =>
-      guard(async () => { await read("report_post_v1", { post_id: postId, reason_code: reason, note }); }),
+    report: ({ type, id }, reason, note = null) =>
+      guard(async () => { await read("report_content_v1", { target_type: type, target_id: id, reason_code: reason, note }); }),
+    listBlocked: () =>
+      guard(async () => ((await read("list_blocked_people_v1", {})) as (BlockedPerson & { relationship: string })[])
+        .filter(({ relationship }) => relationship === "block")
+        .map(({ id, handle, displayName }) => ({ id, handle, displayName }))),
+    listDecisions: () => guard(async () => (await read("list_my_decisions_v1", {})) as MyDecisions),
+    appeal: (decisionId, message) => guard(async () => { await read("appeal_decision_v1", { decision_id: decisionId, message }); }),
+    exportData: () => guard(async () => JSON.stringify(await read("export_my_data_v1", {}), null, 2)),
+    declareListingRights: (id, declaration) => guard(() => declareRights("listing", id, declaration)),
     setBlock: (targetId, enabled) => guard(async () => { await read("set_block_v1", { target_id: targetId, enabled }); }),
     setMute: (targetId, enabled) => guard(async () => { await read("set_mute_v1", { target_id: targetId, enabled }); }),
   };
@@ -632,6 +649,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
    */
   const createPost = async (table: "beats" | "demos", input: NewBeatPost | NewDemoPost, fields: Record<string, unknown>): Promise<Post> => {
     await requireSession();
+    await declareRights("post", input.id, input.rights);
     const { error } = await client.from(table).insert({
       id: input.id,
       title: input.title,
@@ -642,7 +660,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       poster_path: input.video?.poster.path ?? null,
       ...fields,
     });
-    if (error && error.code !== "23505") throw mapClientError(error);
+    if (error && error.code !== "23505") throw writeError(error);
     return mapPost(await read("get_post_v1", { post_id: input.id }));
   };
 
@@ -669,7 +687,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
         if (Object.keys(fields).length) {
           const reply = await client.from("profiles").update(fields).eq("id", session.user.id).select("id").single();
           if (reply.error?.code === "23514") throw new ProfileInputError("invalid_details");
-          if (reply.error) throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
+          if (reply.error) throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : writeError(reply.error);
         }
         return getCard(session.user.id);
       }),

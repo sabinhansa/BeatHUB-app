@@ -8,114 +8,170 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from "./routes/__root";
-import { Route as ProducersRouteImport } from "./routes/producers";
-import { Route as BetaRouteImport } from "./routes/beta";
-import { Route as ArtistsRouteImport } from "./routes/artists";
-import { Route as AdminRouteImport } from "./routes/admin";
-import { Route as IndexRouteImport } from "./routes/index";
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as ProducersRouteImport } from './routes/producers'
+import { Route as BetaRouteImport } from './routes/beta'
+import { Route as ArtistsRouteImport } from './routes/artists'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as LegalTakedownRouteImport } from './routes/legal.takedown'
+import { Route as LegalPageRouteImport } from './routes/legal.$page'
 
 const ProducersRoute = ProducersRouteImport.update({
-  id: "/producers",
-  path: "/producers",
+  id: '/producers',
+  path: '/producers',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const BetaRoute = BetaRouteImport.update({
-  id: "/beta",
-  path: "/beta",
+  id: '/beta',
+  path: '/beta',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ArtistsRoute = ArtistsRouteImport.update({
-  id: "/artists",
-  path: "/artists",
+  id: '/artists',
+  path: '/artists',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AdminRoute = AdminRouteImport.update({
-  id: "/admin",
-  path: "/admin",
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const IndexRoute = IndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
+const LegalTakedownRoute = LegalTakedownRouteImport.update({
+  id: '/legal/takedown',
+  path: '/legal/takedown',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPageRoute = LegalPageRouteImport.update({
+  id: '/legal/$page',
+  path: '/legal/$page',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-  "/": typeof IndexRoute;
-  "/admin": typeof AdminRoute;
-  "/artists": typeof ArtistsRoute;
-  "/beta": typeof BetaRoute;
-  "/producers": typeof ProducersRoute;
+  '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/artists': typeof ArtistsRoute
+  '/beta': typeof BetaRoute
+  '/producers': typeof ProducersRoute
+  '/legal/$page': typeof LegalPageRoute
+  '/legal/takedown': typeof LegalTakedownRoute
 }
 export interface FileRoutesByTo {
-  "/": typeof IndexRoute;
-  "/admin": typeof AdminRoute;
-  "/artists": typeof ArtistsRoute;
-  "/beta": typeof BetaRoute;
-  "/producers": typeof ProducersRoute;
+  '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/artists': typeof ArtistsRoute
+  '/beta': typeof BetaRoute
+  '/producers': typeof ProducersRoute
+  '/legal/$page': typeof LegalPageRoute
+  '/legal/takedown': typeof LegalTakedownRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  "/": typeof IndexRoute;
-  "/admin": typeof AdminRoute;
-  "/artists": typeof ArtistsRoute;
-  "/beta": typeof BetaRoute;
-  "/producers": typeof ProducersRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/artists': typeof ArtistsRoute
+  '/beta': typeof BetaRoute
+  '/producers': typeof ProducersRoute
+  '/legal/$page': typeof LegalPageRoute
+  '/legal/takedown': typeof LegalTakedownRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/admin" | "/artists" | "/beta" | "/producers";
-  fileRoutesByTo: FileRoutesByTo;
-  to: "/" | "/admin" | "/artists" | "/beta" | "/producers";
-  id: "__root__" | "/" | "/admin" | "/artists" | "/beta" | "/producers";
-  fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/artists'
+    | '/beta'
+    | '/producers'
+    | '/legal/$page'
+    | '/legal/takedown'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/admin'
+    | '/artists'
+    | '/beta'
+    | '/producers'
+    | '/legal/$page'
+    | '/legal/takedown'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/artists'
+    | '/beta'
+    | '/producers'
+    | '/legal/$page'
+    | '/legal/takedown'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  AdminRoute: typeof AdminRoute;
-  ArtistsRoute: typeof ArtistsRoute;
-  BetaRoute: typeof BetaRoute;
-  ProducersRoute: typeof ProducersRoute;
+  IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  ArtistsRoute: typeof ArtistsRoute
+  BetaRoute: typeof BetaRoute
+  ProducersRoute: typeof ProducersRoute
+  LegalPageRoute: typeof LegalPageRoute
+  LegalTakedownRoute: typeof LegalTakedownRoute
 }
 
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    "/producers": {
-      id: "/producers";
-      path: "/producers";
-      fullPath: "/producers";
-      preLoaderRoute: typeof ProducersRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/beta": {
-      id: "/beta";
-      path: "/beta";
-      fullPath: "/beta";
-      preLoaderRoute: typeof BetaRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/artists": {
-      id: "/artists";
-      path: "/artists";
-      fullPath: "/artists";
-      preLoaderRoute: typeof ArtistsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/admin": {
-      id: "/admin";
-      path: "/admin";
-      fullPath: "/admin";
-      preLoaderRoute: typeof AdminRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/": {
-      id: "/";
-      path: "/";
-      fullPath: "/";
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+    '/producers': {
+      id: '/producers'
+      path: '/producers'
+      fullPath: '/producers'
+      preLoaderRoute: typeof ProducersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/beta': {
+      id: '/beta'
+      path: '/beta'
+      fullPath: '/beta'
+      preLoaderRoute: typeof BetaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/artists': {
+      id: '/artists'
+      path: '/artists'
+      fullPath: '/artists'
+      preLoaderRoute: typeof ArtistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/takedown': {
+      id: '/legal/takedown'
+      path: '/legal/takedown'
+      fullPath: '/legal/takedown'
+      preLoaderRoute: typeof LegalTakedownRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/$page': {
+      id: '/legal/$page'
+      path: '/legal/$page'
+      fullPath: '/legal/$page'
+      preLoaderRoute: typeof LegalPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,7 +181,19 @@ const rootRouteChildren: RootRouteChildren = {
   ArtistsRoute: ArtistsRoute,
   BetaRoute: BetaRoute,
   ProducersRoute: ProducersRoute,
-};
+  LegalPageRoute: LegalPageRoute,
+  LegalTakedownRoute: LegalTakedownRoute,
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

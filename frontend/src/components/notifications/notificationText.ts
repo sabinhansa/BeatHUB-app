@@ -86,6 +86,7 @@ export function notificationIcon(kind: string): IconName {
 
 /** Where a tap leads, or null when there is nothing to open. */
 export function notificationTarget({ kind, targetType, targetId }: { kind?: string; targetType: string | null; targetId: string | null }): Href | null {
+  if (kind === "moderation") return ROUTES.decisions as Href;
   if (!targetId) return null;
   switch (targetType) {
     case "post":

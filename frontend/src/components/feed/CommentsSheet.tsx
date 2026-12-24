@@ -19,11 +19,13 @@ import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnimatedIconSwap, AppText, ErrorState, LoadingState, PressableScale } from "@/src/components/ui";
+import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import type { Post } from "@/src/contracts/m1";
 import { pluralize } from "@/src/feed/format";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { curve, duration, exit, haptic, hit, rubberBand, usePulse } from "@/src/motion";
 import { ContentRejectedError, toRepoError } from "@/src/repositories/sandboxRepository";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { cleanCommentText, COMMENT_MAX_LENGTH } from "@/src/store/useCommentsState";
 import type { CommentThread, CommentView } from "@/src/types/comments";
@@ -63,7 +65,10 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reduceMotion = useReduceMotion();
-  const { listComments, commentCountFor, addComment, setCommentLiked, commentsVersion, loadComments, loadMoreComments, commentsStatus, deleteComment } = useData();
+  const { listComments, commentCountFor, addComment, setCommentLiked, commentsVersion, loadComments, loadMoreComments, commentsStatus, deleteComment, isBlocked } = useData();
+  const { user } = useApp();
+  const [reporting, setReporting] = useState<ReportSubject | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [mounted, setMounted] = useState(visible);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CommentView | null>(null);
@@ -128,10 +133,12 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   );
 
   const threads = useMemo(
-    () => (post ? listComments(post.id, { creatorId: post.author.id }) : []),
+    () => (post ? listComments(post.id, { creatorId: post.author.id }) : [])
+      .filter(({ comment }) => !isBlocked(comment.authorId))
+      .map((thread) => ({ ...thread, replies: thread.replies.filter((reply) => !isBlocked(reply.authorId)) })),
     // commentsVersion: re-read after any add or like.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [listComments, post, commentsVersion],
+    [listComments, post, commentsVersion, isBlocked],
   );
   const total = post ? commentCountFor(post.id) : 0;
 
@@ -159,6 +166,12 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
     setError(null);
     input.current?.focus();
   }, []);
+
+  const onReport = useCallback((comment: CommentView) => {
+    setReporting({ type: "comment", id: comment.id, person: { id: comment.authorId, handle: comment.authorHandle, displayName: comment.authorName } });
+    setReportOpen(true);
+  }, []);
+  const reportFor = (comment: CommentView) => (comment.authorId === user?.id ? undefined : onReport);
 
   const clean = cleanCommentText(draft);
   const canSend = !!post && clean.length > 0 && !sending;
@@ -242,9 +255,9 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
               // Rows stagger by position as the sheet opens; a new comment lands at 0 and rises in at once.
               renderItem={({ item, index }) => (
                 <View>
-                  <CommentRow comment={item.comment} index={index} onLike={onLike} onReply={onReply} onDelete={onDelete} />
+                  <CommentRow comment={item.comment} index={index} onLike={onLike} onReply={onReply} onDelete={onDelete} onReport={reportFor(item.comment)} />
                   {item.replies.map((replyItem, replyIndex) => (
-                    <CommentRow key={replyItem.id} comment={replyItem} reply index={index + replyIndex + 1} onLike={onLike} onReply={onReply} onDelete={onDelete} />
+                    <CommentRow key={replyItem.id} comment={replyItem} reply index={index + replyIndex + 1} onLike={onLike} onReply={onReply} onDelete={onDelete} onReport={reportFor(replyItem)} />
                   ))}
                 </View>
               )}
@@ -296,6 +309,8 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
             </View>
           </Animated.View>
         </KeyboardAvoidingView>
+        {/* Inside this modal, because iOS can't open a second one next to it. */}
+        <ReportSheet subject={reporting} visible={reportOpen} onClose={() => setReportOpen(false)} />
       </GestureHandlerRootView>
     </Modal>
   );

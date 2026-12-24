@@ -11,7 +11,8 @@ export interface PostHubActions {
   onLike: () => void;
   onShare: () => void;
   onSave: () => void;
-  onReport: () => void;
+  /** Absent on the viewer's own post. */
+  onReport?: () => void;
   onOpenDetails: () => void;
 }
 
@@ -23,7 +24,7 @@ interface PostHubSheetProps extends PostHubActions {
   /** Whether the beat this post saves (itself, or a demo's source beat) is already saved. */
   saved: boolean;
   reported: boolean;
-  /** One-line confirmation of the last action (Saved, Reported), announced politely. */
+  /** One-line confirmation of the last action (Saved), announced politely. */
   status: string | null;
   onClose: () => void;
   /** After the sheet has gone: return focus to the post. */
@@ -63,13 +64,15 @@ export function PostHubSheet({ post, parentBeat, visible, saved, reported, statu
         accessibilityHint={isDemo ? "Saves the beat this demo was recorded on to Profile" : "Saves this beat to Profile"}
         testID="post-hub-save"
       />
-      <SheetRow
-        icon={reported ? "flag" : "flag-outline"}
-        active={reported}
-        label={reported ? "Reported" : "Report"}
-        onPress={actions.onReport}
-        testID="post-hub-report"
-      />
+      {actions.onReport ? (
+        <SheetRow
+          icon={reported ? "flag" : "flag-outline"}
+          active={reported}
+          label={reported ? "Reported" : "Report"}
+          onPress={actions.onReport}
+          testID="post-hub-report"
+        />
+      ) : null}
       <SheetRow icon="information-circle-outline" label="Open details" onPress={actions.onOpenDetails} testID="post-hub-details" />
       {status ? (
         <AppText variant="meta" tone="secondary" style={styles.status} accessibilityLiveRegion="polite" testID="post-hub-status">

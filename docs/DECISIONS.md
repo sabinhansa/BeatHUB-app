@@ -139,3 +139,10 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **The database decides, the function carries messages.** Prices, access and state live in SQL. Only the function holds the Stripe key.
 - **A second tab on the web.** Web sessions live in memory, so leaving the page for Stripe would sign the person out.
 - **Fonts inside the function.** The licence PDF embeds its fonts as text, because the edge runtime does not ship extra files. [Contract](payments.md)
+
+## Safety
+
+- **People decide, software only refuses words.** Strikes recommend a suspension and never cause one. The word filter is short, because song titles are full of strong language.
+- **Moderating needs an email code.** Moderator functions refuse password sessions, like the older owner functions.
+- **Content types are found by name.** A feature adds two functions and becomes reportable, without a change to the safety migration.
+- **One source for legal texts.** Both clients are generated from `docs/legal`, and the pages say they are drafts until a lawyer has read them. [Contract](safety.md)

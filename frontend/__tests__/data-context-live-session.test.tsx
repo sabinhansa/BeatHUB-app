@@ -323,20 +323,26 @@ describe("live likes, saves and removed posts", () => {
     expect(result.current.sandboxSession?.status).toBe("signed_in");
   });
 
-  test("report goes to the live moderation call and rolls back when it fails", async () => {
+  test("reports and blocks go to the server, and a failed one leaves nothing behind", async () => {
     const fake = createFakeLive(ACCOUNTS, { startSignedInAs: "cy@example.com" });
     const { result } = await ready(fake);
     const beat = await firstBeat(result);
-    expect(result.current.reportPost(beat.id)).toBe("reported");
-    await waitFor(() => expect(fake.calls.report).toEqual([beat.id]));
-    expect(result.current.reportPost(beat.id)).toBe("already_reported");
+    await act(() => result.current.reportContent({ type: "post", id: beat.id }, "hate"));
+    expect(fake.calls.report).toEqual([["post", beat.id, "hate"]]);
+    expect(result.current.isReported(beat.id)).toBe(true);
+    fake.failNext("block", "network", 3);
+    await act(() => expect(result.current.setBlocked(beat.author, true)).rejects.toMatchObject({ code: "network" }));
+    expect(result.current.isBlocked(beat.author.id)).toBe(false);
+    await act(() => result.current.setBlocked(beat.author, true));
+    expect(fake.calls.block).toEqual([[beat.author.id, true]]);
+    await act(() => result.current.refreshBlocked());
+    expect(result.current.isBlocked(beat.author.id)).toBe(true);
 
     const other = (await result.current.listPosts("beats", { limit: 4 })).items[1];
-    const failed = jest.fn();
-    fake.failNext("report", "forbidden");
-    act(() => { result.current.reportPost(other.id, failed); });
-    await waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+    fake.failNext("report", "not_found");
+    await act(() => expect(result.current.reportContent({ type: "post", id: other.id }, "spam")).rejects.toMatchObject({ code: "not_found" }));
     expect(result.current.isReported(other.id)).toBe(false);
+    expect(result.current.removedPostIds.has(other.id)).toBe(true);
   });
 });
 

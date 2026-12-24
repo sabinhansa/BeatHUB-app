@@ -30,7 +30,7 @@ function Staggered({ index, children }: { index: number; children: React.ReactNo
 }
 
 /**
- * The one Profile settings menu: edit profile (photo, name, handle, bio), music links, account (live only), beta feedback, Beta Review when the tester flag is
+ * The one Profile settings menu: edit profile (photo, name, handle, bio), music links, account (live only), privacy and safety, beta feedback, Beta Review when the tester flag is
  * on, and sign out. Everybody has the same kind of profile, so there is no role switch.
  */
 export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLinks, onEditProfile }: ProfileSettingsSheetProps) {
@@ -77,14 +77,17 @@ export function ProfileSettingsSheet({ visible, onClose, onDismissed, onEditLink
         </Staggered>
       ) : null}
       <Staggered index={4}>
+        <SheetRow icon="shield-outline" label="Privacy and safety" onPress={() => closeThen(() => router.push(ROUTES.safety as Href))} testID="settings-safety" />
+      </Staggered>
+      <Staggered index={5}>
         <SheetRow icon="chatbubble-outline" label="Give feedback" onPress={() => closeThen(openFeedback)} testID="settings-feedback" />
       </Staggered>
       {betaReviewEnabled() ? (
-        <Staggered index={5}>
+        <Staggered index={6}>
           <SheetRow icon="shield-checkmark-outline" label="Beta Review" onPress={() => closeThen(() => router.push(ROUTES.betaReview as Href))} testID="settings-beta-review" />
         </Staggered>
       ) : null}
-      <Staggered index={6}>
+      <Staggered index={7}>
         <SheetRow
           icon="log-out-outline"
           label="Sign out"

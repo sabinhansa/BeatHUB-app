@@ -2,6 +2,7 @@
 import React, { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "@/src/components/ToastProvider";
 import { createFixtureSandboxRepository, FixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
 import { AppProvider, DEMO_USER, useApp } from "@/src/store/AppContext";
 import { DataProvider } from "@/src/store/DataContext";
@@ -26,7 +27,7 @@ export function Providers({ children, sandbox = tester(), role = "artist", user 
     <SafeAreaProvider initialMetrics={metrics}>
       <AppProvider>
         <Login role={role} user={user} />
-        <DataProvider sandbox={sandbox}>{children}</DataProvider>
+        <DataProvider sandbox={sandbox}><ToastProvider>{children}</ToastProvider></DataProvider>
       </AppProvider>
     </SafeAreaProvider>
   );

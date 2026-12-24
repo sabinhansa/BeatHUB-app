@@ -20,7 +20,8 @@ Update this list after each completion. Link implementation evidence and the Git
 | Completed locally | Trusted media ingest and upload budgets. | Issue #40, worker commit `827fec1`. Two matching clean playground runs passed ingest, authorization, quota, retry, cleanup and security checks. [Worker checkpoint](handoffs/task_8663ec5b3a8b.md). |
 | Awaiting | Extend write and abuse limits beyond uploads. | The upload slice of item 02 is covered by issue #40. Additional action limits remain in the [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed locally | Sandbox moderation backend for backlog item 03. | Issue #41, worker commit `bdcb95b`. Two clean playground runs passed the moderation matrix and security advisor. [Worker checkpoint](handoffs/task_76d5f3691424.md). |
-| Awaiting | Reports, takedowns, block and mute UI. | Companion frontend work for [backlog item 03](management/FUTURE_BACKLOG.md). [Backend contract](sandbox-moderation.md). |
+| Completed locally | Reports, takedowns, block and mute UI, moderation dashboard, takedown form and draft legal pages. | [Contract](safety.md). The safety verifier, app tests and a browser walkthrough passed locally. |
+| Awaiting | Contact address, legal name, a lawyer's check and a daily look at the queue. | Needs the owner. [List](safety.md#before-strangers-can-sign-up). |
 | Awaiting | Producer beat posting. | Backlog item 04 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Artist demo recording and posting. | Backlog item 05 (P0, both, complex, needs a native development build). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Owner invite operations. | Backlog item 06 (P0, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |

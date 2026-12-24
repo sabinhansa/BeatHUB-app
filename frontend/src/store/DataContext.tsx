@@ -18,10 +18,12 @@ import { shopIdentity } from "@/src/repositories/shopRepository";
 import { useApp } from "@/src/store/AppContext";
 import { CommentsState, useCommentsState } from "@/src/store/useCommentsState";
 import { FollowsState, useFollowsState } from "@/src/store/useFollowsState";
+import { SafetyState, useSafetyState } from "@/src/store/useSafetyState";
 import { useLiveComments } from "@/src/store/useLiveComments";
 import { createEventQueue } from "@/src/feed/listening";
 import { createFixtureSearch } from "@/src/repositories/fixtureSearch";
 import { uuid } from "@/src/utils/uuid";
+import type { ReportTarget } from "@/src/contracts/safety";
 import type { FeedEvent, FeedName, SearchSource, ShareChannel } from "@/src/contracts/social";
 import { MediaActions, useMediaState } from "@/src/store/useMediaState";
 import { useLiveInbox } from "@/src/store/useLiveInbox";
@@ -55,7 +57,7 @@ interface ProducerProfileView {
 /** A listening signal as screens report it. DataContext adds the id. */
 export type FeedSignal = FeedEvent extends infer Event ? (Event extends FeedEvent ? Omit<Event, "id"> : never) : never;
 
-interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState, FollowsState, SearchSource {
+interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState, FollowsState, SafetyState, SearchSource {
   /** What happened while you were away: likes, comments, offers, sales. */
   notifications: NotificationsState;
   /**
@@ -110,13 +112,7 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
    * collection as `savePost` and `savedPosts`, so Profile > Saved shows it. Idempotent.
    */
   saveFromPost: (id: string) => SaveFromPostResult;
-  /**
-   * Post hub Report (issue 33). Recorded once per post per session. On a live adapter it also calls
-   * `report_post_v1`; if that fails the local mark is undone and `onFailed` runs.
-   */
-  reportPost: (id: string, onFailed?: () => void) => ReportOutcome;
-  isReported: (id: string) => boolean;
-  /** Posts the server stopped returning (taken down, blocked, muted). Feeds drop them without a reload. */
+  /** Posts the server stopped returning, and posts by people the viewer blocked. Feeds drop them without a reload. */
   removedPostIds: ReadonlySet<string>;
   markPostRemoved: (id: string) => void;
   /** True when an admitted account still has to create its profile (live adapter only). */
@@ -194,7 +190,6 @@ type ViewerOverride = {
   base?: { counts: Post["counts"]; viewer: Post["viewer"] };
 };
 export type SaveOutcome = "saved" | "already_saved" | "not_a_beat";
-export type ReportOutcome = "reported" | "already_reported" | "not_found";
 export interface SaveFromPostResult {
   outcome: SaveOutcome;
   /** The beat that was (or already is) saved: the post itself, or a demo's source beat. */
@@ -258,9 +253,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const [saveOrder, setSaveOrder] = useState<string[]>([]);
   const [knownPosts, setKnownPosts] = useState<Record<string, Post>>({});
   const knownRef = useRef(knownPosts);
-  const [reported, setReported] = useState<readonly string[]>([]);
-  const [removedPostIds, setRemovedPostIds] = useState<ReadonlySet<string>>(() => new Set());
-  const reportedRef = useRef(reported);
+  const [gonePostIds, setGonePostIds] = useState<ReadonlySet<string>>(() => new Set());
   const [cards, setCards] = useState<Record<string, ProfileCard>>({});
   const [cardStatus, setCardStatus] = useState<Record<string, ProfileStatus>>({});
 
@@ -269,14 +262,12 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     epoch.current += 1;
     stopAllPlayback();
     clearMediaCache();
-    setRemovedPostIds(new Set());
+    setGonePostIds(new Set());
     knownRef.current = {};
     overridesRef.current = {};
     setKnownPosts({});
     setOverrides({});
     setSaveOrder([]);
-    reportedRef.current = [];
-    setReported([]);
     setCards({});
     setCardStatus({});
   }, []);
@@ -313,7 +304,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   }, []);
 
   const markPostRemoved = useCallback((id: string) => {
-    setRemovedPostIds((current) => (current.has(id) ? current : new Set(current).add(id)));
+    setGonePostIds((current) => (current.has(id) ? current : new Set(current).add(id)));
     const { [id]: _gone, ...rest } = knownRef.current;
     knownRef.current = rest;
     setKnownPosts(rest);
@@ -418,29 +409,6 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     const beatId = post.kind === "demo" ? post.beatId : post.id;
     return { outcome: savePost(beatId), beatId };
   }, [savePost]);
-
-  const reportPost = useCallback((id: string, onFailed?: () => void): ReportOutcome => {
-    if (!knownRef.current[id]) return "not_found";
-    if (reportedRef.current.includes(id)) return "already_reported";
-    reportedRef.current = [...reportedRef.current, id];
-    setReported(reportedRef.current);
-    const moderation = sandboxRepository.moderation;
-    if (moderation) {
-      const started = epoch.current;
-      // The hub has no reason picker, so a report is filed as `other` until moderation UI exists.
-      withRetry(inSession(started, () => moderation.reportPost(id, "other"))).catch((cause) => {
-        if (started !== epoch.current) return;
-        const code = endIfDenied(cause, started);
-        if (code === "not_found") markPostRemoved(id);
-        reportedRef.current = reportedRef.current.filter((item) => item !== id);
-        setReported(reportedRef.current);
-        onFailed?.();
-      });
-    }
-    return "reported";
-  }, [endIfDenied, inSession, markPostRemoved, sandboxRepository]);
-
-  const isReported = useCallback((id: string) => reported.includes(id), [reported]);
 
   const savedPosts = useMemo(() => {
     const saved = Object.values(knownPosts)
@@ -744,6 +712,14 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const liveSocial = useMemo(() => (social ? { social, profileId, run } : null), [profileId, run, social]);
   const { isFollowing, setFollowing } = useFollowsState(user?.id, liveSocial, keepCard);
 
+  const moderation = sandboxRepository.moderation;
+  const onGone = useCallback(({ type, id }: ReportTarget) => { if (type === "post") markPostRemoved(id); }, [markPostRemoved]);
+  const safety = useSafetyState(user?.id, useMemo(() => (moderation ? { moderation, profileId, run } : null), [moderation, profileId, run]), onGone);
+  const { isBlocked } = safety;
+  const removedPostIds = useMemo<ReadonlySet<string>>(
+    () => new Set([...gonePostIds, ...Object.values(knownPosts).filter((post) => isBlocked(post.author.id)).map((post) => post.id)]),
+    [gonePostIds, isBlocked, knownPosts]);
+
   const listFeed = useCallback<DataState["listFeed"]>(
     (feed, options) => (social
       ? guarded(() => social.listFeed(feed, options), (page) => remember(page.items))
@@ -928,8 +904,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     unsavePost,
     savedPosts,
     saveFromPost,
-    reportPost,
-    isReported,
+    ...safety,
     removedPostIds,
     markPostRemoved,
     profilePending,
@@ -946,7 +921,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [search, listFeed, social, recordSignal, recordShare, getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, notifications, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, media, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [search, listFeed, social, recordSignal, recordShare, getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, notifications, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, safety, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, media, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

@@ -78,15 +78,16 @@ describe("post hub", () => {
     expect(screen.getByTestId("saved-probe")).toHaveTextContent(demo.kind === "demo" ? demo.beatId : "");
   });
 
-  test("Report records a local outcome with a short confirmation, once", async () => {
+  test("Report asks for a reason once the hub has gone, then offers to block", async () => {
     await mount();
     await waitFor(() => expect(screen.getByTestId("feed-comments-beat_fx_24")).toBeTruthy());
     await openHubWithMore("beat_fx_24");
     fireEvent.press(screen.getByTestId("post-hub-report"));
-    expect(screen.getByTestId("post-hub-report")).toHaveProp("accessibilityLabel", "Reported");
-    expect(screen.getByTestId("post-hub-status")).toHaveTextContent("Reported. Thanks, we'll take a look.");
-    fireEvent.press(screen.getByTestId("post-hub-report"));
-    expect(screen.getByTestId("post-hub-status")).toHaveTextContent("Already reported.");
+    fireEvent.press(await screen.findByTestId("report-harassment"));
+    expect(await screen.findByTestId("report-done")).toHaveTextContent(/Thanks for telling us/);
+    fireEvent.press(screen.getByTestId("report-block"));
+    // Their post leaves the feed at once.
+    await waitFor(() => expect((pager().props.data as Post[]).some((post) => post.id === "beat_fx_24")).toBe(false));
   });
 
   test("Open details closes the hub, then opens the post's details", async () => {

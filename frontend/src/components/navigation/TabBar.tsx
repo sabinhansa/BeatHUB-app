@@ -57,7 +57,8 @@ export function NightVoltTabBar({
   specs,
   center,
   centerAfter = 1,
-}: TabBarProps & { specs: readonly TabSpec[]; center?: React.ReactNode; centerAfter?: number }) {
+  badges,
+}: TabBarProps & { /** Counts by tab name. Zero shows nothing. */ badges?: Record<string, number>; specs: readonly TabSpec[]; center?: React.ReactNode; centerAfter?: number }) {
   const reduce = useReducedMotion();
   const [rowWidth, setRowWidth] = useState(0);
   const slotCount = specs.length + (center ? 1 : 0);
@@ -98,6 +99,7 @@ export function NightVoltTabBar({
     }
     const focused = focusedSpec?.name === spec.name;
     const { options } = descriptors[route.key];
+    const badge = badges?.[spec.name] || options.tabBarBadge;
     const onPress = () => {
       const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
       if (focused || event.defaultPrevented) return;
@@ -112,7 +114,7 @@ export function NightVoltTabBar({
         onLongPress={onLongPress}
         haptics={focused ? "none" : "selection"}
         accessibilityRole="tab"
-        accessibilityLabel={options.tabBarAccessibilityLabel ?? (options.tabBarBadge ? `${spec.title}, ${options.tabBarBadge} unread` : spec.title)}
+        accessibilityLabel={options.tabBarAccessibilityLabel ?? (badge ? `${spec.title}, ${badge} unread` : spec.title)}
         accessibilityState={{ selected: focused }}
         testID={spec.testID}
         style={[styles.item, slotStyle]}
@@ -120,7 +122,7 @@ export function NightVoltTabBar({
         <View style={styles.iconBox}>
           <TabBubble slot={slotOf(i)} active={focused} activeSlot={activeSlot} reduce={reduce} testID={focused ? "tab-indicator" : undefined} />
           <AnimatedIconSwap icon={focused ? spec.iconFocused : spec.icon} size={layout.tabIconSize} color={focused ? color.primary : color.outline} />
-          {options.tabBarBadge ? <TabBadge value={options.tabBarBadge} testID={`${spec.testID}-badge`} /> : null}
+          {badge ? <TabBadge value={badge} testID={`${spec.testID}-badge`} /> : null}
         </View>
         <Text style={[styles.label, focused && styles.labelOn, { color: focused ? color.text : color.outline }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
           {spec.title}

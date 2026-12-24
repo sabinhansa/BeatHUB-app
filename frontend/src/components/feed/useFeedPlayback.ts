@@ -67,11 +67,12 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
     setPausedId((current) => (current === post.id ? null : post.id));
   }, []);
 
-  const resetPlayback = useCallback(() => {
-    activeRef.current = null;
-    setActiveId(null);
+  /** Moves to the post another tab rests on, or to its first post. */
+  const resumeAt = useCallback((postId: string | null) => {
+    activeRef.current = postId;
+    setActiveId(postId);
     setPausedId(null);
   }, []);
 
-  return { currentActive, audible, livePreview, onPlayed: live ? tracker.tick : undefined, onActiveChange, onTogglePlay, resetPlayback };
+  return { currentActive, audible, livePreview, onPlayed: live ? tracker.tick : undefined, onActiveChange, onTogglePlay, resumeAt };
 }

@@ -16,6 +16,7 @@ import { ListingArt } from "@/src/components/shop/common";
 import { useToast } from "@/src/components/ToastProvider";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { SwipePages, usePagePosition } from "@/src/components/ui/SwipePages";
 import { usePressScale, usePulse, useStaggeredEntrance } from "@/src/motion";
 import { beatEditorRoute, beatRoute, demoRoute, messagesWithPath, ROUTES } from "@/src/navigation/routes";
 import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
@@ -160,6 +161,8 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const id = own ? user?.id ?? "" : profileId;
   const tabs = own ? OWN_TABS : PUBLIC_TABS;
   const [tab, setTab] = useState<ProfileTab>(() => toTab(initialTab, tabs));
+  const tabIndex = tabs.findIndex((spec) => spec.key === tab);
+  const position = usePagePosition(tabIndex);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [linksOpen, setLinksOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -334,8 +337,8 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
     <IconButton icon="ellipsis-horizontal" size={layout.headerIcon} label={`Options for ${name}`} onPress={() => setMenuOpen(true)} testID="profile-menu" />
   );
 
-  const empty = () => {
-    switch (tab) {
+  const empty = (page: ProfileTab) => {
+    switch (page) {
       case "saved":
         return (
           <EmptyState
@@ -388,7 +391,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
     }
   };
 
-  const content = () => {
+  const content = (page: ProfileTab) => {
     if ((!ready && !error) || status === "loading") return <LoadingState label="Loading profile…" fill={false} testID="profile-loading" />;
     if (error || status === "error") {
       return (
@@ -401,10 +404,10 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
         />
       );
     }
-    const tiles = tab === "saved" ? saved : tab === "purchases" ? bought : tab === "shop" ? shop : posts;
+    const tiles = page === "saved" ? saved : page === "purchases" ? bought : page === "shop" ? shop : posts;
     return (
       <>
-        {tab === "posts" && drafts.length > 0 ? (
+        {page === "posts" && drafts.length > 0 ? (
           <View style={styles.drafts} testID="profile-drafts">
             <AppText variant="meta" tone="secondary" style={styles.draftsLabel}>Drafts</AppText>
             <FadeScroll contentContainerStyle={styles.draftsRow}>
@@ -414,7 +417,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
             </FadeScroll>
           </View>
         ) : null}
-        {tab === "shop" && ownListings.length > 0 ? (
+        {page === "shop" && ownListings.length > 0 ? (
           <View style={styles.store}>
             <StoreRow
               title={own ? "Your shop" : `${name}'s shop`}
@@ -423,7 +426,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
             />
           </View>
         ) : null}
-        {tiles.length === 0 ? <View style={styles.empty}>{empty()}</View> : <ProfileGrid key={tab} tiles={tiles} width={width} testID={`profile-${tab}`} />}
+        {tiles.length === 0 ? <View style={styles.empty}>{empty(page)}</View> : <ProfileGrid tiles={tiles} width={width} testID={`profile-${page}`} />}
       </>
     );
   };
@@ -493,8 +496,15 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           ) : null}
         </View>
 
-        <ProfileTabs tabs={tabs} value={tab} onChange={setTab} />
-        {content()}
+        <ProfileTabs tabs={tabs} value={tab} position={position} onChange={setTab} />
+        <SwipePages
+          index={tabIndex}
+          count={tabs.length}
+          position={position}
+          onIndexChange={(next) => setTab(tabs[next].key)}
+          renderPage={(page) => content(tabs[page].key)}
+          testID="profile-pages"
+        />
       </ScrollView>
       {own ? (
         <>

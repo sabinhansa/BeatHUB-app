@@ -1,13 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, ViewToken } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { FlatList, Platform, RefreshControl, StyleSheet, ViewToken } from "react-native";
+import Animated, { SharedValue, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 
 import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import type { Post } from "@/src/contracts/m1";
 import { color } from "@/src/theme";
 
 export interface FeedPagerRenderInfo {
-  active: boolean;
   height: number;
+  index: number;
+  /** How far the pager has scrolled, in posts. A card at `index` fills the screen when they match. */
+  scroll: SharedValue<number>;
   /** Freeze vertical paging while a horizontal gesture runs. */
   setGestureLock: (locked: boolean) => void;
 }
@@ -20,7 +23,8 @@ interface FeedPagerProps {
   extraData?: unknown;
   onActiveChange?: (post: Post | null) => void;
   onEndReached?: () => void;
-  listKey: string;
+  /** False for the tab that is out of view. Tapping Home only scrolls the one people are on. */
+  selected?: boolean;
   /** Pull down on the first post to read the feed again. */
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -32,18 +36,10 @@ interface FeedPagerProps {
 // for playback. Presentation only, so other screens can reuse it. Paging stays at 60 fps by
 // keeping a small render window (the active post and one either side), fixed item layout and
 // memoised cards; the gesture lock freezes paging while a hold is in progress.
-export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, listKey, onRefresh, refreshing = false, refreshOffset = 0 }: FeedPagerProps) {
-  const [activeId, setActiveId] = useState<string | null>(posts[0]?.id ?? null);
+export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, selected = true, onRefresh, refreshing = false, refreshOffset = 0 }: FeedPagerProps) {
   const [locked, setLocked] = useState(false);
-  const postsRef = useRef(posts);
-  postsRef.current = posts;
   const notify = useRef(onActiveChange);
   notify.current = onActiveChange;
-
-  useEffect(() => {
-    // Until the first viewability callback, the first post is the active one.
-    setActiveId((current) => (current && posts.some((post) => post.id === current) ? current : posts[0]?.id ?? null));
-  }, [posts]);
 
   // FlatList forbids changing this array between renders, so it is created exactly once.
   const viewability = useRef([
@@ -51,38 +47,34 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
       viewabilityConfig: { itemVisiblePercentThreshold: 80 },
       onViewableItemsChanged: ({ viewableItems }: { viewableItems: ViewToken[] }) => {
         const first = viewableItems.find((token) => token.isViewable)?.item as Post | undefined;
-        if (!first) return;
-        setActiveId(first.id);
-        notify.current?.(first);
+        if (first) notify.current?.(first);
       },
     },
   ]).current;
 
-  // A new lane reuses the same list, so cells (and their warm players) shared by both lanes are
-  // kept instead of every player being rebuilt. The list starts again from the top post.
   const listRef = useRef<FlatList<Post>>(null);
-  const lastKey = useRef(listKey);
-  useEffect(() => {
-    if (lastKey.current === listKey) return;
-    lastKey.current = listKey;
-    setActiveId(postsRef.current[0]?.id ?? null);
-    listRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [listKey]);
 
   // Tapping Home on Home returns to the newest post.
-  useScrollToTopOnTabPress(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+  useScrollToTopOnTabPress(() => selected && listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => { scroll.value = event.contentOffset.y / height; }, [height]);
 
   const setGestureLock = useCallback((value: boolean) => setLocked(value), []);
 
   return (
-    <FlatList
+    <Animated.FlatList
       ref={listRef}
       data={posts}
-      extraData={[extraData, activeId]}
+      extraData={extraData}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       keyExtractor={(post) => post.id}
       style={styles.list}
       pagingEnabled
-      snapToInterval={height}
+      // iOS pages by itself, with its own feel, as long as no snap interval is set: that replaces
+      // paging with a harder snap. Android needs the interval to move one post at a time.
+      snapToInterval={Platform.OS === "ios" ? undefined : height}
       snapToAlignment="start"
       decelerationRate="fast"
       disableIntervalMomentum
@@ -102,7 +94,7 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
       // No removeClippedSubviews: with a three-page window it saves nothing, and on Android it detaches
       // the neighbouring VideoView, whose surface then has to be rebuilt mid-swipe.
       windowSize={3}
-      renderItem={({ item }) => renderPost(item, { active: item.id === activeId, height, setGestureLock })}
+      renderItem={({ item, index }) => renderPost(item, { height, index, scroll, setGestureLock })}
       testID="feed-pager"
     />
   );

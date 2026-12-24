@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AccessibilityInfo,
   Animated,
-  Easing,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -14,31 +13,28 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnimatedIconSwap, AppText, ErrorState, LoadingState, PressableScale } from "@/src/components/ui";
+import { useSheetMotion } from "@/src/components/ui/useSheetMotion";
 import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import type { Post } from "@/src/contracts/m1";
 import { pluralize } from "@/src/feed/format";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
-import { curve, duration, exit, haptic, hit, rubberBand, usePulse } from "@/src/motion";
+import { haptic, hit, usePulse } from "@/src/motion";
 import { ContentRejectedError, toRepoError } from "@/src/repositories/sandboxRepository";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { cleanCommentText, COMMENT_MAX_LENGTH } from "@/src/store/useCommentsState";
 import type { CommentThread, CommentView } from "@/src/types/comments";
-import { color, feedLayout, layout, spacing } from "@/src/theme";
+import { color, layout, spacing } from "@/src/theme";
 import { styles } from "./commentsStyles";
 import { CommentRow } from "./CommentRow";
 
 export { commentAge } from "./CommentRow";
 
-// Gesture-driven, so the sheet runs on React Native's Animated with the contract's curves (as ModalSheet).
-const ENTER = Easing.bezier(...curve.enter);
-const EXIT = Easing.bezier(...curve.exit);
-const MOVE = Easing.bezier(...curve.move);
 /** Share of the window the sheet covers, like TikTok: the post stays visible above it. */
 const SHEET_RATIO = 0.72;
 
@@ -56,8 +52,7 @@ interface CommentsSheetProps {
 
 /**
  * TikTok-style comments: a sheet over the lower 72% of the post, newest of your own first, then the
- * most liked. It rises with ease-out (220 ms) and leaves 20% faster with ease-in; dragging the header
- * down closes it and dragging up past the top rubber-bands. The composer is pinned to the bottom and
+ * most liked. It moves like every other sheet (`useSheetMotion`), dragged by its header. The composer is pinned to the bottom and
  * rides above the keyboard. Adding is optimistic: the row staggers in at the top and Send pulses
  * once it is stored.
  */
@@ -69,7 +64,6 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   const { user } = useApp();
   const [reporting, setReporting] = useState<ReportSubject | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
-  const [mounted, setMounted] = useState(visible);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CommentView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,60 +71,20 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
   const sendPulse = usePulse();
   const input = useRef<TextInput>(null);
   const list = useRef<FlatList<CommentThread>>(null);
-  const progress = useRef(new Animated.Value(0)).current;
-  const drag = useRef(new Animated.Value(0)).current;
   const sheetHeight = Math.round(windowHeight * SHEET_RATIO);
-  const heightRef = useRef(sheetHeight);
-  heightRef.current = sheetHeight;
-  const latest = useRef({ onClose, onDismissed, visible });
-  latest.current = { onClose, onDismissed, visible };
-
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      drag.setValue(0);
-      progress.stopAnimation();
-      if (reduceMotion) progress.setValue(1);
-      else Animated.timing(progress, { toValue: 1, duration: duration.base, easing: ENTER, useNativeDriver: true }).start();
-      return;
-    }
-    if (!mounted) return;
-    const finish = () => {
-      if (latest.current.visible) return; // reopened while closing
-      setMounted(false);
+  const { mounted, pan, translateY, scrimOpacity } = useSheetMotion({
+    visible,
+    height: sheetHeight,
+    onClose,
+    onClosed: () => {
       setDraft("");
       setReplyTo(null);
       setError(null);
-      latest.current.onDismissed?.();
-    };
-    progress.stopAnimation();
-    if (reduceMotion) {
-      progress.setValue(0);
-      finish();
-    } else {
-      Animated.timing(progress, { toValue: 0, duration: exit(duration.base), easing: EXIT, useNativeDriver: true }).start(finish);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, reduceMotion]);
-
-  const pan = useMemo(
-    () =>
-      Gesture.Pan()
-        .runOnJS(true)
-        .failOffsetX([-24, 24])
-        .activeOffsetY([-8, 8])
-        // Down follows the finger; up past the resting top resists like iOS (rubber band).
-        .onUpdate((event) => drag.setValue(event.translationY >= 0 ? event.translationY : rubberBand(event.translationY, heightRef.current)))
-        .onEnd((event) => {
-          if (event.translationY >= feedLayout.hubDismissDistance || event.velocityY >= feedLayout.hubDismissVelocity) {
-            latest.current.onClose();
-          } else {
-            Animated.timing(drag, { toValue: 0, duration: duration.base, easing: MOVE, useNativeDriver: true }).start();
-          }
-        })
-        .withTestId("comments-sheet-pan"),
-    [drag],
-  );
+      onDismissed?.();
+    },
+    activeOffsetY: 8,
+    testID: "comments-sheet",
+  });
 
   const threads = useMemo(
     () => (post ? listComments(post.id, { creatorId: post.author.id }) : [])
@@ -203,12 +157,11 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
 
   if (!mounted || !post) return null;
 
-  const translateY = Animated.add(progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] }), drag);
   const title = total === 0 ? "Comments" : pluralize(total, "comment");
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: progress }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrimOpacity }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" testID="comments-sheet-scrim" />
         </Animated.View>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.avoid} pointerEvents="box-none">

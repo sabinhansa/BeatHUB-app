@@ -55,8 +55,8 @@ export const beatEditorRoute = (id?: string): RouteTarget => ({ pathname: ROUTES
 
 /** One response (demo) on one of your beats. */
 export const responseRoute = (id: string): RouteTarget => ({ pathname: "/response/[id]", params: { id } });
-/** Anyone's public Profile, read-only, with Follow and Message. */
-export const profileRoute = (id: string): RouteTarget => ({ pathname: "/profile/[id]", params: { id } });
+/** Anyone's public Profile, read-only, with Follow and Message. `arrived`: a swipe already brought it on screen. */
+export const profileRoute = (id: string, arrived = false): RouteTarget => ({ pathname: "/profile/[id]", params: arrived ? { id, arrived: "1" } : { id } });
 /** One of the legal texts. Open to everyone, also before sign-in. */
 export const legalRoute = (page: LegalPageName): RouteTarget => ({ pathname: "/legal/[page]", params: { page } });
 /** A conversation with one profile (the Messages tab owns the screen). */

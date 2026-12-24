@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -12,6 +12,7 @@ import { ListingRow, ListingTile, ServiceCard } from "@/src/components/shop/List
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { SortPopover } from "@/src/components/shop/SortPopover";
 import { AppText, Button, Chip, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState, SearchField } from "@/src/components/ui";
+import { SwipePages, usePagePosition } from "@/src/components/ui/SwipePages";
 import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -20,6 +21,9 @@ import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 
 const KIT_TYPES = new Set(["drum_kit", "sample_pack", "loop", "midi_kit", "preset"]);
 const FOR_YOU_GENRES = new Set(["R&B", "Lo-fi", "Afrobeat", "Pluggnb"]);
+
+/** Room left before the selected chip, so the one before it still shows. */
+const CHIP_LEAD = 72;
 
 export default function ShopHome() {
   const router = useRouter();
@@ -37,8 +41,17 @@ export default function ShopHome() {
   const [cartOpen, setCartOpen] = useState(false);
 
   const filterCount = activeFilterCount(filters);
-  const browsing = query.trim() === "" && category === "all" && filterCount === 0;
-  const results = useMemo(() => applyFilters(listings, query, category, filters, sort), [category, filters, listings, query, sort]);
+  const unfiltered = query.trim() === "" && filterCount === 0;
+  const browsing = unfiltered && category === "all";
+  const categoryIndex = CATEGORIES.findIndex((c) => c.id === category);
+  const position = usePagePosition(categoryIndex);
+
+  // A swipe can select a category whose chip is out of view, so the row follows.
+  const chips = useRef<ScrollView>(null);
+  const chipAt = useRef<Record<string, number>>({});
+  useEffect(() => {
+    chips.current?.scrollTo({ x: Math.max(0, (chipAt.current[category] ?? 0) - CHIP_LEAD), animated: true });
+  }, [category]);
 
   const shelves = useMemo(() => {
     const byPlays = [...listings].sort((a, b) => b.plays - a.plays);
@@ -53,6 +66,62 @@ export default function ShopHome() {
   }, [listings]);
 
   const reset = () => { setQuery(""); setCategory("all"); setFilters(DEFAULT_FILTERS); };
+
+  const page = (index: number) => {
+    const { id } = CATEGORIES[index];
+    const selected = id === category;
+    if (id === "all" && unfiltered) {
+      return (
+        <ScrollView ref={selected ? scroll : undefined} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {shelves.fresh.length ? (
+            <>
+              <SectionTitle title="Your new listings" />
+              {shelves.fresh.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}
+            </>
+          ) : null}
+          <SectionTitle title="Trending beats" action="See all" onAction={() => { setCategory("beats"); setSort("popular"); }} testID="shop-see-beats" />
+          {shelves.trending.map((l, i) => <ListingRow key={l.id} listing={l} index={i} rank={i + 1} />)}
+
+          <SectionTitle title="New kits and packs" action="See all" onAction={() => { setCategory("kits"); setSort("newest"); }} />
+          <FadeScroll contentContainerStyle={styles.shelf}>
+            {shelves.kits.map((l, i) => <ListingTile key={l.id} listing={l} index={i} />)}
+          </FadeScroll>
+
+          <SectionTitle title="Services" action="See all" onAction={() => setCategory("services")} />
+          <FadeScroll contentContainerStyle={styles.shelf}>
+            {shelves.services.map((l, i) => <ServiceCard key={l.id} listing={l} index={i} />)}
+          </FadeScroll>
+
+          <SectionTitle title="For you" />
+          {shelves.forYou.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}
+        </ScrollView>
+      );
+    }
+    const results = applyFilters(listings, query, id, filters, sort);
+    return (
+      <ScrollView ref={selected ? scroll : undefined} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={styles.resultsHead}>
+          <AppText variant="meta" tone="secondary" style={styles.flex} accessibilityLiveRegion="polite">
+            {results.length} {results.length === 1 ? "result" : "results"}
+          </AppText>
+          <SortPopover value={sort} onChange={setSort} />
+        </View>
+        {results.length === 0 ? (
+          <EmptyState
+            icon="search"
+            title="Nothing matches yet"
+            message="Try fewer words or loosen a filter."
+            action={{ label: "Clear search and filters", onPress: reset }}
+          />
+        ) : (
+          results.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)
+        )}
+        {results.length > 0 && filterCount > 0 ? (
+          <Button label="Clear filters" variant="ghost" size="sm" onPress={() => setFilters(DEFAULT_FILTERS)} style={styles.clearFilters} />
+        ) : null}
+      </ScrollView>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="shop-home">
@@ -81,9 +150,11 @@ export default function ShopHome() {
         </Pressable>
       </View>
 
-      <FadeScroll style={styles.chipsScroll} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+      <FadeScroll scrollRef={chips} style={styles.chipsScroll} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {CATEGORIES.map((c) => (
-          <Chip key={c.id} label={c.label} role="tab" selected={category === c.id} onPress={() => setCategory(c.id)} testID={`shop-cat-${c.id}`} />
+          <View key={c.id} onLayout={(event) => { chipAt.current[c.id] = event.nativeEvent.layout.x; }}>
+            <Chip label={c.label} role="tab" selected={category === c.id} onPress={() => setCategory(c.id)} testID={`shop-cat-${c.id}`} />
+          </View>
         ))}
       </FadeScroll>
 
@@ -93,52 +164,16 @@ export default function ShopHome() {
         <ErrorState title="Couldn't load the Shop" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void refreshShop(true), testID: "shop-retry" }} testID="shop-error" />
       ) : browsing && listings.length === 0 ? (
         <EmptyState fill icon="pricetag-outline" title="Nothing for sale yet" message="List a beat, kit or service and it shows up here." action={{ label: "Post to Shop", icon: "add", onPress: () => router.push(routes.post) }} testID="shop-empty" />
-      ) : browsing ? (
-        <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {shelves.fresh.length ? (
-            <>
-              <SectionTitle title="Your new listings" />
-              {shelves.fresh.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}
-            </>
-          ) : null}
-          <SectionTitle title="Trending beats" action="See all" onAction={() => { setCategory("beats"); setSort("popular"); }} testID="shop-see-beats" />
-          {shelves.trending.map((l, i) => <ListingRow key={l.id} listing={l} index={i} rank={i + 1} />)}
-
-          <SectionTitle title="New kits and packs" action="See all" onAction={() => { setCategory("kits"); setSort("newest"); }} />
-          <FadeScroll contentContainerStyle={styles.shelf}>
-            {shelves.kits.map((l, i) => <ListingTile key={l.id} listing={l} index={i} />)}
-          </FadeScroll>
-
-          <SectionTitle title="Services" action="See all" onAction={() => setCategory("services")} />
-          <FadeScroll contentContainerStyle={styles.shelf}>
-            {shelves.services.map((l, i) => <ServiceCard key={l.id} listing={l} index={i} />)}
-          </FadeScroll>
-
-          <SectionTitle title="For you" />
-          {shelves.forYou.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}
-        </ScrollView>
       ) : (
-        <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <View style={styles.resultsHead}>
-            <AppText variant="meta" tone="secondary" style={styles.flex} accessibilityLiveRegion="polite">
-              {results.length} {results.length === 1 ? "result" : "results"}
-            </AppText>
-            <SortPopover value={sort} onChange={setSort} />
-          </View>
-          {results.length === 0 ? (
-            <EmptyState
-              icon="search"
-              title="Nothing matches yet"
-              message="Try fewer words or loosen a filter."
-              action={{ label: "Clear search and filters", onPress: reset }}
-            />
-          ) : (
-            results.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)
-          )}
-          {results.length > 0 && filterCount > 0 ? (
-            <Button label="Clear filters" variant="ghost" size="sm" onPress={() => setFilters(DEFAULT_FILTERS)} style={styles.clearFilters} />
-          ) : null}
-        </ScrollView>
+        <SwipePages
+          fill
+          index={categoryIndex}
+          count={CATEGORIES.length}
+          position={position}
+          onIndexChange={(next) => setCategory(CATEGORIES[next].id)}
+          renderPage={page}
+          testID="shop-pages"
+        />
       )}
 
       <FilterSheet

@@ -30,6 +30,7 @@ export const GRID_GAP = 2;
 function Tile({ tile, index, width }: { tile: GridTile; index: number; width: number }) {
   const entrance = useStaggeredEntrance(index);
   const press = usePressScale();
+  const height = Math.round(width * 1.25);
   return (
     <Animated.View style={[entrance, { width }]}>
       <Pressable
@@ -40,8 +41,8 @@ function Tile({ tile, index, width }: { tile: GridTile; index: number; width: nu
         accessibilityLabel={tile.label}
         testID={tile.testID}
       >
-        <Animated.View style={[styles.art, { width, height: Math.round(width * 1.25) }, press.style]}>
-          <View style={StyleSheet.absoluteFill} accessible={false}>{tile.art ?? <FeedArtwork id={tile.artId} />}</View>
+        <Animated.View style={[styles.art, { width, height }, press.style]}>
+          <View style={StyleSheet.absoluteFill} accessible={false}>{tile.art ?? <FeedArtwork id={tile.artId} width={width} height={height} />}</View>
           <LinearGradient {...TILE_FADE} style={styles.scrim} pointerEvents="none" />
           <View style={styles.caption} pointerEvents="none">
             {tile.detail ? (

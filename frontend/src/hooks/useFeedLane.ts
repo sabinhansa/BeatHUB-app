@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import type { Beat, ErrorCode, Lane, Post } from "@/src/contracts/m1";
 import type { FeedName } from "@/src/contracts/social";
@@ -113,7 +113,8 @@ export function useFeedLane(lane: Lane | FeedName, { pageSize = FEED_PAGE_SIZE, 
     );
   }, [loadFirst, pageSize, read, resolveParents, status]);
 
-  useEffect(() => {
+  // Before paint, so a lane that is read again never shows its old posts for a frame.
+  useLayoutEffect(() => {
     if (enabled) loadFirst();
     return () => { token.current += 1; };
   }, [enabled, loadFirst]);

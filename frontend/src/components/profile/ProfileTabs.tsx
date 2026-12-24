@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import React, { useState } from "react";
+import { LayoutChangeEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText } from "@/src/components/ui";
-import { duration, easing } from "@/src/motion";
 import { color, layout } from "@/src/theme";
 
 export interface ProfileTabSpec<Key extends string> {
@@ -14,23 +13,16 @@ export interface ProfileTabSpec<Key extends string> {
 const INDICATOR = 28;
 
 /**
- * Equal-width text tabs with one shared indicator that moves between them (ease-in-out, base
- * duration) instead of each tab drawing its own underline. Selection also changes weight and tone.
+ * Equal-width text tabs with one shared indicator that moves with the pages below, also
+ * under the finger, instead of each tab drawing its own underline. Selection also changes weight and tone.
  */
-export function ProfileTabs<Key extends string>({ tabs, value, onChange }: { tabs: ProfileTabSpec<Key>[]; value: Key; onChange: (key: Key) => void }) {
-  const reduce = useReducedMotion();
-  const [width, setWidth] = useState(0);
-  const index = Math.max(0, tabs.findIndex((tab) => tab.key === value));
-  const x = useSharedValue(0);
+export function ProfileTabs<Key extends string>({ tabs, value, position, onChange }: { tabs: ProfileTabSpec<Key>[]; value: Key; position: SharedValue<number>; onChange: (key: Key) => void }) {
+  // The tabs span the screen, so the indicator is in place before the row is measured.
+  const { width: screen } = useWindowDimensions();
+  const [width, setWidth] = useState(screen);
   const tabWidth = width / Math.max(1, tabs.length);
 
-  useEffect(() => {
-    if (!width) return;
-    const target = tabWidth * index + (tabWidth - INDICATOR) / 2;
-    x.value = reduce ? target : withTiming(target, { duration: duration.base, easing: easing.move });
-  }, [index, reduce, tabWidth, width, x]);
-
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: tabWidth * position.value + (tabWidth - INDICATOR) / 2 }] }), [tabWidth]);
 
   return (
     <View style={styles.root} accessibilityRole="tablist" onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
@@ -52,7 +44,7 @@ export function ProfileTabs<Key extends string>({ tabs, value, onChange }: { tab
           );
         })}
       </View>
-      {width ? <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} testID="profile-tab-indicator" /> : null}
+      <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} testID="profile-tab-indicator" />
     </View>
   );
 }

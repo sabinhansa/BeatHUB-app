@@ -4,7 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { FeedProgress } from "@/src/components/feed/FeedProgress";
 import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
@@ -17,7 +17,7 @@ import type { Beat, Post } from "@/src/contracts/m1";
 import type { PlaybackClock } from "@/src/feed/clock";
 import { formatCount, pluralize } from "@/src/feed/format";
 import { commentCount, initialOf } from "@/src/feed/postText";
-import { duration, easing, exit, stagger, useCrossfade, useVisibility } from "@/src/motion";
+import { duration, useCrossfade, useVisibility } from "@/src/motion";
 import { artShadow, color, easedFade, feedLayout, hangingQuote, scrimAlpha, spacing, textStyles, veil, weight } from "@/src/theme";
 import type { Listing } from "@/src/types";
 
@@ -32,6 +32,9 @@ export interface FeedPostCardProps {
   /** The Shop product attached to the post (`post.productId`), when it resolves. */
   product?: Listing | null;
   height: number;
+  /** The card's place in the pager, and how far the pager has scrolled, in posts. */
+  index: number;
+  scroll: SharedValue<number>;
   /** Space the tab bar (or the system inset) takes below the card. */
   bottomInset: number;
   active: boolean;
@@ -77,22 +80,24 @@ const SHADOW = artShadow.text;
 const BOTTOM_FADE = easedFade([0, 0, 0], 0, scrimAlpha(color.scrim));
 
 /**
- * Details settle in one after another when the card becomes the active post (staging), and fade
- * out quickly when it leaves. Reduced motion shows them at once.
+ * Details arrive with the post, tied to the finger: the further the card is from the middle, the
+ * fainter and the further behind they are, each one a little later than the one before. Reduced
+ * motion keeps them still.
  */
-function useSettle(active: boolean, index: number, reduceMotion: boolean) {
-  const p = useSharedValue(active || reduceMotion ? 1 : 0);
-  useEffect(() => {
-    if (reduceMotion) {
-      p.value = 1;
-      return;
-    }
-    p.value = active
-      ? withDelay(index * stagger.detail, withTiming(1, { duration: duration.base, easing: easing.enter }))
-      : withTiming(0.0, { duration: exit(duration.fast), easing: easing.exit });
-  }, [active, index, p, reduceMotion]);
-  return useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * 14 }] }));
+function useArrival(index: number, scroll: SharedValue<number>, order: number, reduceMotion: boolean) {
+  return useAnimatedStyle(() => {
+    if (reduceMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
+    const away = index - Math.max(0, scroll.value);
+    return {
+      opacity: Math.max(0, 1 - Math.abs(away) * (ARRIVAL_FADE + order * ARRIVAL_STEP)),
+      transform: [{ translateY: away * (ARRIVAL_LAG + order * ARRIVAL_LAG_STEP) }],
+    };
+  }, [index, order, reduceMotion]);
 }
+const ARRIVAL_FADE = 1.2;
+const ARRIVAL_STEP = 0.3;
+const ARRIVAL_LAG = 24;
+const ARRIVAL_LAG_STEP = 18;
 
 function haptic() {
   if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
@@ -147,6 +152,8 @@ function FeedPostCardBase({
   post,
   product = null,
   height,
+  index,
+  scroll,
   bottomInset,
   active,
   playing,
@@ -247,10 +254,10 @@ function FeedPostCardBase({
   const artId = post.kind === "demo" ? post.beatId : post.id;
   const comments = commentTotal ?? commentCount(post);
 
-  const settleCreator = useSettle(active, 0, reduceMotion);
-  const settleProduct = useSettle(active, 1, reduceMotion);
-  const settleCaption = useSettle(active, 2, reduceMotion);
-  const settleRail = useSettle(active, 1, reduceMotion);
+  const settleCreator = useArrival(index, scroll, 0, reduceMotion);
+  const settleProduct = useArrival(index, scroll, 1, reduceMotion);
+  const settleCaption = useArrival(index, scroll, 2, reduceMotion);
+  const settleRail = useArrival(index, scroll, 1, reduceMotion);
 
   const onSurfaceAction = (event: { nativeEvent: { actionName: string } }) => {
     switch (event.nativeEvent.actionName) {
@@ -369,13 +376,15 @@ function FeedPostCardBase({
               </Animated.View>
             </Pressable>
             {onFollow && following !== undefined ? (
-              <FollowPill
-                name={post.author.displayName}
-                following={following}
-                active={active}
-                onChange={(next) => onFollow(post.author.id, next)}
-                testID={`feed-follow-${post.id}`}
-              />
+              <Animated.View style={settleCreator}>
+                <FollowPill
+                  name={post.author.displayName}
+                  following={following}
+                  active={active}
+                  onChange={(next) => onFollow(post.author.id, next)}
+                  testID={`feed-follow-${post.id}`}
+                />
+              </Animated.View>
             ) : null}
           </View>
 

@@ -57,12 +57,14 @@ async function mount(scenario: FixtureScenario = { kind: "tester", profileId: "p
   return utils;
 }
 
+/** The tab people are on. The other one is hidden, so queries skip it. */
+const page = () => within(screen.getByTestId(/^feed-page-/));
 const cards = () => screen.queryAllByTestId(/^feed-card-/);
 const cardIds = () => cards().map((card) => String(card.props.testID).replace("feed-card-", ""));
 const firstId = (kind: "beat" | "demo") => cardIds().find((id) => id.startsWith(`${kind}_fx`))!;
 const surface = (id: string) => screen.getByTestId(`feed-surface-${id}`);
 const isPlaying = (id: string) => surface(id).props.accessibilityState.selected === true;
-const pager = () => screen.UNSAFE_getAllByType(FlatList)[0];
+const pager = () => page().UNSAFE_getAllByType(FlatList)[0];
 const hub = () => screen.queryByTestId("post-hub");
 const tap = (id: string) => act(() => fireGestureHandler(getByGestureTestId(`feed-single-tap-${id}`), [{ state: State.BEGAN }, { state: State.ACTIVE }, { state: State.END }]));
 const doubleTap = (id: string) => act(() => fireGestureHandler(getByGestureTestId(`feed-double-tap-${id}`), [{ state: State.BEGAN }, { state: State.ACTIVE }, { state: State.END }]));

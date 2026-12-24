@@ -12,6 +12,8 @@ export const duration = {
   base: 220,
   /** Screen-level reveals, masks, staged focus. */
   slow: 320,
+  /** A whole page or sheet travelling: tabs, sheets, tasks rising from the bottom. */
+  page: 340,
   /** Success pulse, one cycle. */
   pulse: 360,
 } as const;
@@ -35,6 +37,7 @@ export const curve = {
   exit: [0.4, 0, 1, 1],
   move: [0.65, 0, 0.35, 1],
   anticipate: [0.36, 0, 0.66, -0.36],
+  glide: [0.32, 0.72, 0, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
 export const easing = {
@@ -46,6 +49,8 @@ export const easing = {
   move: Easing.bezier(0.65, 0, 0.35, 1),
   /** Anticipation wind-up before a launch (back-in, small). */
   anticipate: Easing.bezier(0.36, 0, 0.66, -0.36),
+  /** Whole pages and sheets, both ways: leaves the finger fast and lands softly, like iOS. */
+  glide: Easing.bezier(0.32, 0.72, 0, 1),
   linear: Easing.linear,
 } as const;
 
@@ -80,3 +85,9 @@ export const rubberBandK = 0.55;
 
 /** Hit areas: never below 44pt, primary actions 48pt+ (Fitts). */
 export const hit = { min: 44, primary: 48, slop: { top: 10, bottom: 10, left: 10, right: 10 } } as const;
+
+/** Pages that open deeper: the new page covers the old one, which moves back by this share of the width. */
+export const pageDepth = { parallax: 0.3, dim: 0.3 } as const;
+
+/** Sound between posts, in ms. Short enough to feel instant, long enough not to click. */
+export const sound = { fadeIn: 160, fadeOut: 90 } as const;

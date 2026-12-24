@@ -46,8 +46,8 @@ export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet(
   const modal = useRef<BottomSheetModal>(null);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  // Ease-out rise from the bottom (motion contract). Over-drag past the top rubber-bands.
-  const animationConfigs = useBottomSheetTimingConfigs({ duration: duration.base, easing: easing.enter });
+  // The glide every sheet and page shares. Over-drag past the top rubber-bands.
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: duration.page, easing: easing.glide });
 
   useImperativeHandle(ref, () => ({
     present: () => modal.current?.present(),

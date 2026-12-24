@@ -2,13 +2,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Share, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CommentsSheet } from "@/src/components/feed/CommentsSheet";
-import { FeedLanes, FeedTab } from "@/src/components/feed/FeedLanes";
+import { FEED_LANES, FeedLanes, FeedTab } from "@/src/components/feed/FeedLanes";
 import { FeedPager } from "@/src/components/feed/FeedPager";
 import { AppText, Button } from "@/src/components/ui";
+import { PageSlot } from "@/src/components/ui/PageSlot";
 import { FeedPostCard, HubSource, LikeSource } from "@/src/components/feed/FeedPostCard";
 import { FeedEmpty, FeedError, FeedLoading } from "@/src/components/feed/FeedStates";
 import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
@@ -29,7 +29,8 @@ interface FeedScreenProps {
   bottomInset?: number;
   initialLane?: FeedTab;
   onOpenDetails?: (postId: string) => void;
-  onOpenProfile?: (profileId: string) => void;
+  /** `arrived`: a swipe has already brought the profile on screen, so open it without a transition. */
+  onOpenProfile?: (profileId: string, arrived?: boolean) => void;
   onOpenDemo?: (postId: string) => void;
   onOpenProduct?: (listingId: string) => void;
   onShareInChat?: (post: Post) => void;
@@ -69,21 +70,26 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   // A live session reads Following from the server, afresh each time the tab opens. Fixtures filter
   // Drops here by the profiles the viewer follows, and keep paging until every page is in.
   const followingFeed = useFeedLane("following", { enabled: followingOnServer && following });
-  const feed = followingOnServer && following ? followingFeed : drops;
+  const feedOf = (tab: FeedTab) => (followingOnServer && tab === "following" ? followingFeed : drops);
+  const feed = feedOf(lane);
   const { hasMore, loadingMore, status: feedStatus, loadMore } = feed;
   useEffect(() => {
     if (following && !followingOnServer && hasMore && !loadingMore && feedStatus === "ready") loadMore();
   }, [feedStatus, following, followingOnServer, hasMore, loadMore, loadingMore]);
 
   // A post the server stopped returning (taken down, blocked, muted) leaves the pager at once.
-  const viewerPosts = useMemo(
-    () => feed.posts
-      .filter((post) => !removedPostIds.has(post.id) && (!following || isFollowing(post.author.id)))
-      .map(withViewerState),
-    [feed.posts, following, isFollowing, removedPostIds, withViewerState],
+  const dropsPosts = useMemo(
+    () => drops.posts.filter((post) => !removedPostIds.has(post.id)).map(withViewerState),
+    [drops.posts, removedPostIds, withViewerState],
   );
+  const followingSource = followingOnServer ? followingFeed.posts : drops.posts;
+  const followingPosts = useMemo(
+    () => followingSource.filter((post) => !removedPostIds.has(post.id) && isFollowing(post.author.id)).map(withViewerState),
+    [followingSource, isFollowing, removedPostIds, withViewerState],
+  );
+  const viewerPosts = following ? followingPosts : dropsPosts;
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
-  const { currentActive, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resetPlayback } =
+  const { currentActive, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resumeAt } =
     useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, following ? "following" : "drops", ({ postId, playedMs, source }) => {
       const seconds = heardPosts.current.get(postId);
       recordSignal({ kind: "play", postId, source, playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
@@ -107,8 +113,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const onCommentsDismissed = useCallback(() => {
     const id = comments?.id;
     setComments(null);
-    if (id) focus.focusOn(surfaces.current.get(id)); // focus goes back to the post
-  }, [comments?.id]);
+    if (id) focus.focusOn(surfaces.current.get(`${lane}:${id}`)); // focus goes back to the post
+  }, [comments?.id, lane]);
 
   const savedIds = useMemo(() => new Set(savedPosts.map((beat) => beat.id)), [savedPosts]);
 
@@ -151,22 +157,37 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     onOpenProduct?.(listingId);
   }, [currentActive, following, onOpenProduct, recordSignal]);
 
-  const registerSurface = useCallback((id: string, node: View | null) => {
-    if (node) surfaces.current.set(id, node);
-    else surfaces.current.delete(id);
+  // A post can be in both tabs, so each tab keeps its own surfaces.
+  const registerSurface = useMemo(() => {
+    const register = (tab: FeedTab) => (id: string, node: View | null) => {
+      if (node) surfaces.current.set(`${tab}:${id}`, node);
+      else surfaces.current.delete(`${tab}:${id}`);
+    };
+    return { for_you: register("for_you"), following: register("following") };
   }, []);
 
+  /** The post each tab rests on. Both keep their place while the other one is open. */
+  const resting = useRef<Record<FeedTab, string | null>>({ for_you: null, following: null });
   const changeLane = useCallback((next: FeedTab) => {
-    resetPlayback();
+    // The server's Following is read again from the top each time it opens.
+    if (next === "following" && followingOnServer) resting.current.following = null;
+    resumeAt(resting.current[next]);
     setLane(next);
-  }, [resetPlayback]);
+  }, [followingOnServer, resumeAt]);
+  const onLaneActive = (tab: FeedTab, post: Post | null) => {
+    resting.current[tab] = post?.id ?? null;
+    if (tab === lane) onActiveChange(post);
+  };
 
-  // Capture the visible post's author at release, before the slide animation runs.
   const creatorId = currentActive ? byId.get(currentActive)?.author.id : undefined;
-  const { swipe, slideStyle } = useFeedSwipe({
-    lane, width, reduceMotion, changeLane, sheetOpen: !!hub || !!comments,
-    openCreator: creatorId && onOpenProfile ? () => onOpenProfile(creatorId) : undefined,
+  const { swipe, position, dragging, restingLane } = useFeedSwipe({
+    lane, width, focused, reduceMotion, changeLane, sheetOpen: !!hub || !!comments,
+    creatorId: onOpenProfile ? creatorId : undefined,
+    openCreator: (id, arrived) => (arrived ? onOpenProfile?.(id, true) : onOpenProfile?.(id)),
   });
+  // Following is built when it first comes into view, then kept, so going back and forth is instant.
+  const [followingBuilt, setFollowingBuilt] = useState(initialLane === "following");
+  if (!followingBuilt && (dragging || following)) setFollowingBuilt(true);
 
   // Post hub ---------------------------------------------------------------------------------
   const hubPost = hub ? byId.get(hub.id) ?? null : null;
@@ -187,8 +208,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     const run = afterDismiss.current;
     afterDismiss.current = null;
     if (run) run();
-    else if (id) focus.focusOn(surfaces.current.get(id)); // focus goes back to the post
-  }, [hub?.id]);
+    else if (id) focus.focusOn(surfaces.current.get(`${lane}:${id}`)); // focus goes back to the post
+  }, [hub?.id, lane]);
 
   const hubActions = {
     onLike: () => { if (hubPost) onLike(hubPost, !hubPost.viewer.liked, "hub"); },
@@ -225,34 +246,41 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const laneTop = insets.top;
   const scrimHeight = laneTop + feedLayout.laneRowHeight + spacing.xl;
 
-  const content = (() => {
-    if (feed.status === "loading") return <FeedLoading />;
-    if (feed.status === "error") return <FeedError code={feed.errorCode} onRetry={feed.retry} />;
-    if (viewerPosts.length === 0) {
-      if (following && feed.hasMore) return <FeedLoading />;
-      return <FeedEmpty lane={lane} onBrowse={() => changeLane("for_you")} />;
+  const lanePage = (tab: FeedTab) => {
+    const source = feedOf(tab);
+    const posts = tab === "following" ? followingPosts : dropsPosts;
+    const selected = tab === lane;
+    // The server's Following is read once it opens. Until then the page says it is loading.
+    if (tab === "following" && followingOnServer && !selected && restingLane !== tab) return <FeedLoading />;
+    if (source.status === "loading") return <FeedLoading />;
+    if (source.status === "error") return <FeedError code={source.errorCode} onRetry={source.retry} />;
+    if (posts.length === 0) {
+      if (tab === "following" && source.hasMore) return <FeedLoading />;
+      return <FeedEmpty lane={tab} onBrowse={() => changeLane("for_you")} />;
     }
     if (height === 0) return <FeedLoading />;
     return (
       <FeedPager
-        listKey={lane}
-        posts={viewerPosts}
+        selected={selected}
+        posts={posts}
         height={height}
-        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
-        onEndReached={feed.loadMore}
-        onRefresh={feed.refresh}
-        refreshing={feed.refreshing}
+        extraData={[selected, currentActive, audible, source.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
+        onEndReached={source.loadMore}
+        onRefresh={source.refresh}
+        refreshing={source.refreshing}
         refreshOffset={laneTop + feedLayout.laneRowHeight}
-        onActiveChange={onActiveChange}
+        onActiveChange={(post) => onLaneActive(tab, post)}
         renderPost={(post, info) => (
           <FeedPostCard
             post={post}
             product={getPostProduct(post.productId) ?? null}
             height={info.height}
+            index={info.index}
+            scroll={info.scroll}
             bottomInset={bottom}
-            active={post.id === currentActive}
-            playing={audible === post.id}
-            liveClock={sandboxAuth ? (post.id === currentActive ? livePreview.clock : null) : undefined}
+            active={selected && post.id === currentActive}
+            playing={selected && audible === post.id}
+            liveClock={sandboxAuth ? (selected && post.id === currentActive ? livePreview.clock : null) : undefined}
             onPlayed={onPlayed}
             reduceMotion={reduceMotion}
             saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
@@ -270,26 +298,29 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             onOpenDetails={openPostDetails}
             onOpenProfile={onOpenProfile}
             onGestureLock={info.setGestureLock}
-            registerSurface={registerSurface}
+            registerSurface={registerSurface[tab]}
           />
         )}
       />
     );
-  })();
+  };
 
   return (
     <GestureDetector gesture={swipe} touchAction="pan-y">
       <View
         style={styles.container}
         onLayout={(event) => {
-          setHeight(Math.round(event.nativeEvent.layout.height));
-          setWidth(Math.round(event.nativeEvent.layout.width));
+          // Exact, not rounded: iOS pages by the real height, and a rounded card drifts off it.
+          setHeight(event.nativeEvent.layout.height);
+          setWidth(event.nativeEvent.layout.width);
         }}
         testID="artist-feed"
       >
-        <Animated.View style={[styles.slide, slideStyle]} testID="feed-slide">
-          {content}
-        </Animated.View>
+        {FEED_LANES.map(({ key }, index) => (key === "following" && !followingBuilt ? null : (
+          <PageSlot key={key} index={index} position={position} width={width} selected={key === lane} fill testID={`feed-page-${key}`}>
+            {lanePage(key)}
+          </PageSlot>
+        )))}
         {/* Status bar and lane labels sit on the 70% scrim, fading out below the lane row. */}
         <LinearGradient
           {...easedFade([0, 0, 0], scrimAlpha(color.scrim), 0, { start: (laneTop + feedLayout.laneRowHeight) / scrimHeight })}
@@ -304,7 +335,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             <Button label="Retry" variant="link" size="sm" onPress={livePreview.retry} testID="feed-preview-retry" />
           </View>
         ) : null}
-        <FeedLanes top={laneTop} lane={lane} onLaneChange={changeLane} onSearch={onSearch} />
+        <FeedLanes top={laneTop} lane={lane} position={position} onLaneChange={changeLane} onSearch={onSearch} />
         <PostHubSheet
           post={hubPost}
           parentBeat={hubParent}
@@ -320,7 +351,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
           subject={reportSubject}
           visible={reportOpen}
           onClose={() => setReportOpen(false)}
-          onDismissed={() => { if (reportSubject) focus.focusOn(surfaces.current.get(reportSubject.id)); }}
+          onDismissed={() => { if (reportSubject) focus.focusOn(surfaces.current.get(`${lane}:${reportSubject.id}`)); }}
         />
         <CommentsSheet
           post={comments ? byId.get(comments.id) ?? null : null}
@@ -334,8 +365,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: color.canvas },
-  slide: { flex: 1 },
+  container: { flex: 1, overflow: "hidden", backgroundColor: color.canvas },
   previewIssue: { position: "absolute", alignSelf: "center", zIndex: 11, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   topScrim: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 10 },
 });

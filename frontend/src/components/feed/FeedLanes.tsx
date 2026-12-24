@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { interpolate, SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { PressableScale } from "@/src/components/ui/PressableScale";
-import { duration, easing, usePressScale } from "@/src/motion";
+import { usePressScale } from "@/src/motion";
 import { artShadow, color, feedLayout, layout, spacing, textStyles, weight } from "@/src/theme";
 
 /** The feed's two tabs. Drops (key for_you) is everyone's posts; Following shows posts from profiles the viewer follows. */
@@ -20,6 +20,8 @@ interface FeedLanesProps {
   /** Top safe-area inset; the row sits right below the status bar. */
   top: number;
   lane: Lane;
+  /** Where the pages are, from 0 (Drops) to 1 (Following). The underline moves with them. */
+  position: SharedValue<number>;
   onLaneChange: (lane: Lane) => void;
   /** Shows a magnifier at the end of the row. */
   onSearch?: () => void;
@@ -56,15 +58,11 @@ function LaneTab({ item, selected, onPress, onFrame }: { item: (typeof FEED_LANE
 
 /**
  * The two feed tabs as one quiet row of 14 sp text over the artwork: no pill, box or chip. One shared
- * underline slides between tabs with an ease-in-out move and stretches to the selected label's
- * width, so the indicator is a single object travelling, never three toggling.
+ * underline follows the pages between tabs, also under the finger, and stretches to each label's
+ * width, so the indicator is a single object travelling.
  */
-export function FeedLanes({ top, lane, onLaneChange, onSearch }: FeedLanesProps) {
-  const reduce = useReducedMotion();
+export function FeedLanes({ top, lane, position, onLaneChange, onSearch }: FeedLanesProps) {
   const [frames, setFrames] = useState<Partial<Record<Lane, Frame>>>({});
-  const x = useSharedValue(0);
-  const w = useSharedValue(0);
-  const placed = useSharedValue(0);
 
   const onFrame = useCallback((key: Lane, frame: Frame) => {
     setFrames((current) => {
@@ -74,23 +72,18 @@ export function FeedLanes({ top, lane, onLaneChange, onSearch }: FeedLanesProps)
     });
   }, []);
 
-  useEffect(() => {
-    const frame = frames[lane];
-    if (!frame) return;
-    const width = frame.width * UNDERLINE_RATIO;
-    const left = frame.x + (frame.width - width) / 2;
-    if (!placed.value || reduce) {
-      x.value = left;
-      w.value = width;
-      placed.value = 1;
-      return;
-    }
-    const config = { duration: duration.base, easing: easing.move };
-    x.value = withTiming(left, config);
-    w.value = withTiming(width, config);
-  }, [frames, lane, placed, reduce, w, x]);
-
-  const underline = useAnimatedStyle(() => ({ opacity: placed.value, width: w.value, transform: [{ translateX: x.value }] }));
+  const lines = FEED_LANES.map(({ key }) => {
+    const frame = frames[key];
+    const width = (frame?.width ?? 0) * UNDERLINE_RATIO;
+    return { width, left: (frame?.x ?? 0) + ((frame?.width ?? 0) - width) / 2 };
+  });
+  const placed = FEED_LANES.every(({ key }) => frames[key]);
+  const [first, second] = lines;
+  const underline = useAnimatedStyle(() => ({
+    opacity: placed ? 1 : 0,
+    width: interpolate(position.value, [0, 1], [first.width, second.width], "clamp"),
+    transform: [{ translateX: interpolate(position.value, [0, 1], [first.left, second.left], "clamp") }],
+  }), [first.left, first.width, placed, second.left, second.width]);
 
   return (
     <View style={[styles.row, { top, pointerEvents: "box-none" }]} accessibilityRole="tablist" testID="feed-lanes">

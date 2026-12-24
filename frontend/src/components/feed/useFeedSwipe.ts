@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
-import { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import { cancelAnimation, runOnJS, useSharedValue } from "react-native-reanimated";
 
+import { usePageCover } from "@/src/components/navigation/PageCover";
 import { feedSwipeOutcome, swipeTarget } from "@/src/feed/swipe";
-import { duration, easing, exit, rubberBand, spring } from "@/src/motion";
+import { dragPage, settlePage } from "@/src/motion";
 import { FEED_LANES, type FeedTab } from "./FeedLanes";
 
 /** A horizontal drag has to travel this far before it takes over from taps and the pager. */
@@ -13,94 +14,182 @@ const SWIPE_ACTIVE_X = 20;
 const SWIPE_FAIL_Y = 15;
 /** The bottom strip (scrub line and copy) keeps its own horizontal gestures. */
 const SWIPE_BOTTOM_EXCLUDE = 56;
-/** How much of the finger's travel the feed follows, toward a destination and toward nothing. */
-const FOLLOW = 0.5;
-const FOLLOW_NOWHERE = 0.3;
-/** Where the next tab's posts start their slide in, as a share of the width. */
-const ENTER_FROM = 0.25;
-const PROFILE_EXIT_MS = exit(duration.fast);
+/** The pulled-in profile stays until the real one has drawn over it. */
+const COVER_HOLD_MS = 350;
+/** Puts the feed back even if the profile never opened. */
+const COVER_LIMIT_MS = 2000;
+
+const laneIndex = (lane: FeedTab) => FEED_LANES.findIndex((item) => item.key === lane);
 
 interface SwipeOptions {
   lane: FeedTab;
   width: number;
+  focused: boolean;
   reduceMotion: boolean;
   sheetOpen: boolean;
   changeLane: (next: FeedTab) => void;
-  openCreator?: () => void;
+  /** The visible post's creator, or undefined when there is no profile to open. */
+  creatorId?: string;
+  /** `arrived`: the profile is already on screen, so it opens without a transition. */
+  openCreator: (profileId: string, arrived: boolean) => void;
 }
 
-export function useFeedSwipe({ lane, width, reduceMotion, sheetOpen, openCreator, changeLane }: SwipeOptions) {
-  // The feed follows the finger; a committed swipe changes tab (the new posts slide in from the
-  // side the finger left) or opens the creator’s profile. Vertical paging, taps, the hold and the scrub
-  // line keep working: the swipe only takes over after a clearly horizontal move.
-  const slide = useSharedValue(0);
-  const dim = useSharedValue(1);
-  const swipeStartX = useRef(0);
-  const profileTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (profileTimer.current) clearTimeout(profileTimer.current); }, []);
-  const swipeState = useRef({ lane, width, reduceMotion, openCreator, changeLane });
-  swipeState.current = { lane, width, reduceMotion, openCreator, changeLane };
+/**
+ * Sideways swipes on the feed. Drops and Following sit side by side and follow the finger. A swipe
+ * from the right edge pulls the creator's profile in over the feed. It runs on the UI thread, so it
+ * keeps up while a page is being built. Paging, taps, the hold and the scrub line keep working: the
+ * swipe only takes over after a clearly horizontal move.
+ */
+export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, creatorId, openCreator, changeLane }: SwipeOptions) {
+  const index = laneIndex(lane);
+  const position = useSharedValue(index);
+  const cover = usePageCover();
+  const progress = cover?.progress;
+  const show = cover?.show;
+  /** The tab the feed rests on. Differs from `lane` only while the pages slide. */
+  const [restingLane, setRestingLane] = useState(lane);
+  const [dragging, setDragging] = useState(false);
 
+  const latest = useRef({ changeLane, openCreator, lane, creatorId });
+  latest.current = { changeLane, openCreator, lane, creatorId };
+  /** Where `position` is, or is already heading. */
+  const goal = useRef(index);
+
+  const settled = useCallback(() => {
+    setDragging(false);
+    setRestingLane(latest.current.lane);
+  }, []);
+  const commitLane = useCallback((next: FeedTab) => {
+    goal.current = laneIndex(next);
+    latest.current.changeLane(next);
+    AccessibilityInfo.announceForAccessibility(FEED_LANES[goal.current].label);
+  }, []);
+  // A tap on a tab slides the same way.
+  useEffect(() => {
+    if (goal.current === index) return;
+    goal.current = index;
+    if (reduceMotion) {
+      position.value = index;
+      settled();
+    } else settlePage(position, index, 0, () => { "worklet"; runOnJS(settled)(); });
+  }, [index, position, reduceMotion, settled]);
+
+  // The cover goes away once the real profile has taken its place.
+  const coverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const clearCover = useCallback(() => {
+    if (coverTimer.current) clearTimeout(coverTimer.current);
+    coverTimer.current = null;
+    setArrived(false);
+    if (progress) progress.value = 0;
+    show?.(null);
+  }, [progress, show]);
+  /** The profile being pulled in. */
+  const pulled = useRef<string | null>(null);
+  const pull = useCallback(() => {
+    pulled.current = latest.current.creatorId ?? null;
+    show?.(pulled.current);
+  }, [show]);
+  const arrive = useCallback(() => {
+    if (!pulled.current) return clearCover();
+    setArrived(true);
+    latest.current.openCreator(pulled.current, true);
+  }, [clearCover]);
+  useEffect(() => {
+    if (!arrived) return undefined;
+    coverTimer.current = setTimeout(clearCover, focused ? COVER_LIMIT_MS : COVER_HOLD_MS);
+    return () => { if (coverTimer.current) clearTimeout(coverTimer.current); };
+  }, [arrived, clearCover, focused]);
+
+  const open = useCallback(() => {
+    const { creatorId: id, openCreator: go } = latest.current;
+    if (id) go(id, false);
+  }, []);
+  const dragLanes = useCallback(() => setDragging(true), []);
+
+  const startX = useSharedValue(0);
+  const origin = useSharedValue(0);
+  const from = useSharedValue(index);
+  /** What the drag has shown so far, so each page is asked for once. */
+  const pulling = useSharedValue<"profile" | "lanes" | null>(null);
+
+  // A shared value, so moving to a post with or without a profile never rebuilds the gesture.
+  const hasProfile = useSharedValue(creatorId !== undefined);
+  useLayoutEffect(() => { hasProfile.value = creatorId !== undefined; }, [creatorId, hasProfile]);
   const swipe = useMemo(() => {
-    const settle = () => {
-      slide.value = withSpring(0, spring.ui);
-      dim.value = withTiming(1, { duration: duration.fast, easing: easing.enter });
+    const restLanes = (to: number, velocity: number) => {
+      "worklet";
+      if (position.value === to) runOnJS(settled)();
+      else settlePage(position, to, velocity, () => { "worklet"; runOnJS(settled)(); });
+    };
+    const dropCover = () => {
+      "worklet";
+      if (progress && progress.value > 0) settlePage(progress, 0, 0, () => { "worklet"; runOnJS(clearCover)(); });
+      else if (pulling.value === "profile") runOnJS(clearCover)();
     };
     return Gesture.Pan()
       .activeOffsetX([-SWIPE_ACTIVE_X, SWIPE_ACTIVE_X])
       .failOffsetY([-SWIPE_FAIL_Y, SWIPE_FAIL_Y])
       .hitSlop({ bottom: -SWIPE_BOTTOM_EXCLUDE })
-      .enabled(!sheetOpen)
-      .runOnJS(true)
-      .onBegin((event) => { swipeStartX.current = event.x; })
+      .enabled(!sheetOpen && !arrived)
+      .onBegin((event) => {
+        startX.value = event.x;
+        pulling.value = null;
+      })
+      .onStart((event) => {
+        origin.value = event.translationX;
+        cancelAnimation(position);
+        from.value = position.value;
+      })
       .onUpdate((event) => {
-        const { lane: current, width: w, reduceMotion: reduce, openCreator: toProfile } = swipeState.current;
-        if (reduce) return;
-        const target = swipeTarget(swipeStartX.current, w, event.translationX, current, !!toProfile);
-        slide.value = target ? event.translationX * FOLLOW : rubberBand(event.translationX, w) * FOLLOW_NOWHERE;
+        if (reduceMotion) return;
+        const dragged = (event.translationX - origin.value) / Math.max(width, 1);
+        const target = swipeTarget(startX.value, width, event.translationX, lane, hasProfile.value);
+        if (target === "profile" && progress) {
+          if (pulling.value !== "profile") {
+            pulling.value = "profile";
+            runOnJS(pull)();
+          }
+          position.value = index;
+          progress.value = Math.min(1, Math.max(0, -dragged));
+          return;
+        }
+        if (progress && progress.value > 0) progress.value = 0;
+        if (target === "profile") return; // the navigator opens it on release
+        if (pulling.value !== "lanes") {
+          pulling.value = "lanes";
+          runOnJS(dragLanes)();
+        }
+        position.value = dragPage(from.value, index, FEED_LANES.length - 1, dragged);
       })
       .onEnd((event) => {
-        const { lane: current, width: w, reduceMotion: reduce, openCreator: toProfile, changeLane: change } = swipeState.current;
-        const outcome = feedSwipeOutcome({ startX: swipeStartX.current, width: w, translationX: event.translationX, velocityX: event.velocityX, lane: current, profileEnabled: !!toProfile });
-        if (outcome === null) return settle();
+        const outcome = feedSwipeOutcome({ startX: startX.value, width, translationX: event.translationX, velocityX: event.velocityX, lane, profileEnabled: hasProfile.value });
+        const velocity = -event.velocityX / Math.max(width, 1);
         if (outcome === "profile") {
-          if (reduce || !toProfile) {
-            slide.value = 0;
-            toProfile?.();
-            return undefined;
+          if (reduceMotion || !progress || pulling.value !== "profile") {
+            runOnJS(open)();
+            return;
           }
-          slide.value = withTiming(-w * ENTER_FROM, { duration: PROFILE_EXIT_MS, easing: easing.exit });
-          dim.value = withTiming(0.4, { duration: PROFILE_EXIT_MS, easing: easing.exit });
-          if (profileTimer.current) clearTimeout(profileTimer.current);
-          profileTimer.current = setTimeout(() => {
-            profileTimer.current = null;
-            toProfile();
-            // Profile covers the feed by now, so the feed is back in place when you return.
-            slide.value = 0;
-            dim.value = 1;
-          }, PROFILE_EXIT_MS);
-          return undefined;
+          settlePage(progress, 1, velocity, () => { "worklet"; runOnJS(arrive)(); });
+          return;
         }
-        change(outcome);
-        AccessibilityInfo.announceForAccessibility(FEED_LANES.find((item) => item.key === outcome)?.label ?? "");
-        if (reduce) {
-          slide.value = 0;
-          return undefined;
-        }
-        const from = event.translationX < 0 ? 1 : -1;
-        slide.value = from * w * ENTER_FROM;
-        dim.value = 0.4;
-        slide.value = withTiming(0, { duration: duration.base, easing: easing.enter });
-        dim.value = withTiming(1, { duration: duration.base, easing: easing.enter });
-        return undefined;
+        dropCover();
+        const next = outcome === "for_you" || outcome === "following" ? outcome : null;
+        if (next) runOnJS(commitLane)(next);
+        const to = next === null ? index : next === "for_you" ? 0 : 1;
+        if (reduceMotion) {
+          position.value = to;
+          runOnJS(settled)();
+        } else restLanes(to, velocity);
       })
       .onFinalize((_event, success) => {
         // Cancelled (the pager or the scrub line took the touch): put the feed back.
-        if (!success) settle();
+        if (success || pulling.value === null) return;
+        dropCover();
+        restLanes(index, 0);
       })
       .withTestId("feed-swipe");
-  }, [dim, sheetOpen, slide]);
+  }, [arrive, arrived, clearCover, commitLane, dragLanes, from, hasProfile, index, lane, open, origin, position, progress, pull, pulling, reduceMotion, settled, sheetOpen, startX, width]);
 
-  const slideStyle = useAnimatedStyle(() => ({ opacity: dim.value, transform: [{ translateX: slide.value }] }));
-  return { swipe, slideStyle };
+  return { swipe, position, dragging, restingLane };
 }

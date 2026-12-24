@@ -146,3 +146,9 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **Moderating needs an email code.** Moderator functions refuse password sessions, like the older owner functions.
 - **Content types are found by name.** A feature adds two functions and becomes reportable, without a change to the safety migration.
 - **One source for legal texts.** Both clients are generated from `docs/legal`, and the pages say they are drafts until a lawyer has read them. [Contract](safety.md)
+
+## Motion
+
+- **Direction carries meaning.** Neighbours slide sideways, deeper pages come from the right, tasks rise from the bottom, and only a change of session fades. [Rules](motion.md#pages-and-sheets)
+- **The system draws screen transitions.** They stay native, so swipe back keeps working. Only the pull from the feed to a profile is drawn by the app, because the navigator can't follow a finger forward.
+- **The iPhone's audio session stays on.** Turning it off after each beat silenced the video that followed.

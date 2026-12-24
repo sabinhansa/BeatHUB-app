@@ -10,6 +10,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
+import { useEntrances } from "./entrance";
 import { duration, easing, exit, scale, spring, staggerDelay } from "./tokens";
 
 /**
@@ -51,7 +52,8 @@ export function usePulse(peak: number = scale.pulse) {
  */
 export function useStaggeredEntrance(index: number, opts?: { step?: number; distance?: number; enabled?: boolean }) {
   const reduce = useReducedMotion();
-  const enabled = opts?.enabled ?? true;
+  const allowed = useEntrances();
+  const enabled = allowed && (opts?.enabled ?? true);
   const p = useSharedValue(enabled && !reduce ? 0 : 1);
   useEffect(() => {
     if (!enabled || reduce) return;

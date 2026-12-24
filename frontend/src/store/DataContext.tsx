@@ -4,11 +4,14 @@ import { composeFeed, mockRepository, RepositorySnapshot } from "@/src/repositor
 import { BETA_STATS, EMPTY_PROFILE } from "@/src/data/mockData";
 import { SEED_FOLLOWING } from "@/src/data/feedContent";
 import { OWNER_LISTINGS } from "@/src/data/ownerListings";
+import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
 import { selectSandboxRepository } from "@/src/repositories";
 import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
+import { setPreviewResolver } from "@/src/components/shop/preview";
+import { shopIdentity } from "@/src/repositories/shopRepository";
 import { useApp } from "@/src/store/AppContext";
 import { CommentsState, useCommentsState } from "@/src/store/useCommentsState";
 import { MessagesState, useMessagesState } from "@/src/store/useMessagesState";
@@ -94,17 +97,23 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   retirement: Retirement;
   /** Profile header details (bio, counts, music links) for the signed-in user. One profile per user. */
   viewerProfile: ProfileDetails;
-  /** Stores the music links on the viewer's profile (fixture repository). Rejects when storage fails. */
+  /** Stores the music links on the viewer's profile. Rejects when they could not be stored. */
   saveProfileLinks: (links: ProfileLinks) => Promise<ProfileDetails>;
   /**
    * Profile settings: name, handle, bio and photo. Fixture mode stores all four on the device. A live
-   * session writes name and handle through `updateProfile` (keeping the stored avatar and role, and
-   * rejecting with `ProfileInputError` for a taken or invalid handle); bio and photo stay on the
-   * device until the contract carries a bio and an avatar upload.
+   * session writes name, handle and bio to the server (keeping the stored avatar and role, and
+   * rejecting with `ProfileInputError` for a taken or invalid handle); the photo stays on the device
+   * until avatars can be uploaded.
    */
   saveProfileDetails: (edit: ProfileEdit) => Promise<ProfileDetails>;
   /** Anyone's public profile (lane U). The signed-in user's own id returns their header details. */
   getProfile: (id: string) => PublicProfile | null;
+  /**
+   * Reads a profile, its posts and its listings from the server, then `getProfile`, `profilePosts` and
+   * `listingsByProducer` return them. Does nothing on fixtures, which hold everyone already.
+   */
+  loadProfile: (id: string) => Promise<void>;
+  profileStatus: (id: string) => ProfileStatus;
   /** Published beats and demos by one profile, newest first. */
   profilePosts: (id: string) => ProfilePost[];
   /** Local follow state (optimistic, in memory until a follow API exists). */
@@ -118,6 +127,9 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
 }
 
 export type { ProfilePost, PublicProfile };
+
+/** `missing`: the person does not exist or is not visible to this account. */
+export type ProfileStatus = "loading" | "ready" | "missing" | "error";
 
 export interface SandboxAuthActions extends Pick<SandboxAuth, "handleAvailable" | "acceptTerms" | "account" | "requestDeletionCode" | "signInWithApple"> {
   /** Deletes the account, clears this device and signs out. The retirement gate then opens Welcome. */
@@ -223,6 +235,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const [reported, setReported] = useState<readonly string[]>([]);
   const [removedPostIds, setRemovedPostIds] = useState<ReadonlySet<string>>(() => new Set());
   const reportedRef = useRef(reported);
+  const [cards, setCards] = useState<Record<string, ProfileCard>>({});
+  const [cardStatus, setCardStatus] = useState<Record<string, ProfileStatus>>({});
 
   /** Forgets every post, local like and save so nothing from the previous session stays reachable. */
   const clearSessionData = useCallback(() => {
@@ -236,6 +250,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     setSaveOrder([]);
     reportedRef.current = [];
     setReported([]);
+    setCards({});
+    setCardStatus({});
   }, []);
 
   const remember = useCallback((posts: Post[]) => {
@@ -440,6 +456,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     (beatId, options) => guarded(() => sandboxRepository.listDemosForBeat(beatId, options), (page) => remember(page.items)),
     [guarded, remember, sandboxRepository]);
 
+  const run = useCallback(<Value,>(task: () => Promise<Value>) => guarded(task, () => undefined), [guarded]);
+
   // A live session starts with the saves the server already holds for this account.
   const profileId = sandboxSession?.status === "signed_in" ? sandboxSession.profile.id : null;
   useEffect(() => {
@@ -615,7 +633,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     };
   }, [producerBeats, user]);
 
-  const [viewerProfile, setViewerProfile] = useState<ProfileDetails>(EMPTY_PROFILE);
+  const [storedProfile, setViewerProfile] = useState<ProfileDetails>(EMPTY_PROFILE);
   // Everybody has the same kind of profile: one stored profile per user, whatever role a session holds.
   const profileRole = UNIFIED_PROFILE_KEY;
   useEffect(() => {
@@ -630,12 +648,27 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     return () => { live = false; };
   }, [profileRole, user]);
 
+  const profiles = sandboxRepository.profiles;
+  const keepCard = useCallback((card: ProfileCard) => setCards((current) => ({ ...current, [card.id]: card })), []);
+  // On a live session the server owns the viewer's header. Only the photo is still kept on the device.
+  const ownCard = profileId ? cards[profileId] : undefined;
+  const viewerProfile = useMemo<ProfileDetails>(() => (ownCard ? {
+    ...storedProfile, bio: ownCard.bio, links: ownCard.links,
+    followers: ownCard.counts.followers, following: ownCard.counts.following, plays: ownCard.counts.plays,
+  } : storedProfile), [ownCard, storedProfile]);
+
   const saveProfileLinks = useCallback(async (links: ProfileLinks) => {
     if (!user) throw new Error("A session is required to edit a profile.");
+    if (profiles) {
+      const clean = Object.fromEntries(Object.entries(links).filter(([, value]) => typeof value === "string" && value.trim())) as ProfileLinks;
+      const card = await run(() => profiles.updateDetails({ links: clean }));
+      keepCard(card);
+      return { ...viewerProfile, links: card.links };
+    }
     const next = await mockRepository.setProfileLinks(user.id, profileRole, links);
     setViewerProfile(next);
     return next;
-  }, [profileRole, user]);
+  }, [keepCard, profileRole, profiles, run, user, viewerProfile]);
   const saveProfileDetails = useCallback(async (edit: ProfileEdit) => {
     if (!user) throw new Error("A session is required to edit a profile.");
     const live = sandboxAuth && sandboxSession?.status === "signed_in" ? sandboxSession.profile : null;
@@ -646,12 +679,65 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
         await sandboxAuth.updateProfile({ handle, displayName, role: live.role, avatar: live.avatar });
       }
     }
+    const card = profiles ? await run(() => profiles.updateDetails({ bio: edit.bio.trim() })) : null;
     const next = await mockRepository.setProfileDetails(user.id, profileRole, edit, { localIdentity: !live });
     setViewerProfile(next);
-    return next;
-  }, [profileRole, sandboxAuth, sandboxSession, user]);
+    if (card) keepCard(card);
+    return card ? { ...next, links: card.links } : next;
+  }, [keepCard, profileRole, profiles, run, sandboxAuth, sandboxSession, user]);
   // Shop (lane D): catalog, cart and purchases from the shop repository.
-  const shop = useShopState(user);
+  const liveShop = sandboxRepository.shop;
+  const shop = useShopState(user, useMemo(() => (liveShop ? { shop: liveShop, profileId, run } : null), [liveShop, profileId, run]));
+  const { loadListing, loadSellerListings } = shop;
+
+  // A listing's preview link lasts a minute, so the Shop player asks for a new one on every play.
+  useEffect(() => {
+    if (!liveShop) return;
+    setPreviewResolver(async (listingId) => {
+      const preview = (await loadListing(listingId))?.preview;
+      return preview ? mediaRequest(preview) : null;
+    });
+    return () => setPreviewResolver(null);
+  }, [liveShop, loadListing, mediaRequest]);
+
+  // Products on loaded posts that the catalog pages did not include.
+  const wantedProducts = useRef(new Set<string>());
+  useEffect(() => { wantedProducts.current = new Set(); }, [profileId]);
+  useEffect(() => {
+    if (!liveShop || !profileId || !shop.shopReady) return;
+    for (const { productId } of Object.values(knownPosts)) {
+      if (!productId || wantedProducts.current.has(productId) || shop.getListing(productId)) continue;
+      wantedProducts.current.add(productId);
+      void loadListing(productId).catch(() => undefined);
+    }
+  }, [knownPosts, liveShop, loadListing, profileId, shop]);
+
+  const loadProfile = useCallback(async (id: string) => {
+    if (!profiles || !profileId) return;
+    const started = epoch.current;
+    // A profile that is already on screen stays there while it is read again.
+    setCardStatus((current) => (current[id] === "ready" ? current : { ...current, [id]: "loading" }));
+    try {
+      const [card, posts] = await Promise.all([
+        run(() => profiles.getProfile(id)),
+        run(() => profiles.listProfilePosts(id, { limit: 50 })),
+        loadSellerListings(id),
+      ]);
+      remember(posts.items);
+      keepCard(card);
+      setCardStatus((current) => ({ ...current, [id]: "ready" }));
+    } catch (cause) {
+      if (started !== epoch.current) return;
+      const missing = toRepoError(cause).code === "not_found";
+      setCardStatus((current) => (current[id] === "ready" && !missing ? current : { ...current, [id]: missing ? "missing" : "error" }));
+    }
+  }, [keepCard, loadSellerListings, profileId, profiles, remember, run]);
+  const profileStatus = useCallback((id: string): ProfileStatus => (profiles ? cardStatus[id] ?? "loading" : "ready"), [cardStatus, profiles]);
+
+  // The viewer's own header comes from the server too. `loadedUserId` waits for the device's copy.
+  useEffect(() => {
+    if (profileId && user?.id === profileId) void loadProfile(profileId);
+  }, [loadProfile, profileId, user?.id]);
   // Comments (lane E): seeded per post, additions and likes stored by the mock repository.
   const comments = useCommentsState(user);
   // Messages (lane M): threads seeded from fixtures, sends and simulated replies stored locally.
@@ -671,8 +757,23 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
         avatarUri: viewerProfile.avatarUri,
       };
     }
+    if (profiles) {
+      const card = cardStatus[id] === "missing" ? undefined : cards[id];
+      return card ? {
+        id, displayName: card.displayName, handle: card.handle, bio: card.bio, links: card.links,
+        followers: card.counts.followers, following: card.counts.following, plays: card.counts.plays,
+      } : null;
+    }
     return findProfile(id, snapshot.beats);
-  }, [snapshot.beats, user, viewerProfile]);
+  }, [cards, cardStatus, profiles, snapshot.beats, user, viewerProfile]);
+  // On a live session a storefront shows the server's profile, once it is loaded.
+  const { getShopProducer: shopProducer } = shop;
+  const getShopProducer = useCallback((id: string) => {
+    const known = shopProducer(id);
+    const card = cards[id];
+    if (!card) return known;
+    return { ...shopIdentity({ id, name: card.displayName, handle: `@${card.handle}` }), bio: card.bio, location: card.location, followers: card.counts.followers };
+  }, [cards, shopProducer]);
   const profilePosts = useCallback(
     (id: string) => postsBy(id, snapshot.beats, Object.values(knownPosts), sandboxAuth === null),
     [knownPosts, sandboxAuth, snapshot.beats],
@@ -740,12 +841,15 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     viewerProfile,
     saveProfileLinks,
     saveProfileDetails,
+    getShopProducer,
     getProfile,
+    loadProfile,
+    profileStatus,
     profilePosts,
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

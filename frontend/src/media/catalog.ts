@@ -13,6 +13,8 @@ export interface MediaAsset {
   /** Poster frame for video (first second). */
   poster?: number;
   durationSec: number;
+  /** Set when the file is on the server: the id to ask for a playable link. `source` is unused then. */
+  remoteId?: string;
   /** Pixel size of video; audio has none. */
   width?: number;
   height?: number;

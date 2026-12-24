@@ -35,6 +35,17 @@ Pages, cursors, `42501` and `P0002` behave as described in [sandbox posts](sandb
 
 Access, blocks and media follow the existing rules. Every read goes through `private.sandbox_access_error_v1()` and hides people who blocked each other. `preview` and `cover` are session-bound links that last 60 seconds. Fetch the listing again to renew them.
 
+## In the app
+
+`SandboxRepository` has two optional slices, `profiles` and `shop`. The live adapter fills them and the offline demo leaves them out, so the demo keeps its fixtures.
+
+- `useLiveShop` holds the newest 200 published listings, and search and filters run on those. A listing or seller outside them is read when its screen opens. Server-side search is needed before the catalog outgrows that.
+- `loadProfile(id)` reads a profile, its posts and its listings together. `profileStatus(id)` tells a screen whether to show loading, the profile, not found or an error.
+- Bio, links, name and handle are saved to the server. The profile photo stays on the device until avatars can be uploaded.
+- A listing from the server plays its own preview or nothing. The player asks for a new link before each start. Browsers cannot send the sign-in header with an audio element, so previews are silent in the web build.
+- Post to Shop publishes to the server without audio, because the form does not upload files yet.
+- The cart stays on the device. Checkout and free downloads are refused on a live session until payments and file delivery exist.
+
 ## Adding fields from another feature
 
 `sandbox_post_json_v1`, `profile_json_v1` and `listing_json_v1` merge the functions below. Replace the one you need in a new migration instead of redefining the serializer.

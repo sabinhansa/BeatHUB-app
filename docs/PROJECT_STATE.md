@@ -1,6 +1,6 @@
 # BeatHUB project state
 
-The website is one landing page with a [demo signup](demo-signups.md) that the owner accepts or denies in the admin panel, in the app's blue palette. Checked against the local database, not deployed, and its migration is not online yet.
+The website is one landing page with a [demo signup](demo-signups.md) that the owner accepts or denies in the admin panel, in the app's blue palette. Its migration is online and was tested there with rolled-back data. The website itself is not deployed.
 
 Buying, licence PDFs, paid-file delivery, exclusives, refunds, the platform fee and producer payouts work in the app on a live session, against a local stand-in for Stripe only. Nothing has reached Stripe, a hosted project or a phone. See [Payments](payments.md).
 

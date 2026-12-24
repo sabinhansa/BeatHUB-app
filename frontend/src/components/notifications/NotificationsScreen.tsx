@@ -68,7 +68,7 @@ export function NotificationsScreen() {
             <Row
               item={item}
               fresh={fresh.current.has(item.id)}
-              onOpen={(target) => router.push(target)}
+              onOpen={(target) => router.push(target, { withAnchor: true })}
               // One new follower you don't follow yet: following back is one tap, right here.
               onFollowBack={item.kind === "follow" && item.actorCount === 1 && item.actor && !isFollowing(item.actor.id) ? () => setFollowing(item.actor!.id, true, () => showToast("Couldn't update that follow. Try again.", "error")) : undefined}
             />

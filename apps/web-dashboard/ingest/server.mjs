@@ -204,7 +204,8 @@ async function fileDigest(path) {
   const hash = createHash("sha256");
   const file = await open(path);
   try {
-    for await (const part of file.createReadStream({ autoClose: false })) hash.update(part);
+    for await (const part of file.createReadStream({ autoClose: false }))
+      hash.update(part);
   } finally {
     await file.close();
   }
@@ -223,7 +224,10 @@ async function store(target, file) {
         apikey: INGEST_SECRET_KEY,
         "content-type": file.contentType,
         // Only profile photos have a public, never reused address that a phone may keep.
-        "cache-control": target.bucket === "sandbox-avatars" ? "max-age=31536000" : "max-age=0",
+        "cache-control":
+          target.bucket === "sandbox-avatars"
+            ? "max-age=31536000"
+            : "max-age=0",
       },
       body: await openAsBlob(file.local, { type: file.contentType }),
     },
@@ -259,7 +263,8 @@ async function processed(req, res, id, query) {
     return { code: "forbidden" };
   const length = req.headers["content-length"];
   const mime = req.headers["content-type"];
-  if (!/^\d{1,10}$/.test(length ?? "") || !mime) return { code: "invalid_media" };
+  if (!/^\d{1,10}$/.test(length ?? "") || !mime)
+    return { code: "invalid_media" };
   const size = Number(length);
   if (size > 2147483647) return { code: "too_large" };
   let options;

@@ -45,8 +45,10 @@ function run(tool, args, options = {}) {
   if (result.status !== 0) {
     const detail =
       result.error?.code ?? result.signal ?? `exit ${result.status}`;
+    // Only the verifiers opt in. Their messages come from assertions on disposable data.
+    const report = options.explain ? `\n${result.stderr.slice(-3000)}` : "";
     throw new Error(
-      `${tool} ${args[0]} failed (${detail}). Check the local engine and pinned toolchain.`,
+      `${tool} ${args[0]} failed (${detail}). Check the local engine and pinned toolchain.${report}`,
     );
   }
   return result.stdout.trim();
@@ -504,6 +506,7 @@ export class Stack {
       process.execPath,
       [fileURLToPath(new URL(script, import.meta.url))],
       {
+        explain: true,
         env: {
           ...env,
           BEATHUB_LOCAL_STACK: this.target.id,

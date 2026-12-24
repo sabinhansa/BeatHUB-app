@@ -174,18 +174,20 @@ function CTAButton({ label, icon, primary, onPress, testID }: { label: string; i
 }
 
 /**
- * The footer: License, with its starting price, and Record beside it. Record says the same as the feed's rail button. Thumb reach, two choices.
+ * The footer: License, with its starting price, and Record beside it. Without `onLicense` there is nothing to buy and Record stands alone. Record says the same as the feed's rail button. Thumb reach, two choices.
  */
-export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, primaryLabel = "License", primaryIcon = "pricetag", secondaryLabel = "Record" }: { onLicense: () => void; onRecord: () => void; bottom: number; testIDPrefix: string; primaryLabel?: string; primaryIcon?: keyof typeof Ionicons.glyphMap; secondaryLabel?: string }) {
+export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, primaryLabel = "License", primaryIcon = "pricetag", secondaryLabel = "Record" }: { onLicense?: () => void; onRecord: () => void; bottom: number; testIDPrefix: string; primaryLabel?: string; primaryIcon?: keyof typeof Ionicons.glyphMap; secondaryLabel?: string }) {
   const stage = useStage(5);
   return (
     <Animated.View style={[styles.footer, { paddingBottom: bottom }, stage]}>
       <View style={styles.footerSecondary}>
         <CTAButton label={secondaryLabel} icon="mic-outline" onPress={onRecord} testID={`${testIDPrefix}-record`} />
       </View>
-      <View style={styles.footerPrimary}>
-        <CTAButton label={primaryLabel} icon={primaryIcon} primary onPress={onLicense} testID={`${testIDPrefix}-license`} />
-      </View>
+      {onLicense ? (
+        <View style={styles.footerPrimary}>
+          <CTAButton label={primaryLabel} icon={primaryIcon} primary onPress={onLicense} testID={`${testIDPrefix}-license`} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }

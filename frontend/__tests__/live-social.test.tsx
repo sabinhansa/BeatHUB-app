@@ -9,6 +9,7 @@ import { FeedScreen } from "@/src/components/feed/FeedScreen";
 import { SearchScreen } from "@/src/components/search/SearchScreen";
 import type { CommentThreadRecord } from "@/src/contracts/social";
 import { ContentRejectedError, SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
+import { ToastProvider } from "@/src/components/ToastProvider";
 import { AppProvider } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
 import { createFakeLive } from "@/__tests__/support/fakeLive";
@@ -43,7 +44,7 @@ const server = (seed?: Parameters<typeof withFakeSocial>[2]) =>
 async function mount(fake: FakeSocial, children: React.ReactNode) {
   render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <AppProvider><DataProvider sandbox={fake.repository}><LiveSessionBridge /><Probe />{children}</DataProvider></AppProvider>
+      <AppProvider><DataProvider sandbox={fake.repository}><LiveSessionBridge /><Probe /><ToastProvider>{children}</ToastProvider></DataProvider></AppProvider>
     </SafeAreaProvider>,
   );
   await waitFor(() => expect(data.sandboxSession?.status).toBe("signed_in"));

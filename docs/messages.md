@@ -50,7 +50,7 @@ Realtime carries ids and never message text, on two private topics. The app then
 - `inbox:<profile id>`: `message`, `offer`, `receipt`, `notification`. Only that person can join.
 - `conversation:<id>`: typing, sent by the app. Only its two members can join.
 
-[`inboxClient.ts`](../frontend/src/messaging/inboxClient.ts) has no React in it. It shows a message at once and sends in order, retries with the same id, fills gaps by `seq` after a reconnect, and polls every 20 seconds while the live connection is down. `useLiveInbox` connects it to `DataContext`, and `useMessagesState` serves the offline demo.
+[`inboxClient.ts`](../frontend/src/messaging/inboxClient.ts) has no React in it. It shows a message at once and sends in order, retries with the same id, fills gaps by `seq` after a reconnect, and polls every 20 seconds while the live connection is down. It also looks again 3 and 15 seconds after connecting, because a Realtime server that was asleep can drop the first events. `useLiveInbox` connects it to `DataContext`, and `useMessagesState` serves the offline demo.
 
 ## Functions for other features
 

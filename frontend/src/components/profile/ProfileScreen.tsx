@@ -470,7 +470,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
                 icon="chatbubble-outline"
                 variant="secondary"
                 size="sm"
-                onPress={() => router.push(messagesWithPath(id) as Href)}
+                onPress={() => router.push(messagesWithPath(id) as Href, { withAnchor: true })}
                 style={styles.action}
                 testID="profile-message"
               />

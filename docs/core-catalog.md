@@ -7,7 +7,7 @@ The tables and functions behind profiles, posts and the Shop. Migration: `apps/w
 | Table | Holds | Who can write |
 | --- | --- | --- |
 | `public.profiles` | One row per person. Adds `bio` (160), `location` (80), `links` and `created_at` to the [identity columns](sandbox-identity.md). | The person, on their own row |
-| `public.sandbox_posts` | Beats and demos. Adds `listing_id`, the one Shop listing a post promotes. | The author. The `beats` and `demos` views carry `listing_id` too. |
+| `public.sandbox_posts` | Beats and demos. Adds `listing_id`, the one Shop listing a post promotes. Publishing a listing with a `postId` fills it when it is empty. | The author. The `beats` and `demos` views carry `listing_id` too. |
 | `public.listings` | Everything the Shop sells, one row per listing, owned by `seller_id`. | `save_listing_v1` and `set_listing_status_v1` only |
 | `public.listing_options` | What a buyer can pick and its price, keyed by `(listing_id, option_key)`. | `save_listing_v1` only |
 

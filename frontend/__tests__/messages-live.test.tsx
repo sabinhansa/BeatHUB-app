@@ -133,7 +133,7 @@ test("notifications show who and what, open their target, and clear the badge", 
   expect(screen.getByText("New")).toBeTruthy(); // still marked while you look
   expect(screen.queryByText("Earlier")).toBeNull();
   fireEvent.press(row);
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/post/[id]", params: { id: "post_1" } });
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/post/[id]", params: { id: "post_1" } }, { withAnchor: true });
 });
 
 test("a new follower can be followed back from the list", async () => {

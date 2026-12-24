@@ -60,7 +60,11 @@ function input(path, mime) {
 }
 
 const ffmpeg = (args, timeout) =>
-  run("ffmpeg", ["-nostdin", "-y", "-max_alloc", "268435456", ...args], timeout);
+  run(
+    "ffmpeg",
+    ["-nostdin", "-y", "-max_alloc", "268435456", ...args],
+    timeout,
+  );
 
 async function inspect(path, mime) {
   const { streams = [], format = {} } = JSON.parse(
@@ -98,7 +102,13 @@ async function decodedSeconds(path, mime) {
     ],
     120_000,
   );
-  const seconds = Number(progress.match(/out_time_us=(\d+)/g)?.at(-1)?.split("=")[1]) / 1e6;
+  const seconds =
+    Number(
+      progress
+        .match(/out_time_us=(\d+)/g)
+        ?.at(-1)
+        ?.split("=")[1],
+    ) / 1e6;
   if (!(seconds > 0)) invalid();
   return seconds;
 }
@@ -109,14 +119,23 @@ async function magic(path) {
     const { size } = await file.stat();
     const head = Buffer.alloc(16);
     await file.read(head, 0, 16, 0);
-    if (head.toString("latin1", 0, 4) === "RIFF" && head.toString("latin1", 8, 12) === "WAVE")
+    if (
+      head.toString("latin1", 0, 4) === "RIFF" &&
+      head.toString("latin1", 8, 12) === "WAVE"
+    )
       return ["audio/wav"];
-    if (head.toString("latin1", 4, 8) === "ftyp" || ["moov", "wide", "mdat"].includes(head.toString("latin1", 4, 8)))
+    if (
+      head.toString("latin1", 4, 8) === "ftyp" ||
+      ["moov", "wide", "mdat"].includes(head.toString("latin1", 4, 8))
+    )
       return ["audio/mp4", "video/mp4", "video/quicktime"];
     if (head.readUInt32BE(0) === 0x1a45dfa3) return ["audio/webm"];
     if (head.readUInt32BE(0) === 0x89504e47) return ["image/png"];
     if (head[0] === 0xff && head[1] === 0xd8) return ["image/jpeg"];
-    if (head.toString("latin1", 0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0))
+    if (
+      head.toString("latin1", 0, 3) === "ID3" ||
+      (head[0] === 0xff && (head[1] & 0xe0) === 0xe0)
+    )
       return ["audio/mpeg"];
     if (head.readUInt32BE(0) === 0x504b0304) {
       // The end record sits in the last 22 bytes plus an optional comment. Without it the file was cut off.
@@ -151,20 +170,27 @@ const aac = [
 async function audioFile(path) {
   const { audio, duration } = await inspect(path, "audio/mp4");
   if (!audio || !(duration > 0)) invalid();
-  return { local: path, contentType: "audio/mp4", codec: audio.codec_name, durationSec: duration };
+  return {
+    local: path,
+    contentType: "audio/mp4",
+    codec: audio.codec_name,
+    durationSec: duration,
+  };
 }
 
 async function audioInput(path, mime, maxSeconds) {
   const { audio, video } = await inspect(path, mime);
   if (!audio || video) invalid();
-  if (!audioCodecs.test(audio.codec_name)) throw new Rejection("unsupported_media");
+  if (!audioCodecs.test(audio.codec_name))
+    throw new Rejection("unsupported_media");
   const seconds = await decodedSeconds(path, mime);
   if (seconds > maxSeconds) throw new Rejection("too_long");
   return { codec: audio.codec_name, seconds };
 }
 
 async function master({ path, mime, directory, ticket }) {
-  if (mime === "application/zip") return { master: { local: path, contentType: mime } };
+  if (mime === "application/zip")
+    return { master: { local: path, contentType: mime } };
   const { codec, seconds } = await audioInput(path, mime, ticket.max_seconds);
   const length = Math.min(ticket.options.previewLengthSec, seconds);
   const start = Math.min(ticket.options.previewStartSec, seconds - length);
@@ -199,7 +225,11 @@ async function master({ path, mime, directory, ticket }) {
 async function take({ path, mime, directory, ticket, beat }) {
   const { leadMs, withBeat } = ticket.options;
   // The lead is trimmed away, so it does not count towards the limit.
-  await audioInput(path, mime, ticket.max_seconds + Math.max(0, leadMs) / 1000 + 1);
+  await audioInput(
+    path,
+    mime,
+    ticket.max_seconds + Math.max(0, leadMs) / 1000 + 1,
+  );
   const align =
     leadMs >= 0
       ? `atrim=start=${leadMs / 1000},asetpts=PTS-STARTPTS`
@@ -237,7 +267,9 @@ let toneMapping;
 /** iPhones film in HDR by default. Without this the colours turn grey on a normal player. */
 async function toneMap(transfer) {
   if (!["arib-std-b67", "smpte2084"].includes(transfer)) return "";
-  toneMapping ??= run("ffmpeg", ["-hide_banner", "-filters"]).then((list) => / zscale /.test(list));
+  toneMapping ??= run("ffmpeg", ["-hide_banner", "-filters"]).then((list) =>
+    / zscale /.test(list),
+  );
   if (!(await toneMapping)) return "";
   return "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,";
 }
@@ -246,12 +278,19 @@ async function video({ path, mime, directory, ticket }) {
   const source = await inspect(path, mime);
   if (!source.video) invalid();
   if (!source.audio) throw new Rejection("no_sound");
-  if (!videoCodecs.test(source.video.codec_name) || !audioCodecs.test(source.audio.codec_name))
+  if (
+    !videoCodecs.test(source.video.codec_name) ||
+    !audioCodecs.test(source.audio.codec_name)
+  )
     throw new Rejection("unsupported_media");
-  if (Math.max(source.video.width, source.video.height) > maxVideoEdge) invalid();
+  if (Math.max(source.video.width, source.video.height) > maxVideoEdge)
+    invalid();
   // Half a second of slack: a 60 second pick is often 60.03 seconds long.
-  if (source.duration > ticket.max_seconds + 0.5) throw new Rejection("too_long");
-  const rotation = source.video.side_data_list?.find((data) => "rotation" in data)?.rotation ?? 0;
+  if (source.duration > ticket.max_seconds + 0.5)
+    throw new Rejection("too_long");
+  const rotation =
+    source.video.side_data_list?.find((data) => "rotation" in data)?.rotation ??
+    0;
   const turned = Math.abs(rotation) % 180 === 90;
   const landscape = turned
     ? source.video.height > source.video.width
@@ -320,8 +359,21 @@ async function video({ path, mime, directory, ticket }) {
   ]);
   const { width, height } = result.video;
   return {
-    video: { local: output, contentType: "video/mp4", codec: "h264", durationSec: result.duration, width, height },
-    poster: { local: poster, contentType: "image/jpeg", codec: "mjpeg", width, height },
+    video: {
+      local: output,
+      contentType: "video/mp4",
+      codec: "h264",
+      durationSec: result.duration,
+      width,
+      height,
+    },
+    poster: {
+      local: poster,
+      contentType: "image/jpeg",
+      codec: "mjpeg",
+      width,
+      height,
+    },
     audio: await audioFile(sound),
   };
 }
@@ -330,7 +382,8 @@ async function video({ path, mime, directory, ticket }) {
 async function photo({ path, mime, directory }, role, filter) {
   const { video: source } = await inspect(path, mime);
   if (!source || !(source.width > 0 && source.height > 0)) invalid();
-  if (source.width * source.height > maxPhotoPixels) throw new Rejection("too_large");
+  if (source.width * source.height > maxPhotoPixels)
+    throw new Rejection("too_large");
   const output = join(directory, "photo.jpg");
   await ffmpeg([
     ...input(path, mime),
@@ -348,7 +401,13 @@ async function photo({ path, mime, directory }, role, filter) {
   ]);
   const { video: result } = await inspect(output, "image/jpeg");
   return {
-    [role]: { local: output, contentType: "image/jpeg", codec: "mjpeg", width: result.width, height: result.height },
+    [role]: {
+      local: output,
+      contentType: "image/jpeg",
+      codec: "mjpeg",
+      width: result.width,
+      height: result.height,
+    },
   };
 }
 
@@ -357,17 +416,28 @@ const kinds = {
   take,
   video,
   avatar: (job) =>
-    photo(job, "avatar", "scale=512:512:force_original_aspect_ratio=increase,crop=512:512"),
+    photo(
+      job,
+      "avatar",
+      "scale=512:512:force_original_aspect_ratio=increase,crop=512:512",
+    ),
   cover: (job) =>
-    photo(job, "cover", "scale='min(1440,iw)':'min(1440,ih)':force_original_aspect_ratio=decrease"),
+    photo(
+      job,
+      "cover",
+      "scale='min(1440,iw)':'min(1440,ih)':force_original_aspect_ratio=decrease",
+    ),
 };
 
 /** Returns the files to store, by role. `beat` is the local copy of the beat a take was sung over. */
 export async function processUpload(job) {
   const detected = await magic(job.path);
   if (!detected.includes(job.mime))
-    throw new Rejection(detected.length ? "invalid_media" : "unsupported_media");
+    throw new Rejection(
+      detected.length ? "invalid_media" : "unsupported_media",
+    );
   const files = await kinds[job.ticket.kind](job);
-  for (const file of Object.values(files)) file.bytes = (await stat(file.local)).size;
+  for (const file of Object.values(files))
+    file.bytes = (await stat(file.local)).size;
   return files;
 }

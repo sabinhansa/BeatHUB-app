@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
+import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, ModalSheet, SheetRow } from "@/src/components/ui";
 import type { BlockedPerson, ReportReason, ReportTarget } from "@/src/contracts/safety";
 import { haptic, usePulse } from "@/src/motion";
@@ -35,6 +36,7 @@ export function ReportSheet({ subject, visible, onClose, onDismissed, onBlocked 
   const router = useRouter();
   const { height } = useWindowDimensions();
   const { reportContent, isReported, isBlocked, setBlocked } = useData();
+  const { showToast } = useToast();
   const [sending, setSending] = useState<ReportReason | null>(null);
   const [sent, setSent] = useState<ReportReason | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +76,7 @@ export function ReportSheet({ subject, visible, onClose, onDismissed, onBlocked 
     try {
       await setBlocked(person, true);
       onClose();
+      showToast(`You blocked @${person.handle}.`, "success");
       onBlocked?.();
     } catch {
       setError(`Couldn't block @${person.handle}. Try again.`);

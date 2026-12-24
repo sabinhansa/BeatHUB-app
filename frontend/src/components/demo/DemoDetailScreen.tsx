@@ -129,9 +129,10 @@ function SourceBeat({ beat, beatId, beatTitle, producerName, onOpenBeat }: { bea
 }
 
 function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle, producerName, player, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
-  const { getListing } = useData();
+  const { commerce, getListing, getPostProduct } = useData();
   // License sells the sound. The beat a post links wins over the source beat's own listing.
-  const listing = product?.type === "beat" ? product : getListing(beatId) ?? null;
+  const own = getPostProduct(beat?.productId);
+  const listing = product?.type === "beat" ? product : own?.type === "beat" ? own : getListing(beatId) ?? null;
   const chip = product && product.id !== beatId ? product : null;
   const titleIn = useStage(1);
   const artistIn = useStage(2);
@@ -176,7 +177,8 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
       </KeyboardAwareScrollView>
       <DetailActions
         bottom={insetBottom + spacing.md}
-        onLicense={() => { player.stop(); onLicense?.(listing?.id ?? beatId); }}
+        // Offline every beat has a sample listing. On a live session a beat may simply not be for sale.
+        onLicense={listing || !commerce ? () => { player.stop(); onLicense?.(listing?.id ?? beatId); } : undefined}
         onRecord={() => { player.stop(); onRecord?.(beatId); }}
         primaryLabel={licenseLabel(listing)}
         testIDPrefix="demo"

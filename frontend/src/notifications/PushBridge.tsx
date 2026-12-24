@@ -58,7 +58,7 @@ export function PushBridge() {
   useEffect(() => {
     if (!tapped || !userId || loadedUserId !== userId) return;
     setTapped(null);
-    router.push(tapped);
+    router.push(tapped, { withAnchor: true });
   }, [loadedUserId, router, tapped, userId]);
 
   // The server forgets a phone when its session ends. This also covers signing out while offline.

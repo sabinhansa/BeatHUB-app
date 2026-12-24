@@ -108,6 +108,8 @@ step("the producer posts a beat and puts it in the Shop", async () => {
   await producer.fill("editor-tags", "endtoend");
   await producer.shot("editor");
   await producer.pickFile("post-file", wav("night-tone.wav", MASTER));
+  // Reading the sound adds this above the switch, which would move away under the tap.
+  await producer.see("editor-preview-window");
   await producer.tap("editor-sell");
   // Stems would need a ZIP. Two licenses are enough to sell different files.
   await producer.tap("license-editor-trackout-toggle");

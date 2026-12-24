@@ -4,6 +4,7 @@ Update this list after each completion. Link implementation evidence and the Git
 
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
+| Completed locally | Real sign-up, Sign in with Apple, sign-out on all devices and account deletion. | [Accounts](accounts.md). `playground verify` passed. Apple sign-in on a device waits for the Apple Developer account. |
 | Completed locally | Device entry and live feed: email OTP sign-in, restore, sign-out, live likes, saves and signed previews. | Issue #42, branch `sabinhansa/control-42-frontend-entry-f25f3ae3322f`. `verify` passed, the playground integration test passed 6 of 6, and an Android emulator walkthrough is captured. [Worker checkpoint](handoffs/task_b2486cb1eb50.md), evidence. A physical device and audible playback remain open. Account-isolation fix: [handoff](handoffs/task_5b44b6e75cb8.md). Sign-out and session-ownership fix: [handoff](handoffs/task_fd21bfe3b90b.md). |
 | Walkthrough complete locally | Independent Night Volt Android QA on integrated commit `b6681e8`. | Issue #36, findings and gates, [owner setup](try-the-app.md). Audible media, platform focus and physical-device QR acceptance remain open. |
 | Completed locally | Run and verify the multi-user playground with deterministic fixtures. | Issue #37, worker commit `7d994ae`. Two clean local runs, Windows lifecycle, collision and ownership checks passed. [Worker checkpoint](handoffs/task_f1e450d285f7.md). |
@@ -26,7 +27,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Producer analytics. | Backlog item 14 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Offline cache and playback recovery. | Backlog item 15 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Credits and licensing placeholders. | Backlog item 16 (P1, frontend, standard, no hosted sandbox). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Account deletion and export. | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Awaiting | Account data export. Deletion is done, see [Accounts](accounts.md). | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | For You discovery ranking. | Backlog item 18 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Opt-in inbox and DMs. | Backlog item 19 (P2, both, complex, hold for a product decision). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed | Verify Orca, subscription catalogs, GitHub access and prototype architecture. | Setup commit `d86116e`. See [Project state](PROJECT_STATE.md). |

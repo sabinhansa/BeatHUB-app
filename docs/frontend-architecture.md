@@ -10,6 +10,7 @@ The app uses expo-router, so each file under `app/` is a route. To navigate, cal
 | --- | --- | --- | --- |
 | `/` | `app/index.tsx` → `src/components/welcome/WelcomeScreen.tsx` | Welcome / demo entry. A restored session that has a role redirects to that role's home. `?role=artist\|producer` silently picks the role. | Task 1 |
 | `/sign-in`, `/code`, `/create-profile` | `app/sign-in.tsx`, `app/code.tsx`, `app/create-profile.tsx` → `src/components/auth/` | Live mode only: email, six-digit code, first-time profile. Never reached in fixture mode. | Issue 42 |
+| `/account`, `/delete-account` | `app/account.tsx`, `app/delete-account.tsx` → `src/components/account/` | Live mode only, from Settings: sign-in details, sign out on all devices and [account deletion](accounts.md#deleting-an-account). |
 | `/artist/feed` | `app/artist/feed.tsx` | Artist **Home** tab: the feed | Task 2 |
 | `/artist/profile` | `app/artist/profile.tsx` → `ProfileScreen` | Profile tab, shared with the producer. `?tab=saved` opens Saved. | Task 3A (done, issue 34) |
 | `/post/[id]` | `app/post/[id].tsx` → `BeatDetailScreen` | The hub's **Open details**. It is Beat detail: a demo post shows its source beat. `PostDetailsScreen` was removed in issue 34. | Task 3A (done, issue 34) |
@@ -393,10 +394,10 @@ Live mode (`EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live`) lets a real device sign in to
 
 | Route | Screen | Notes |
 | --- | --- | --- |
-| `/` | `WelcomeScreen` | Live: one **Sign in** pill that opens `/sign-in`. Fixture: **Enter demo**, exactly as before. |
-| `/sign-in` | `SignInScreen` | Mark, an email field and **Send code**. No copy, no card. Also where a session that failed to restore lands, with its one line. |
+| `/` | `WelcomeScreen` | Live: one **Sign in or sign up** pill that opens `/sign-in`. Fixture: **Enter demo**, exactly as before. |
+| `/sign-in` | `SignInScreen` | Mark, an email field, **Send code** and, on iOS, Sign in with Apple. New addresses get an account. Also where a session that failed to restore lands, with its one line. |
 | `/code` | `CodeScreen` | Six digits, **Verify**, a **Resend** text action that reads `Resend in 60s` and counts down, and **Use another email**. |
-| `/create-profile` | `CreateProfileScreen` | Handle, display name and role for an admitted account with no profile. **Continue** creates it and lands on role home. |
+| `/create-profile` | `CreateProfileScreen` | Handle with a live check, display name and the terms line for an account with no profile. **Create my profile** creates it and lands on role home. |
 
 `src/auth/entryMachine.ts` is the pure state machine (`email → code`, `busy: idle | sending | verifying`, the resend deadline) and the error-to-line table. `EntryProvider` (`src/auth/EntryContext.tsx`) holds it across the routes and calls `useData().sandboxAuth`. Never log, store or persist the address, the code or a token.
 

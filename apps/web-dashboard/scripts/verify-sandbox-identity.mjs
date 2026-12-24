@@ -43,6 +43,9 @@ async function directAuth(path, body, status, code) {
   );
 }
 
+// These checks cover the invite-only mode. Open sign-up is checked by verify-accounts.mjs.
+sql("update private.account_settings set signup_mode = 'invite';");
+
 const ownerId = randomUUID();
 const legacyId = randomUUID();
 sql(`

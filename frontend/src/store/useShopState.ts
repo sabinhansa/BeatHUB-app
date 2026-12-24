@@ -4,11 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { SHOP_LISTINGS, SHOP_PRODUCERS } from "@/src/data/shopFixtures";
 import { shopIdentity, ShopRepository, shopRepository } from "@/src/repositories/shopRepository";
+import { LiveShopSource, useLiveShop } from "@/src/store/useLiveShop";
 import type { SessionUser } from "@/src/types";
 import type { CartItem, Listing, ListingDraft, Order, PaymentMethod, Purchase, ShopProducer } from "@/src/types/shop";
+import { uuid } from "@/src/utils/uuid";
 
 export interface ShopState {
   shopReady: boolean;
+  /** The server's catalog could not be read (live sessions only). `refreshShop` tries again. */
+  shopFailed: boolean;
+  /** Reads the server's catalog again. With `force` false it does nothing while the last read is recent. */
+  refreshShop: (force?: boolean) => Promise<void>;
+  /** Reads one listing from the server when it is not loaded yet. Resolves to null when it does not exist. */
+  loadListing: (id: string) => Promise<Listing | null>;
+  /** Reads everything one person sells. */
+  loadSellerListings: (producerId: string) => Promise<void>;
   listings: Listing[];
   cart: CartItem[];
   /** The signed-in user's library, newest first. Profile > Purchases reads this. */
@@ -22,16 +32,24 @@ export interface ShopState {
   checkout: (items: CartItem[], method: PaymentMethod) => Promise<Order>;
   getOrder: (orderId: string) => Order | undefined;
   claimFree: (listing: Listing) => Promise<Purchase>;
-  /** Optimistic: the listing is in the Shop before storage confirms it. */
+  /** Fixtures show the listing before storage confirms it. A live session waits for the server. */
   publishListing: (draft: ListingDraft) => Promise<Listing>;
 }
 
-export function useShopState(user: SessionUser | null, repository: ShopRepository = shopRepository): ShopState {
+/** Live sessions keep the cart on the device, but nothing is paid for or delivered there. */
+export const PAYMENTS_UNAVAILABLE = "Payments are not available yet.";
+
+export function useShopState(user: SessionUser | null, source: LiveShopSource | null = null, repository: ShopRepository = shopRepository): ShopState {
+  const live = useLiveShop(source);
+  // One id per draft: publishing the same draft again after a lost reply updates it, never copies it.
+  const draftIds = useRef(new WeakMap<ListingDraft, string>());
   const userId = user?.id ?? null;
-  const [listings, setListings] = useState<Listing[]>(SHOP_LISTINGS);
+  const [localListings, setListings] = useState<Listing[]>(SHOP_LISTINGS);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [shopReady, setReady] = useState(false);
+  const [localReady, setReady] = useState(false);
+  const listings = live ? live.listings : localListings;
+  const shopReady = live ? live.ready && localReady : localReady;
   const cartRef = useRef(cart);
   cartRef.current = cart;
 
@@ -60,16 +78,22 @@ export function useShopState(user: SessionUser | null, repository: ShopRepositor
     return () => { active = false; };
   }, [repository, userId]);
 
-  const getListing = useCallback((id: string) => listings.find((l) => l.id === id), [listings]);
+  const find = live?.find;
+  const getListing = useCallback((id: string) => (find ? find(id) : listings.find((l) => l.id === id)), [find, listings]);
+  // Stable while the catalog changes: screens list these in effect dependencies.
+  const { refresh, loadListing: loadLive, loadSeller } = live ?? {};
+  const refreshShop = useCallback(async (force?: boolean) => { await refresh?.(force); }, [refresh]);
+  const loadListing = useCallback(async (id: string) => (loadLive ? loadLive(id) : localListings.find((l) => l.id === id) ?? null), [loadLive, localListings]);
+  const loadSellerListings = useCallback(async (id: string) => { await loadSeller?.(id); }, [loadSeller]);
   const listingsByProducer = useCallback((producerId: string) => listings.filter((l) => l.producerId === producerId), [listings]);
   const getShopProducer = useCallback((id: string) => {
-    const known = SHOP_PRODUCERS.find((p) => p.id === id);
+    const known = live ? undefined : SHOP_PRODUCERS.find((p) => p.id === id);
     if (known) return known;
     const listing = listings.find((l) => l.producerId === id);
     if (listing) return shopIdentity({ id, name: listing.producerName, handle: listing.producerHandle });
     if (user && user.id === id) return shopIdentity(user);
     return undefined;
-  }, [listings, user]);
+  }, [listings, live, user]);
 
   const addToCart = useCallback(async (listing: Listing, optionId: string, agreedCents?: number) => {
     if (!userId) throw new Error("Enter the demo to shop.");
@@ -84,12 +108,13 @@ export function useShopState(user: SessionUser | null, repository: ShopRepositor
 
   const checkout = useCallback(async (items: CartItem[], method: PaymentMethod) => {
     if (!userId) throw new Error("Enter the demo to shop.");
+    if (live) throw new Error(PAYMENTS_UNAVAILABLE);
     const order = await repository.checkout(userId, items, method);
     setPurchases((current) => [...order.purchases, ...current]);
     const bought = new Set(items.map((i) => i.id));
     setCart((current) => current.filter((i) => !bought.has(i.id)));
     return order;
-  }, [repository, userId]);
+  }, [live, repository, userId]);
 
   const getOrder = useCallback((orderId: string): Order | undefined => {
     const lines = purchases.filter((p) => p.orderId === orderId);
@@ -101,14 +126,20 @@ export function useShopState(user: SessionUser | null, repository: ShopRepositor
 
   const claimFree = useCallback(async (listing: Listing) => {
     if (!userId) throw new Error("Enter the demo to download.");
+    if (live) throw new Error("Downloads are not available yet.");
     const purchase = await repository.claimFree(userId, listing);
     setPurchases((current) => [purchase, ...current]);
     return purchase;
-  }, [repository, userId]);
+  }, [live, repository, userId]);
 
   const publishListing = useCallback(async (draft: ListingDraft) => {
     if (!user) throw new Error("Enter the demo to post.");
     const listing = repository.buildListing(user, draft);
+    if (live) {
+      const id = draftIds.current.get(draft) ?? uuid();
+      draftIds.current.set(draft, id);
+      return live.publish(listing, id);
+    }
     setListings((current) => [listing, ...current]);
     try {
       await repository.publishListing(listing);
@@ -117,10 +148,10 @@ export function useShopState(user: SessionUser | null, repository: ShopRepositor
       throw cause;
     }
     return listing;
-  }, [repository, user]);
+  }, [live, repository, user]);
 
   return useMemo(() => ({
-    shopReady, listings, cart, purchases, getListing, getShopProducer, listingsByProducer,
+    shopReady, shopFailed: live?.failed ?? false, refreshShop, loadListing, loadSellerListings, listings, cart, purchases, getListing, getShopProducer, listingsByProducer,
     addToCart, removeFromCart, checkout, getOrder, claimFree, publishListing,
-  }), [addToCart, cart, checkout, claimFree, getListing, getOrder, getShopProducer, listings, listingsByProducer, publishListing, purchases, removeFromCart, shopReady]);
+  }), [addToCart, cart, checkout, claimFree, getListing, getOrder, getShopProducer, listings, listingsByProducer, live?.failed, loadListing, loadSellerListings, publishListing, refreshShop, purchases, removeFromCart, shopReady]);
 }

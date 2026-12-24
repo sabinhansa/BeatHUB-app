@@ -109,6 +109,8 @@ export interface Listing {
   audioId?: string;
   /** Live listings: the signed preview audio, or null when none was uploaded. Fixtures leave it out. */
   preview?: MediaRef | null;
+  /** The beat post this listing sells (server listings only). Null when it has none. */
+  postId?: string | null;
   /** Live listings only. */
   status?: ListingStatus;
   /** Where the Shop preview window starts in the track, in seconds. */

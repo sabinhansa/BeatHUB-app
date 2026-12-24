@@ -33,7 +33,8 @@ export function profileInputMessage(reason: ProfileInputError["reason"]): string
     case "invalid_handle": return "Handle: 3 to 24 letters, numbers or _.";
     case "invalid_display_name": return "Enter a name.";
     case "handle_taken": return "That handle is taken.";
-    case "invalid_avatar": return "Something went wrong.";
+    case "invalid_avatar":
+    case "invalid_details": return "Something went wrong.";
   }
 }
 

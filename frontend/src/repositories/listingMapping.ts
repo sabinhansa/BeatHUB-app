@@ -53,6 +53,7 @@ export function toListing(record: ListingRecord): Listing {
     exclusiveAvailable: record.exclusiveAvailable,
     bulkDeal: record.bulkDeal,
     preview: record.preview,
+    postId: record.postId,
     previewStartSec: record.previewStartSec,
     previewLengthSec: record.previewLengthSec,
   };
@@ -76,6 +77,7 @@ export function toListingInput(listing: Listing, id: string): ListingInput {
     musicalKey: listing.musicalKey,
     artwork: listing.artwork,
     audioPath: listing.preview?.path ?? null,
+    postId: listing.postId ?? null,
     previewStartSec: listing.previewStartSec ?? 0,
     previewLengthSec: listing.previewLengthSec ?? 30,
     freeDownload: listing.freeDownload,

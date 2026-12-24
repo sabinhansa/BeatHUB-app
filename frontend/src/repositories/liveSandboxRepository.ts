@@ -1,9 +1,11 @@
+import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
 import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
 import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import {
   AppleCredential,
   DEFAULT_PAGE_LIMIT,
+  ListingInputError,
   DeletionProof,
   MediaRequest,
   ProfileInput,
@@ -11,9 +13,11 @@ import {
   ReportReason,
   SandboxAuth,
   SandboxModeration,
+  SandboxProfiles,
   SandboxReactions,
   SandboxRepository,
   SandboxRepositoryError,
+  SandboxShop,
 } from "@/src/repositories/sandboxRepository";
 
 /** Error shape shared by supabase-js Auth, PostgREST and fetch failures. */
@@ -62,6 +66,9 @@ export interface LiveClient {
 const IDENTITY_CODES: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden", "not_found"];
 const DENIAL: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden"];
 const PROFILE_COLUMNS = "id,handle,display_name,avatar,role";
+const LISTING_REJECTIONS: readonly ListingRejection[] = ["invalid_listing", "invalid_option", "missing_option", "invalid_price", "invalid_media", "invalid_post", "listing_sold"];
+const LISTING_TYPES: readonly ListingRecord["type"][] = ["beat", "acapella", "loop", "sample_pack", "drum_kit", "midi_kit", "preset", "service"];
+const LISTING_STATUSES: readonly ListingRecord["status"][] = ["draft", "published", "sold", "archived"];
 const HANDLE = /^[a-z0-9_]{3,24}$/;
 
 function reject(code: ErrorCode): never {
@@ -97,6 +104,8 @@ export interface LiveSandboxRepository extends SandboxRepository {
   readonly auth: SandboxAuth;
   readonly reactions: SandboxReactions;
   readonly moderation: SandboxModeration;
+  readonly profiles: SandboxProfiles;
+  readonly shop: SandboxShop;
 }
 
 type Json = Record<string, any>;
@@ -116,7 +125,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     try {
       return await run();
     } catch (cause) {
-      if (cause instanceof ProfileInputError) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError) throw cause;
       throw mapClientError(cause);
     }
   };
@@ -215,6 +224,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       poster: mapMedia(p.poster),
       counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0) },
       viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
+      ...(p.productId === undefined ? {} : { productId: typeof p.productId === "string" ? p.productId : null }),
     };
     if (p.kind === "beat") {
       if (typeof p.bpm !== "number" || typeof p.genre !== "string" || typeof p.mood !== "string") return reject("not_found");
@@ -236,10 +246,68 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     return reject("not_found");
   };
 
-  const mapPage = (value: unknown): Page<Post> => {
+  const pageOf = <Item,>(value: unknown, mapItem: (item: unknown) => Item): Page<Item> => {
     const page = (value ?? {}) as Json;
     if (!Array.isArray(page.items)) return reject("not_found");
-    return { items: page.items.map(mapPost), nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null };
+    return { items: page.items.map(mapItem), nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null };
+  };
+  const mapPage = (value: unknown): Page<Post> => pageOf(value, mapPost);
+
+  const mapCard = (value: unknown): ProfileCard => {
+    const p = (value ?? {}) as Json;
+    if (typeof p.id !== "string" || typeof p.handle !== "string" || typeof p.displayName !== "string") return reject("not_found");
+    if (p.role !== "producer" && p.role !== "artist") return reject("not_found");
+    const counts = (p.counts ?? {}) as Json;
+    return {
+      id: p.id, handle: p.handle, displayName: p.displayName, role: p.role, avatar: mapMedia(p.avatar),
+      bio: typeof p.bio === "string" ? p.bio : "",
+      location: typeof p.location === "string" ? p.location : "",
+      links: (p.links ?? {}) as ProfileCard["links"],
+      createdAt: String(p.createdAt ?? ""),
+      counts: {
+        posts: Number(counts.posts ?? 0), listings: Number(counts.listings ?? 0),
+        followers: Number(counts.followers ?? 0), following: Number(counts.following ?? 0), plays: Number(counts.plays ?? 0),
+      },
+    };
+  };
+
+  const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+
+  const mapOption = (value: unknown): ListingOption => {
+    const o = (value ?? {}) as Json;
+    if (typeof o.id !== "string" || typeof o.name !== "string" || !Number.isInteger(o.priceCents)) return reject("not_found");
+    return {
+      id: o.id as ListingOption["id"], name: o.name, enabled: o.enabled !== false, priceCents: o.priceCents,
+      files: strings(o.files) as ListingOption["files"], terms: (o.terms ?? null) as ListingOption["terms"],
+      deliveryDays: o.deliveryDays ?? null, revisions: o.revisions ?? null, includes: strings(o.includes),
+    };
+  };
+
+  const mapListing = (value: unknown): ListingRecord => {
+    const l = (value ?? {}) as Json;
+    const s = (l.seller ?? {}) as Json;
+    if (typeof l.id !== "string" || typeof l.title !== "string" || typeof l.createdAt !== "string" || !l.artwork) return reject("not_found");
+    if (!LISTING_TYPES.includes(l.type) || !LISTING_STATUSES.includes(l.status) || !Array.isArray(l.options)) return reject("not_found");
+    if (typeof s.id !== "string" || typeof s.handle !== "string" || typeof s.displayName !== "string") return reject("not_found");
+    const counts = (l.counts ?? {}) as Json;
+    return {
+      id: l.id, type: l.type, status: l.status, title: l.title,
+      description: typeof l.description === "string" ? l.description : "",
+      seller: { id: s.id, handle: s.handle, displayName: s.displayName, avatar: mapMedia(s.avatar) },
+      artwork: l.artwork as ListingRecord["artwork"],
+      preview: mapMedia(l.preview), cover: mapMedia(l.cover),
+      previewStartSec: Number(l.previewStartSec ?? 0), previewLengthSec: Number(l.previewLengthSec ?? 30),
+      bpm: typeof l.bpm === "number" ? l.bpm : null,
+      musicalKey: typeof l.musicalKey === "string" ? l.musicalKey : null,
+      genre: typeof l.genre === "string" ? l.genre : "",
+      moods: strings(l.moods), tags: strings(l.tags), contents: strings(l.contents),
+      postId: typeof l.postId === "string" ? l.postId : null,
+      currency: "usd", createdAt: l.createdAt,
+      freeDownload: l.freeDownload === true, offersEnabled: l.offersEnabled === true, exclusiveAvailable: l.exclusiveAvailable === true,
+      bulkDeal: (l.bulkDeal ?? null) as ListingRecord["bulkDeal"],
+      options: l.options.map(mapOption),
+      counts: { plays: Number(counts.plays ?? 0), likes: Number(counts.likes ?? 0) },
+    };
   };
 
   const mapProfile = (value: unknown): Profile => {
@@ -288,6 +356,8 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     }
     const reply = await client.rpc(fn, args);
     if (reply.error) {
+      const rejection = reply.error.code === "22023" ? LISTING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
+      if (rejection) throw new ListingInputError(rejection);
       const failure = mapClientError(reply.error);
       if (DENIAL.includes(failure.code)) {
         const outcome = await denyOwner(session.user.id, owner, failure.code);
@@ -558,11 +628,42 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       }
     : undefined;
 
+  const getCard = async (id: string) => mapCard(await read("get_profile_v1", { profile_id: id }));
+
+  const profiles: SandboxProfiles = {
+    getProfile: (id) => guard(() => getCard(id)),
+    listProfilePosts: (id, options) =>
+      guard(async () => mapPage(await read("list_profile_posts_v1", { profile_id: id, ...pageArgs(options) }))),
+    updateDetails: ({ bio, location, links }) =>
+      guard(async () => {
+        const session = await currentSession();
+        if (!session) throw new SandboxRepositoryError("forbidden");
+        const fields = Object.fromEntries(Object.entries({ bio, location, links }).filter(([, value]) => value !== undefined));
+        if (Object.keys(fields).length) {
+          const reply = await client.from("profiles").update(fields).eq("id", session.user.id).select("id").single();
+          if (reply.error?.code === "23514") throw new ProfileInputError("invalid_details");
+          if (reply.error) throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
+        }
+        return getCard(session.user.id);
+      }),
+  };
+
+  const shop: SandboxShop = {
+    listListings: ({ sellerId = null, type = null, ...options } = {}) =>
+      guard(async () => pageOf(await read("list_listings_v1", { seller_id: sellerId, listing_type: type, ...pageArgs(options) }), mapListing)),
+    listMyListings: (options) => guard(async () => pageOf(await read("list_my_listings_v1", pageArgs(options)), mapListing)),
+    getListing: (id) => guard(async () => mapListing(await read("get_listing_v1", { listing_id: id }))),
+    saveListing: (listing, publish) => guard(async () => mapListing(await read("save_listing_v1", { listing, publish }))),
+    setListingStatus: (id, status) => guard(async () => mapListing(await read("set_listing_status_v1", { listing_id: id, status }))),
+  };
+
   return {
     auth,
     reactions,
     moderation,
     media,
+    profiles,
+    shop,
     getSession: () => guard(resolveSession),
     listPosts: (lane: Lane, options) =>
       guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),

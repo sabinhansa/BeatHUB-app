@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Animated from "react-native-reanimated";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListingRow } from "@/src/components/shop/ListingCards";
 import { useShopRoutes } from "@/src/components/shop/routes";
-import { AppText, Chip, EmptyState, FadeScroll, Header } from "@/src/components/ui";
+import { AppText, Chip, EmptyState, ErrorState, FadeScroll, Header, LoadingState } from "@/src/components/ui";
 import { dealLabel, TYPE_LABEL_PLURAL } from "@/src/data/shopPricing";
 import { usePressScale } from "@/src/motion";
 import { profileRoute } from "@/src/navigation/routes";
@@ -22,7 +22,9 @@ export default function Storefront() {
   const router = useRouter();
   useStopPreviewOnBlur();
   const routes = useShopRoutes();
-  const { getShopProducer, listingsByProducer } = useData();
+  const { getShopProducer, listingsByProducer, loadProfile, profileStatus } = useData();
+  const status = profileStatus(String(producerId));
+  useEffect(() => { void loadProfile(String(producerId)); }, [loadProfile, producerId]);
   const producer = getShopProducer(String(producerId));
   const items = listingsByProducer(String(producerId));
   const [type, setType] = useState<ListingType | "all">("all");
@@ -36,7 +38,9 @@ export default function Storefront() {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <Header title="Shop" onBack={back} />
-        <EmptyState fill icon="storefront-outline" title="Shop not found" action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+        {status === "loading" ? <LoadingState label="Loading shop" /> : status === "error" ? (
+          <ErrorState title="Couldn't load this shop" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void loadProfile(String(producerId)) }} />
+        ) : <EmptyState fill icon="storefront-outline" title="Shop not found" action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />}
       </SafeAreaView>
     );
   }

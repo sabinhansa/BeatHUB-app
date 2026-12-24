@@ -4,9 +4,9 @@ Update this list after each completion. Link implementation evidence and the Git
 
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
-| Completed locally | Replace the website's landing page and both waitlists with one page and one demo signup, accepted or denied in the admin panel. | Branch `claude/project-thread-tpkjfh`. Types, lint, build and `verify-demo-signups` passed, with browser checks of the form and the admin tab. Next: merge, then put the migration online. [How it works](demo-signups.md). |
+| Completed locally | Replace the website's landing page and both waitlists with one page and one demo signup, accepted or denied in the admin panel. | Branch `claude/project-thread-tpkjfh`. Types, lint, build and `verify-demo-signups` passed, with browser checks of the form and the admin tab. The migration is online. The website is not deployed yet. [How it works](demo-signups.md). |
 | Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
-| Completed | Apply the schema to the hosted Supabase project. | Eighteen migrations, up to feedback, each identical to its file. [Hosted project](hosted-supabase.md). |
+| Completed | Apply the schema to the hosted Supabase project. | Nineteen migrations, up to demo signups, each identical to its file. [Hosted project](hosted-supabase.md). |
 | Completed | Sign-in on the hosted project. | A real sign-up with an emailed code from the iPhone app on 24 December. [State](hosted-supabase.md). |
 | Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
 | Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |

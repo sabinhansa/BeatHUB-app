@@ -13,7 +13,7 @@ import { EditLinksSheet } from "@/src/components/profile/EditLinksSheet";
 import { linkedPlatforms } from "@/src/components/profile/musicLinks";
 import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, Header, ModalSheet, SheetRow } from "@/src/components/ui";
+import { AppText, Button, Header, ModalSheet, SheetRow, FooterBar } from "@/src/components/ui";
 import { usePressScale } from "@/src/motion";
 import { ROUTES } from "@/src/navigation/routes";
 import { ProfileInputError } from "@/src/repositories/sandboxRepository";
@@ -279,9 +279,9 @@ export function ProfileManagementScreen() {
           </View>
         ) : null}
       </KeyboardAwareScrollView>
-      <View style={styles.footer}>
+      <FooterBar style={styles.footer}>
         <Button label={failed ? "Try again" : "Save changes"} icon="checkmark" fullWidth loading={saving} disabled={!dirty} onPress={() => void save()} testID="profile-save" />
-      </View>
+      </FooterBar>
 
       <ModalSheet
         visible={photoOpen}

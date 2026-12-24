@@ -16,6 +16,7 @@ import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
 import { usePressScale, usePulse, useStaggeredEntrance } from "@/src/motion";
 import { beatEditorRoute, beatRoute, demoRoute, messagesWithPath, ROUTES } from "@/src/navigation/routes";
+import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -160,6 +161,8 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const [linksOpen, setLinksOpen] = useState(false);
   const settingsRef = useRef<View>(null);
   const followPulse = usePulse();
+  const scroll = useRef<ScrollView>(null);
+  useScrollToTopOnTabPress(() => scroll.current?.scrollTo({ y: 0, animated: true }));
 
   const profile = own ? null : getProfile(id);
   const name = own ? viewerProfile.displayName ?? user?.name ?? "You" : profile?.displayName ?? "";
@@ -398,7 +401,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   return (
     <View style={styles.root} testID={own ? "profile" : "public-profile"}>
       <Header inset onBack={own && !profileId ? undefined : back} right={headerRight} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.identity}>
           <ProfileAvatar name={name} seed={handle} uri={own ? viewerProfile.avatarUri : profile?.avatarUri} testID="profile-avatar" />
           <View style={styles.names}>

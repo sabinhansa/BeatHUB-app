@@ -5,7 +5,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
 | Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
-| Completed | Apply the schema to the hosted Supabase project. | Sixteen migrations, up to safety, each identical to its file. [Hosted project](hosted-supabase.md). |
+| Completed | Apply the schema to the hosted Supabase project. | Eighteen migrations, up to feedback, each identical to its file. [Hosted project](hosted-supabase.md). |
 | Awaiting | Sign-in on the hosted project. | The Auth hooks are on. Needs a mail service from the owner. [Settings](hosted-supabase.md#settings-to-finish-in-the-dashboard). |
 | Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
 | Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |
@@ -21,7 +21,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Extend write and abuse limits beyond uploads. | The upload slice of item 02 is covered by issue #40. Additional action limits remain in the [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed locally | Sandbox moderation backend for backlog item 03. | Issue #41, worker commit `bdcb95b`. Two clean playground runs passed the moderation matrix and security advisor. [Worker checkpoint](handoffs/task_76d5f3691424.md). |
 | Completed locally | Reports, takedowns, block and mute UI, moderation dashboard, takedown form and draft legal pages. | [Contract](safety.md). The safety verifier, app tests and a browser walkthrough passed locally. |
-| Completed locally | Feedback from the app reaches the team and is read in the dashboard. | [Contract](feedback.md). The feedback verifier, app tests and a browser walkthrough of the dashboard passed. Not on the hosted project yet. |
+| Completed | Feedback from the app reaches the team and is read in the dashboard. | [Contract](feedback.md). The feedback verifier, app tests and a browser walkthrough of the dashboard passed. Online since 24 December, tested there with rolled-back data. |
 | Awaiting | Contact address, legal name, a lawyer's check and a daily look at the queue. | Needs the owner. [List](safety.md#before-strangers-can-sign-up). |
 | Awaiting | Producer beat posting. | Backlog item 04 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Artist demo recording and posting. | Backlog item 05 (P0, both, complex, needs a native development build). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |

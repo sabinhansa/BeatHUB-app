@@ -1,6 +1,7 @@
 // Private media fetched for this session. A link to a private object needs the session header and
 // expires after a minute, so covers and sounds are fetched once and then played from the device:
 // looping, seeking and scrolling back never need a new link. Everything is dropped on sign-out.
+import { cacheDirectory, deleteAsync, downloadAsync, makeDirectoryAsync } from "expo-file-system/legacy";
 import { Platform } from "react-native";
 
 import type { MediaRequest } from "@/src/repositories/sandboxRepository";
@@ -29,8 +30,6 @@ let serial = 0;
 /** Files a closed app left behind are removed before the first download. */
 let emptied: Promise<void> | null = null;
 
-const files = () => import("expo-file-system/legacy");
-
 /** Storage answers a bad, expired or revoked link with a 4xx. Throttling and timeouts are not a refusal. */
 function check(status: number) {
   if (status >= 200 && status < 300) return;
@@ -45,7 +44,6 @@ async function fetchFile(path: string, { uri, headers }: MediaRequest): Promise<
       check(response.status);
       return URL.createObjectURL(await response.blob());
     }
-    const { cacheDirectory, deleteAsync, downloadAsync, makeDirectoryAsync } = await files();
     emptied ??= deleteAsync(`${cacheDirectory}${FOLDER}`, { idempotent: true }).catch(() => undefined);
     await emptied;
     const folder = `${cacheDirectory}${FOLDER}${session}/`;
@@ -65,7 +63,7 @@ async function fetchFile(path: string, { uri, headers }: MediaRequest): Promise<
 function discard(entry: Entry) {
   void entry.file.then(async (uri) => {
     if (Platform.OS === "web") URL.revokeObjectURL(uri);
-    else await (await files()).deleteAsync(uri, { idempotent: true });
+    else await deleteAsync(uri, { idempotent: true });
   }).catch(() => undefined);
 }
 
@@ -105,7 +103,5 @@ export function clearMediaCache(): void {
     old.forEach(discard);
     return;
   }
-  void files()
-    .then(({ cacheDirectory, deleteAsync }) => deleteAsync(`${cacheDirectory}${FOLDER}${ended}/`, { idempotent: true }))
-    .catch(() => undefined);
+  void deleteAsync(`${cacheDirectory}${FOLDER}${ended}/`, { idempotent: true }).catch(() => undefined);
 }

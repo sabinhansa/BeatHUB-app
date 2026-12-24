@@ -70,6 +70,7 @@ export function useTakeRecorder(sound: BeatSound, limitSec: number) {
     quiet();
     setStage("stopping");
     try {
+      current.ms = Math.max(current.ms, recorder.getStatus().durationMillis);
       await recorder.stop();
       await endRecordingMode();
       const { uri } = recorder;

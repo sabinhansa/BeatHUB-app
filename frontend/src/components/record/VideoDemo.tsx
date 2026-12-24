@@ -8,7 +8,7 @@ import type { BeatInfo } from "@/src/hooks/useBeatInfo";
 import { fileSize, LocalFile } from "@/src/media/files";
 import { needsAnotherFile, uploadMessage } from "@/src/repositories/mediaUploads";
 import { useData } from "@/src/store/DataContext";
-import { newId } from "@/src/store/useMediaState";
+import { uuid } from "@/src/utils/uuid";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 
 interface VideoDemoProps {
@@ -25,7 +25,7 @@ export function VideoDemo({ beat, file, bottom, onCancel, onPosted }: VideoDemoP
   const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const postId = useRef(newId());
+  const postId = useRef(uuid());
   const busy = progress !== null;
 
   const post = async () => {

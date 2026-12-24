@@ -1,6 +1,7 @@
 // Sends one file as the body of a PUT request, reporting progress. Phones stream it from disk, so a
 // 50 MB beat never has to fit in memory. The web sends the picked file through XMLHttpRequest,
 // because fetch cannot report upload progress.
+import { createUploadTask, FileSystemUploadType } from "expo-file-system/legacy";
 import { Platform } from "react-native";
 
 import type { LocalFile } from "@/src/media/files";
@@ -25,7 +26,6 @@ export type Transport = (request: TransportRequest) => Promise<TransportReply>;
 const cancelled = () => Object.assign(new Error("Upload cancelled"), { name: "AbortError" });
 
 const sendNative: Transport = async ({ url, headers, file, onProgress, signal }) => {
-  const { createUploadTask, FileSystemUploadType } = await import("expo-file-system/legacy");
   if (signal?.aborted) throw cancelled();
   const task = createUploadTask(
     url,

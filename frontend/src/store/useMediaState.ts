@@ -1,5 +1,4 @@
 import { useMemo, useRef } from "react";
-import { randomUUID } from "expo-crypto";
 
 import type { MediaRef, Post } from "@/src/contracts/m1";
 import type { LocalFile } from "@/src/media/files";
@@ -7,6 +6,7 @@ import { mimeOf } from "@/src/media/files";
 import { takeUri } from "@/src/media/takes";
 import { MediaUploadError, NewBeatPost, NewDemoPost, SandboxMedia, UploadedFiles, UploadKind, UploadOptions } from "@/src/repositories/mediaUploads";
 import type { Demo } from "@/src/types";
+import { uuid } from "@/src/utils/uuid";
 
 export type UploadProgress = (fraction: number) => void;
 
@@ -47,7 +47,7 @@ interface Deps {
   inSession: (run: () => Promise<Post>) => Promise<Post>;
 }
 
-export const newId = randomUUID;
+
 
 export function useMediaState({ media, userId, saveDemo, inSession }: Deps): MediaActions | null {
   const started = useRef<{ userId?: string; uploads: Map<string, Started> }>({ uploads: new Map() });
@@ -61,7 +61,7 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
       const key = JSON.stringify([kind, file.uri, options]);
       let entry = uploads.get(key);
       if (!entry || (entry.finishedAt !== undefined && Date.now() - entry.finishedAt > REUSE_MS)) {
-        entry = { id: newId() };
+        entry = { id: uuid() };
         uploads.set(key, entry);
       }
       if (entry.files) return entry.files as UploadedFiles<typeof kind>;
@@ -71,7 +71,7 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
         files = await send(entry.id);
       } catch (cause) {
         if (!(cause instanceof MediaUploadError) || cause.code !== "upload_expired") throw cause;
-        entry.id = newId();
+        entry.id = uuid();
         files = await send(entry.id);
       }
       entry.files = files;
@@ -90,7 +90,7 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
         const uri = take && (await takeUri(userId, take.file));
         if (!take || !uri) throw new TakeMissingError();
         // Kept with the draft, so posting again after the app was closed cannot post twice.
-        const postId = demo.postId ?? newId();
+        const postId = demo.postId ?? uuid();
         if (!demo.postId) await saveDemo({ ...demo, postId });
         const file: LocalFile = { uri, name: `take.${take.extension}`, mimeType: mimeOf(`take.${take.extension}`), bytes: null };
         const files = await upload("take", file, { beatId: demo.beatId, leadMs: take.leadMs, withBeat: take.withBeat }, onProgress);

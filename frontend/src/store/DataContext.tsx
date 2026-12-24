@@ -8,7 +8,7 @@ import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
 import { photoFile } from "@/src/media/files";
-import { clearMediaCache } from "@/src/media/mediaCache";
+import { clearMediaCache, loadMedia } from "@/src/media/mediaCache";
 import { forgetTakes } from "@/src/media/takes";
 import { selectSandboxRepository } from "@/src/repositories";
 import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
@@ -723,12 +723,14 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const shop = useShopState(user, useMemo(() => (liveShop ? { shop: liveShop, profileId, run } : null), [liveShop, profileId, run]));
   const { loadListing, loadSellerListings } = shop;
 
-  // A listing's preview link lasts a minute, so the Shop player asks for a new one on every play.
+  // A listing's preview link lasts a minute, so the preview is fetched to this device and played there.
   useEffect(() => {
     if (!liveShop) return;
     setPreviewResolver(async (listingId) => {
       const preview = (await loadListing(listingId))?.preview;
-      return preview ? mediaRequest(preview) : null;
+      if (!preview) return null;
+      const request = await mediaRequest(preview);
+      return request && { uri: await loadMedia(preview.path, request) };
     });
     return () => setPreviewResolver(null);
   }, [liveShop, loadListing, mediaRequest]);
@@ -795,6 +797,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       return card ? {
         id, displayName: card.displayName, handle: card.handle, bio: card.bio, links: card.links,
         followers: card.counts.followers, following: card.counts.following, plays: card.counts.plays,
+        avatarUri: card.avatar?.url ?? undefined,
       } : null;
     }
     return findProfile(id, snapshot.beats);

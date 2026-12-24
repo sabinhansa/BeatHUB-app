@@ -20,17 +20,17 @@ export function linkExpired(url: string, now = Date.now()): boolean {
   return expiry !== null && Number(expiry[1]) * 1000 - now < EXPIRY_MARGIN_SEC * 1000;
 }
 
-async function withRenewal<Value>(post: Post, role: PostFileRole, deps: PostFileDeps, use: (ref: MediaRef) => Promise<Value>): Promise<Value> {
+async function withRenewal<Value>(post: Post, role: PostFileRole, deps: PostFileDeps, read: (ref: MediaRef) => Promise<Value>): Promise<Value> {
   const ref = post[role];
   if (!ref) throw new MediaFetchError("refused");
   try {
-    return await use(ref);
+    return await read(ref);
   } catch (cause) {
     if (!(cause instanceof MediaFetchError) || cause.reason !== "refused") throw cause;
   }
   const fresh = (await deps.getPost(post.id))[role];
   if (!fresh) throw new MediaFetchError("refused");
-  return use(fresh);
+  return read(fresh);
 }
 
 /** Fetches a post's file to this device. Rejects with a `MediaFetchError`, or the read error of the renewal. */

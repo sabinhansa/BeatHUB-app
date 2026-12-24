@@ -95,6 +95,7 @@ describe("live feed", () => {
     await waitFor(() => expect(cardIds().length).toBeGreaterThan(1));
     const [first, second] = cardIds();
     fake.remove(first);
+    await screen.findByTestId("feed-preview-retry");
     await act(async () => { fireEvent.press(screen.getByTestId("feed-preview-retry")); });
     await waitFor(() => expect(cardIds()).not.toContain(first));
     expect(cardIds()).toContain(second);

@@ -81,9 +81,9 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   );
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
   const { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback } =
-    useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, ({ postId, playedMs }) => {
+    useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, following ? "following" : "drops", ({ postId, playedMs, source }) => {
       const seconds = heardPosts.current.get(postId);
-      recordSignal({ kind: "play", postId, source: following ? "following" : "drops", playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
+      recordSignal({ kind: "play", postId, source, playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
     });
   // The listen is reported after the viewer has moved on, when the post may have left the list.
   const heardPosts = useRef(new Map<string, number | null>());

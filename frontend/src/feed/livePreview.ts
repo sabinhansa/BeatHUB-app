@@ -10,13 +10,15 @@ import { toRepoError } from "@/src/repositories/sandboxRepository";
 export type PreviewState =
   | { status: "idle" }
   | { status: "loading"; postId: string }
-  | { status: "playing"; postId: string }
+  /** Playback was asked for. `sounding` is true once the device really plays it, and false while it stalls. */
+  | { status: "playing"; postId: string; sounding?: boolean }
   /** `unavailable` can be retried; `removed` means the server no longer returns the post. */
   | { status: "failed"; postId: string; reason: "unavailable" | "removed" | "offline" };
 
 /** The sound-making part. The real one wraps expo-audio; tests inject a recording fake. */
 export interface PreviewEngine {
-  start(request: MediaRequest): Promise<void>;
+  /** `onSound` reports when sound starts and stops coming out. */
+  start(request: MediaRequest, onSound: (sounding: boolean) => void): Promise<void>;
   stop(): void;
 }
 
@@ -102,13 +104,18 @@ export function createLivePreview(deps: LivePreviewDeps): LivePreview {
     if (!request || verdict === "refused") return set({ status: "failed", postId: post.id, reason: "unavailable" });
     if (verdict === "unreachable") return set({ status: "failed", postId: post.id, reason: "offline" });
 
+    let sounding: boolean | undefined;
+    const playing = () => set({ status: "playing", postId: post.id, sounding });
     try {
-      await deps.engine.start(request);
+      await deps.engine.start(request, (now) => {
+        sounding = now;
+        if (alive() && current.status === "playing") playing();
+      });
     } catch {
       if (alive()) set({ status: "failed", postId: post.id, reason: "unavailable" });
       return;
     }
-    if (alive()) set({ status: "playing", postId: post.id });
+    if (alive()) playing();
   }
 
   return {

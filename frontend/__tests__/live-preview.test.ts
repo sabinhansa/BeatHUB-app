@@ -35,6 +35,25 @@ describe("live preview with signed media tickets", () => {
     expect(preview.state()).toEqual({ status: "playing", postId: beat.id });
   });
 
+  test("says when sound really comes out, and ignores a player that was replaced", async () => {
+    const reports: ((sounding: boolean) => void)[] = [];
+    const preview = createLivePreview({
+      engine: { start: async (_request, onSound) => { reports.push(onSound); }, stop: () => undefined },
+      getPost: async () => beat,
+      mediaRequest: async (ref) => (ref.url ? { uri: ref.url, headers: { Authorization: "Bearer t" } } : null),
+      probe: async () => "ok",
+    });
+    await preview.play(withTicket(beat, "one"));
+    expect(preview.state()).toEqual({ status: "playing", postId: beat.id });
+    reports[0](true);
+    expect(preview.state()).toMatchObject({ sounding: true });
+    reports[0](false);
+    expect(preview.state()).toMatchObject({ sounding: false });
+    await preview.play({ ...withTicket(beat, "two"), id: "other" });
+    reports[0](true);
+    expect(preview.state()).toEqual({ status: "playing", postId: "other" });
+  });
+
   test("an expired ticket (refused) fetches the post again and resumes once", async () => {
     const { preview, started, getPost } = setup({ probes: ["refused", "ok"] });
     await preview.play(withTicket(beat, "stale"));

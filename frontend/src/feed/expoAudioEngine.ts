@@ -20,7 +20,7 @@ export function createExpoAudioEngine(): PreviewEngine {
   };
 
   return {
-    async start({ uri, headers }: MediaRequest) {
+    async start({ uri, headers }: MediaRequest, onSound) {
       release();
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       audio ??= require("expo-audio") as AudioModule;
@@ -28,6 +28,13 @@ export function createExpoAudioEngine(): PreviewEngine {
       const next = audio.createAudioPlayer({ uri, headers });
       next.loop = true;
       player = next;
+      let sounding = false;
+      next.addListener("playbackStatusUpdate", ({ playing, isBuffering, currentTime }) => {
+        const now = playing && !isBuffering && currentTime > 0;
+        if (now === sounding || player !== next) return;
+        sounding = now;
+        onSound(now);
+      });
       next.play();
     },
     stop: release,

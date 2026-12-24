@@ -1,4 +1,6 @@
+import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
+import type { ListingType } from "@/src/types/shop";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
 export interface SandboxRepository {
@@ -12,6 +14,34 @@ export interface SandboxRepository {
   readonly reactions?: SandboxReactions;
   /** Server-side reports, blocks and mutes (docs/sandbox-moderation.md). Fixtures leave it undefined. */
   readonly moderation?: SandboxModeration;
+  /** Public profiles from the server (docs/core-catalog.md). Fixtures leave it undefined. */
+  readonly profiles?: SandboxProfiles;
+  /** The server's Shop catalog (docs/core-catalog.md). Fixtures leave it undefined. */
+  readonly shop?: SandboxShop;
+}
+
+export interface SandboxProfiles {
+  getProfile(id: string): Promise<ProfileCard>;
+  /** Published beats and demos by one person, newest first. */
+  listProfilePosts(id: string, options?: PageOptions): Promise<Page<Post>>;
+  /** Updates the signed-in user's own bio, location and links. Omitted fields keep their value. */
+  updateDetails(input: ProfileDetailsInput): Promise<ProfileCard>;
+}
+
+export interface ListingQuery extends PageOptions {
+  sellerId?: string | null;
+  type?: ListingType | null;
+}
+
+export interface SandboxShop {
+  /** Published listings, newest first. */
+  listListings(query?: ListingQuery): Promise<Page<ListingRecord>>;
+  /** The signed-in user's own listings in every state. */
+  listMyListings(options?: PageOptions): Promise<Page<ListingRecord>>;
+  getListing(id: string): Promise<ListingRecord>;
+  /** Creates or replaces a listing. Safe to repeat with the same `id`. Rejects with `ListingInputError`. */
+  saveListing(input: ListingInput, publish: boolean): Promise<ListingRecord>;
+  setListingStatus(id: string, status: Exclude<ListingStatus, "sold">): Promise<ListingRecord>;
 }
 
 /** Idempotent reaction writes. Every method returns the post as the server now sees it (viewer flags and counts). */
@@ -48,9 +78,17 @@ export interface ProfileInput {
 
 /** Thrown for profile input the database would reject. Not a `RepoError`: the form shows it, retry never helps. */
 export class ProfileInputError extends Error {
-  constructor(readonly reason: "invalid_handle" | "invalid_display_name" | "invalid_avatar" | "handle_taken") {
+  constructor(readonly reason: "invalid_handle" | "invalid_display_name" | "invalid_avatar" | "handle_taken" | "invalid_details") {
     super(`profile input rejected: ${reason}`);
     this.name = "ProfileInputError";
+  }
+}
+
+/** Thrown for a listing the server refuses. Not a `RepoError`: retrying the same listing never helps. */
+export class ListingInputError extends Error {
+  constructor(readonly reason: ListingRejection) {
+    super(`listing rejected: ${reason}`);
+    this.name = "ListingInputError";
   }
 }
 
@@ -137,7 +175,7 @@ export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3):
       return await run();
     } catch (cause) {
       last = cause;
-      if (!toRepoError(cause).retryable) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || !toRepoError(cause).retryable) throw cause;
     }
   }
   throw last;

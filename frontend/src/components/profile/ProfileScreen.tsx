@@ -1,6 +1,6 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -151,7 +151,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const { user } = useApp();
   const data = useData();
   const { ready, error, refresh, demos, beats, savedPosts, viewerProfile, getProfile, profilePosts, isFollowing, setFollowing } = data;
-  const { purchases, listingsByProducer, getListing } = data;
+  const { purchases, listingsByProducer, getListing, loadProfile } = data;
   const shopRoutes = useShopRoutes();
   const own = !profileId || profileId === user?.id;
   const id = own ? user?.id ?? "" : profileId;
@@ -163,6 +163,9 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const followPulse = usePulse();
   const scroll = useRef<ScrollView>(null);
   useScrollToTopOnTabPress(() => scroll.current?.scrollTo({ y: 0, animated: true }));
+
+  useEffect(() => { if (id) void loadProfile?.(id); }, [id, loadProfile]);
+  const status = id ? data.profileStatus?.(id) ?? "ready" : "ready";
 
   const profile = own ? null : getProfile(id);
   const name = own ? viewerProfile.displayName ?? user?.name ?? "You" : profile?.displayName ?? "";
@@ -286,6 +289,17 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
 
   const back = onBack ?? (() => router.back());
 
+  if (!own && !profile && (status === "loading" || status === "error")) {
+    return (
+      <View style={styles.root} testID="public-profile-pending">
+        <Header inset onBack={back} />
+        {status === "loading" ? <LoadingState label="Loading profile…" /> : (
+          <ErrorState title="Couldn't load this profile" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void loadProfile(id), testID: "public-profile-retry" }} />
+        )}
+      </View>
+    );
+  }
+
   if (!own && ready && !profile) {
     return (
       <View style={styles.root} testID="public-profile-missing">
@@ -358,13 +372,13 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   };
 
   const content = () => {
-    if (!ready && !error) return <LoadingState label="Loading profile…" fill={false} testID="profile-loading" />;
-    if (error) {
+    if ((!ready && !error) || status === "loading") return <LoadingState label="Loading profile…" fill={false} testID="profile-loading" />;
+    if (error || status === "error") {
       return (
         <ErrorState
           title="Couldn't load this profile"
           message="Check your connection and try again."
-          action={{ label: "Try again", icon: "refresh", onPress: () => void refresh(), testID: "profile-retry" }}
+          action={{ label: "Try again", icon: "refresh", onPress: () => { void refresh(); if (status === "error") void loadProfile(id); }, testID: "profile-retry" }}
           fill={false}
           testID="profile-error"
         />

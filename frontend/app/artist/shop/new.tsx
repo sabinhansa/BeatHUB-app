@@ -14,7 +14,7 @@ import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, IconButton, FooterBar } from "@/src/components/ui";
 import { artworkFor, SHOP_GENRES, SHOP_MOODS } from "@/src/data/shopFixtures";
-import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
+import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, priceIssue, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
 import { duration, easing, usePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius } from "@/src/theme";
@@ -69,7 +69,7 @@ export default function PostToShop() {
 
   const audio = draft.type !== "service" && draft.type !== "midi_kit" && draft.type !== "preset" && draft.type !== "drum_kit" && draft.type !== "sample_pack";
   const detailsOk = draft.title.trim().length > 0 && (draft.fileName !== null || draft.type === "service") && draft.genre !== "";
-  const priceIssues = draft.type === "beat" ? validateTiers(draft.licenses) : draft.type === "service" ? draft.packages.filter((p) => p.priceCents <= 0).map((p) => `Set a price for ${p.name}.`) : !draft.freeDownload && !parsePrice(draft.price) ? ["Set a price or make it a free download."] : [];
+  const priceIssues = draft.type === "beat" ? validateTiers(draft.licenses) : draft.type === "service" ? draft.packages.flatMap((p) => priceIssue(p) ?? []) : draft.freeDownload ? [] : !parsePrice(draft.price) ? ["Set a price or make it a free download."] : [priceIssue({ name: TYPE_LABEL[draft.type], priceCents: parsePrice(draft.price) ?? 0 })].flatMap((issue) => issue ?? []);
   const canContinue = step === 0 || (step === 1 ? detailsOk : step === 2 ? true : priceIssues.length === 0);
 
   const back = () => {

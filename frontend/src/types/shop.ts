@@ -1,4 +1,6 @@
 // Shop (marketplace) domain types. Lane D owns this file. Money is always integer cents.
+import type { ListingStatus } from "@/src/contracts/catalog";
+import type { MediaRef } from "@/src/contracts/m1";
 
 export type ListingType =
   | "beat"
@@ -105,6 +107,10 @@ export interface Listing {
   local?: boolean;
   /** Bundled audio (`AUDIO` in src/media/catalog.ts) that plays for this listing. Services have none. */
   audioId?: string;
+  /** Live listings: the signed preview audio, or null when none was uploaded. Fixtures leave it out. */
+  preview?: MediaRef | null;
+  /** Live listings only. */
+  status?: ListingStatus;
   /** Where the Shop preview window starts in the track, in seconds. */
   previewStartSec?: number;
   /** How long the Shop preview window lasts, in seconds (15, 30, 45 or 60). */

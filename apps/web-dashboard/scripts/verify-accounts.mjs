@@ -261,9 +261,13 @@ assert.deepEqual(
 );
 
 // The worker is told to remove Ana's stored files and nobody else's.
-const swept = sql("select path from public.sweep_sandbox_uploads_v1();");
-assert.ok(swept.includes(media(ana)));
-assert.ok(!swept.includes(media(ben)));
+// It sweeps every 15 seconds, so it may have removed them already.
+const [swept, stored] = sql(`
+  select coalesce((select string_agg(path, ',') from public.sweep_sandbox_uploads_v1()), '');
+  select coalesce(string_agg(name, ','), '') from storage.objects
+    where name in ('${media(ana)}', '${media(ben)}');`).split("\n");
+assert.ok(swept.includes(media(ana)) || !stored.includes(media(ana)));
+assert.ok(!swept.includes(media(ben)) && stored.includes(media(ben)));
 assert.ok(
   (await ben2.sb.rpc("sweep_sandbox_uploads_v1")).error,
   "only the worker can sweep",

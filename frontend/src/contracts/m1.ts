@@ -47,7 +47,8 @@ export interface PostBase {
   createdAt: string; // ISO 8601 UTC
   audio: MediaRef;
   cover: MediaRef | null;
-  counts: { likes: number; saves: number; demos: number };
+  /** `comments`, `shares` and `plays` are additive; adapters that do not send them leave them out. */
+  counts: { likes: number; saves: number; demos: number; comments?: number; shares?: number; plays?: number };
   viewer: { liked: boolean; saved: boolean };
   /** Optional media (video, or audio over artwork). Additive; adapters that do not send it leave it out. */
   media?: PostMedia;

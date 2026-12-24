@@ -264,6 +264,14 @@ export class MockRepository {
     return next;
   }
 
+  /** Removes a comment added on this device, with its replies. Rejects when storage fails. */
+  async deleteComment(commentId: string): Promise<PostComment[]> {
+    const current = await this.store.getItem<PostComment[]>(GLOBAL_KEYS.comments, []);
+    const next = current.filter((item) => item.id !== commentId && item.parentId !== commentId);
+    if (!(await this.store.setItem(GLOBAL_KEYS.comments, next))) throw new Error("Couldn't delete the comment.");
+    return next;
+  }
+
   async setCommentLiked(userId: string | null, commentId: string, liked: boolean): Promise<string[]> {
     const key = commentLikesKey(userId);
     const current = await this.store.getItem<string[]>(key, []);

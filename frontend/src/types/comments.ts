@@ -21,6 +21,8 @@ export interface CommentView extends PostComment {
   byCreator: boolean;
   /** True while an optimistic add is still being stored. */
   pending?: boolean;
+  /** The viewer wrote it, or it is on the viewer's own post. */
+  canDelete?: boolean;
 }
 
 /** A top-level comment with its replies (oldest first), ready to render. */

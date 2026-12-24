@@ -72,7 +72,7 @@ export function clauses(doc: LicenceDocument): [string, string][] {
     ],
     [
       "Refunds",
-      "If the purchase is refunded, this licence ends and the files may no longer be used.",
+      "If the purchase is refunded, this license ends and the files may no longer be used.",
     ],
   ];
 
@@ -97,7 +97,7 @@ export function clauses(doc: LicenceDocument): [string, string][] {
     return [
       [
         "What you may do",
-        "Use the tagged file to write, record a demo and decide whether to buy a licence. Publishing or earning money from a song needs a paid licence.",
+        "Use the tagged file to write, record a demo and decide whether to buy a license. Publishing or earning money from a song needs a paid license.",
       ],
       ["Ownership", `${seller} keeps the copyright in the beat.`],
       ...credit,
@@ -111,7 +111,7 @@ export function clauses(doc: LicenceDocument): [string, string][] {
     ],
     [
       "Songwriting",
-      "This licence does not transfer anybody's share as a songwriter. Agree the split with the seller before you register the song.",
+      "This license does not transfer anybody's share as a songwriter. Agree the split with the seller before you register the song.",
     ],
     ...credit,
     ...ending,
@@ -124,7 +124,7 @@ export function clauses(doc: LicenceDocument): [string, string][] {
       ],
       [
         "What exclusive means",
-        `From the date above, ${seller} grants no new licences for this beat. Licences granted before that date stay valid.`,
+        `From the date above, ${seller} grants no new licenses for this beat. Licenses granted before that date stay valid.`,
       ],
       [
         "Ownership",
@@ -135,11 +135,11 @@ export function clauses(doc: LicenceDocument): [string, string][] {
   return [
     [
       "What you may do",
-      "Record one song that uses the beat, and publish and sell it, within the limits above. If the song passes a limit, buy a bigger licence.",
+      "Record one song that uses the beat, and publish and sell it, within the limits above. If the song passes a limit, buy a bigger license.",
     ],
     [
       "Not exclusive",
-      `${seller} can license the same beat to other people. If somebody later buys it exclusively, your licence stays valid.`,
+      `${seller} can license the same beat to other people. If somebody later buys it exclusively, your license stays valid.`,
     ],
     [
       "Ownership",
@@ -187,7 +187,7 @@ export async function renderLicence(
   const regular = await pdf.embedFont(REGULAR);
   const bold = await pdf.embedFont(BOLD);
   const issued = new Date(doc.issuedAt);
-  pdf.setTitle(`BeatHUB licence ${doc.number}`);
+  pdf.setTitle(`BeatHUB license ${doc.number}`);
   pdf.setCreator("BeatHUB");
   pdf.setCreationDate(issued);
   pdf.setModificationDate(issued);
@@ -242,14 +242,14 @@ export async function renderLicence(
   y -= 4;
   write(
     doc.template === "exclusive-v1"
-      ? "Exclusive licence"
+      ? "Exclusive license"
       : doc.template === "kit-v1"
-        ? "Royalty free licence"
-        : "Licence",
+        ? "Royalty free license"
+        : "License",
     { font: bold, size: 22 },
   );
   y -= 8;
-  row("Licence number", doc.number);
+  row("License number", doc.number);
   row(
     "Date",
     issued.toLocaleDateString("en-GB", {
@@ -274,7 +274,7 @@ export async function renderLicence(
       .filter(Boolean)
       .join(", "),
   );
-  row("Licence type", doc.option);
+  row("License type", doc.option);
   if (doc.type === "beat")
     row(
       "Files",

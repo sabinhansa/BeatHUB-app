@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { haptic, ListingArt } from "@/src/components/shop/common";
@@ -11,7 +11,7 @@ import type { CartQuote } from "@/src/contracts/commerce";
 import { paymentError, problemText } from "@/src/data/commerceText";
 import { formatPrice } from "@/src/data/shopPricing";
 import { CommerceError } from "@/src/repositories/sandboxRepository";
-import { openPaymentPage } from "@/src/services/paymentPage";
+import { PaymentPage, reservePaymentPage } from "@/src/services/paymentPage";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { toLine } from "@/src/store/useLiveCommerce";
@@ -49,27 +49,21 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
   }, [items, readQuote]);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  // Going back from the payment page in a browser can show this screen as it was left.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const restored = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      attempt.current = uuid();
-      setPaying(false);
-      void load();
-    };
-    window.addEventListener("pageshow", restored);
-    return () => window.removeEventListener("pageshow", restored);
-  }, [load]);
-
   const pay = async () => {
     if (!quote || paying) return;
     haptic();
+    let page: PaymentPage | null = null;
     setPaying(true);
     try {
+      page = quote.totalCents > 0 ? reservePaymentPage() : null;
       const { orderId, url } = await startCheckout(items, { licensee: name.trim(), expectedCents: quote.totalCents, clientKey: attempt.current });
-      const outcome = url ? await openPaymentPage(url) : "finished";
-      if (outcome === "redirected") return;
+      if (!url) page?.discard();
+      const outcome = url && page ? await page.open(url) : "finished";
+      if (outcome === "opened") {
+        // The order screen follows the payment from here.
+        router.replace(routes.order(orderId, "opened"));
+        return;
+      }
       const order = await confirmOrder(orderId, outcome === "left");
       attempt.current = uuid();
       if (order.status !== "canceled") {
@@ -78,6 +72,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
       }
       showToast("Payment canceled. Nothing was charged.", "info");
     } catch (cause) {
+      page?.discard();
       if (cause instanceof CommerceError) attempt.current = uuid();
       showToast(paymentError(cause), "error");
     }
@@ -85,6 +80,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
     void load();
   };
 
+  const onlyServices = items.every((item) => getListing(item.listingId)?.type === "service");
   const blocked = quote?.lines.some((line) => line.problem) ?? false;
   const closed = quote && quote.totalCents > 0 && quote.checkout !== "open" ? quote.checkout : null;
 
@@ -157,7 +153,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
               testID="checkout-pay"
             />
             <AppText variant="meta" tone={closed ? "error" : "muted"} align="center">
-              {closed ? problemText(closed === "closed" ? "checkout_closed" : "web_only") : quote.totalCents > 0 ? "You pay on Stripe's secure page. You can cancel until you download a file." : "Your license and files land in Purchases."}
+              {closed ? problemText(closed === "closed" ? "checkout_closed" : "web_only") : quote.totalCents > 0 ? onlyServices ? "You pay on Stripe's secure page. If the creator is late, you can cancel." : "You pay on Stripe's secure page. You can cancel until you download a file." : "Your license and files land in Purchases."}
             </AppText>
           </FooterBar>
         </>

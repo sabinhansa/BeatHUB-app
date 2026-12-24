@@ -9,7 +9,7 @@ import type { PayoutSummary, SaleRecord } from "@/src/contracts/commerce";
 import { paymentError, payoutText, shortDate } from "@/src/data/commerceText";
 import { formatPrice } from "@/src/data/shopPricing";
 import { ROUTES } from "@/src/navigation/routes";
-import { appReturnUrl, openPaymentPage } from "@/src/services/paymentPage";
+import { appReturnUrl, PaymentPage, reservePaymentPage, useTabReturn } from "@/src/services/paymentPage";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 
@@ -53,6 +53,8 @@ export function PayoutsScreen() {
   // Only on arrival: the calls above change whenever a purchase does.
   useFocusEffect(useCallback(() => { void latest.current(); }, []));
 
+  useTabReturn(() => void load());
+
   const more = async () => {
     if (!cursor || !readSales || loadingMore.current) return;
     loadingMore.current = true;
@@ -69,10 +71,13 @@ export function PayoutsScreen() {
   const setup = async () => {
     if (!commerce || setting) return;
     setSetting(true);
+    let page: PaymentPage | null = null;
     try {
-      if ((await openPaymentPage(await commerce.payoutSetup(appReturnUrl()))) === "redirected") return;
+      page = reservePaymentPage();
+      await page.open(await commerce.payoutSetup(appReturnUrl()));
       await load();
     } catch (cause) {
+      page?.discard();
       showToast(paymentError(cause), "error");
     }
     setSetting(false);

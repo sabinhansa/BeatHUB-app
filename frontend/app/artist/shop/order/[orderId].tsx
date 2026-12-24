@@ -20,7 +20,7 @@ const METHOD_LABEL = { apple_pay: "Apple Pay (demo)", card: "Demo card ending 42
 
 /** Order confirmation: a success pulse, then the details settle in one by one. */
 export default function OrderConfirmation() {
-  const { orderId, result } = useLocalSearchParams<{ orderId: string; result?: string }>();
+  const { orderId, payment } = useLocalSearchParams<{ orderId: string; payment?: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
   const { commerce, getOrder, getListing } = useData();
@@ -40,7 +40,7 @@ export default function OrderConfirmation() {
     return () => clearTimeout(t);
   }, [order?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!order && commerce) return <LiveOrderStatus orderId={String(orderId)} leave={result === "canceled"} />;
+  if (!order && commerce) return <LiveOrderStatus orderId={String(orderId)} opened={payment === "opened"} />;
   if (!order) {
     return (
       <SafeAreaView style={styles.root}>
@@ -64,7 +64,7 @@ export default function OrderConfirmation() {
           <Ionicons name={none ? "arrow-undo" : "checkmark"} size={40} color={color.onPrimary} />
         </Animated.View>
         <Animated.View style={[styles.center, s0]}>
-          <AppText variant="title" align="center" accessibilityLiveRegion="polite">{none ? "This order was refunded" : "You own it"}</AppText>
+          <AppText variant="title" align="center" accessibilityLiveRegion="polite">{none ? "This order was refunded" : order.purchases.every((p) => p.record?.service) ? "Your order is in" : "You own it"}</AppText>
           <AppText variant="body" tone="secondary" align="center">
             {none ? "Your money is on its way back." : order.totalCents > 0 ? paid : "Free order."}
             {missed > 0 && !none ? " One or more items were already gone, and you get that money back." : ""}

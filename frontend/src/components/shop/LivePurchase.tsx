@@ -51,7 +51,7 @@ export function LivePurchase({ purchase, record }: { purchase: Purchase; record:
           <AppText variant="bodyStrong">
             {service.acceptedAt ? "Delivered and accepted" : service.deliveredAt ? `Delivered ${shortDate(service.deliveredAt)}` : `Due ${service.dueAt ? shortDate(service.dueAt) : "soon"}`}
           </AppText>
-          <AppText variant="meta" tone="secondary">
+          <AppText variant="meta" tone="secondary" selectable>
             {service.note ?? (record.canCancel ? "The creator is late. You can cancel and get your money back." : `Message ${purchase.producerName} to agree on the details.`)}
           </AppText>
           {service.deliveredAt && !service.acceptedAt ? (

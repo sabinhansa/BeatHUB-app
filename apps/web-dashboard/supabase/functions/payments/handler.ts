@@ -349,7 +349,7 @@ async function download(body: Json, who: Person, env: Env) {
     file = {
       bucket: "licence-documents",
       path: licence.path,
-      name: `BeatHUB licence ${licence.number}.pdf`,
+      name: `BeatHUB license ${licence.number}.pdf`,
     };
   } else {
     file = await rpc(

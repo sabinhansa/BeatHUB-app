@@ -1,6 +1,7 @@
 // Plain words for everything the server can refuse or report about a payment.
 import type { CommerceProblem, QuoteLine, RefundReason, SaleRecord } from "@/src/contracts/commerce";
 import { CommerceError } from "@/src/repositories/sandboxRepository";
+import { PageBlockedError } from "@/src/services/paymentPage";
 
 const PROBLEMS: Record<CommerceProblem | "not_found", string> = {
   not_found: "This is no longer in the Shop.",
@@ -30,7 +31,11 @@ export const problemText = (problem: NonNullable<QuoteLine["problem"]>) => PROBL
 
 /** The sentence to show for a failed payment call. */
 export const paymentError = (cause: unknown) =>
-  cause instanceof CommerceError ? PROBLEMS[cause.reason] : "Couldn't reach BeatHUB. Check your connection and try again.";
+  cause instanceof CommerceError
+    ? PROBLEMS[cause.reason]
+    : cause instanceof PageBlockedError
+      ? "Your browser blocked the payment page. Allow pop-ups for BeatHUB and try again."
+      : "Couldn't reach BeatHUB. Check your connection and try again.";
 
 const REFUNDS: Record<RefundReason, string> = {
   buyer_canceled: "You canceled this.",

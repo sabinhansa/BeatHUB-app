@@ -13,7 +13,7 @@ Docker must be running, with the [pinned toolchain](engineering-workflow.md#pinn
 
 `run.mjs` runs the app's own live adapter tests, exports the web app and then runs the flow. Set `E2E_SCREENSHOTS=<folder>` to keep a picture of each step. To run the flow again without exporting, set `E2E_WEB_DIR` and the two keys named in `e2e/server.mjs`, and use `npm test`.
 
-`e2e/server.mjs` puts Supabase, the payments function and the app behind local addresses. Stripe is the stand-in from `scripts/payments-local.mjs`, and its pages are replaced by the test.
+`e2e/server.mjs` puts Supabase, the payments function and the app behind local addresses. Stripe is the stand-in from `scripts/payments-local.mjs`, and its pages are replaced by the test. It listens on ports 54800 and 54801, and stops at once with the port's number if one is taken. GitHub's checks reserve these ports and the stack's, because Linux may otherwise lend them to a download.
 
 ## Checks on pull requests
 

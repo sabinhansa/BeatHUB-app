@@ -21,6 +21,11 @@ const COVER_LIMIT_MS = 2000;
 
 const laneIndex = (lane: FeedTab) => FEED_LANES.findIndex((item) => item.key === lane);
 
+const laneAt = (index: number): FeedTab => {
+  "worklet";
+  return index === 0 ? "for_you" : "following";
+};
+
 interface SwipeOptions {
   lane: FeedTab;
   width: number;
@@ -54,6 +59,8 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
   latest.current = { changeLane, openCreator, lane, creatorId };
   /** Where `position` is, or is already heading. */
   const goal = useRef(index);
+  /** The same, for the gesture: a second swipe can start before React has drawn the first one's tab. */
+  const at = useSharedValue(index);
 
   const settled = useCallback(() => {
     setDragging(false);
@@ -68,11 +75,12 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
   useEffect(() => {
     if (goal.current === index) return;
     goal.current = index;
+    at.value = index;
     if (reduceMotion) {
       position.value = index;
       settled();
     } else settlePage(position, index, 0, () => { "worklet"; runOnJS(settled)(); });
-  }, [index, position, reduceMotion, settled]);
+  }, [at, index, position, reduceMotion, settled]);
 
   // The cover goes away once the real profile has taken its place.
   const coverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -144,13 +152,13 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
       .onUpdate((event) => {
         if (reduceMotion) return;
         const dragged = (event.translationX - origin.value) / Math.max(width, 1);
-        const target = swipeTarget(startX.value, width, event.translationX, lane, hasProfile.value);
+        const target = swipeTarget(startX.value, width, event.translationX, laneAt(at.value), hasProfile.value);
         if (target === "profile" && progress) {
           if (pulling.value !== "profile") {
             pulling.value = "profile";
             runOnJS(pull)();
           }
-          position.value = index;
+          position.value = at.value;
           progress.value = Math.min(1, Math.max(0, -dragged));
           return;
         }
@@ -160,10 +168,10 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
           pulling.value = "lanes";
           runOnJS(dragLanes)();
         }
-        position.value = dragPage(from.value, index, FEED_LANES.length - 1, dragged);
+        position.value = dragPage(from.value, at.value, FEED_LANES.length - 1, dragged);
       })
       .onEnd((event) => {
-        const outcome = feedSwipeOutcome({ startX: startX.value, width, translationX: event.translationX, velocityX: event.velocityX, lane, profileEnabled: hasProfile.value });
+        const outcome = feedSwipeOutcome({ startX: startX.value, width, translationX: event.translationX, velocityX: event.velocityX, lane: laneAt(at.value), profileEnabled: hasProfile.value });
         const velocity = -event.velocityX / Math.max(width, 1);
         if (outcome === "profile") {
           if (reduceMotion || !progress || pulling.value !== "profile") {
@@ -176,7 +184,8 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
         dropCover();
         const next = outcome === "for_you" || outcome === "following" ? outcome : null;
         if (next) runOnJS(commitLane)(next);
-        const to = next === null ? index : next === "for_you" ? 0 : 1;
+        const to = next === null ? at.value : next === "for_you" ? 0 : 1;
+        at.value = to;
         if (reduceMotion) {
           position.value = to;
           runOnJS(settled)();
@@ -186,10 +195,10 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
         // Cancelled (the pager or the scrub line took the touch): put the feed back.
         if (success || pulling.value === null) return;
         dropCover();
-        restLanes(index, 0);
+        restLanes(at.value, 0);
       })
       .withTestId("feed-swipe");
-  }, [arrive, arrived, clearCover, commitLane, dragLanes, from, hasProfile, index, lane, open, origin, position, progress, pull, pulling, reduceMotion, settled, sheetOpen, startX, width]);
+  }, [arrive, arrived, at, clearCover, commitLane, dragLanes, from, hasProfile, open, origin, position, progress, pull, pulling, reduceMotion, settled, sheetOpen, startX, width]);
 
   return { swipe, position, dragging, restingLane };
 }

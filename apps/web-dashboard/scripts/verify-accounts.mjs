@@ -40,6 +40,9 @@ async function signUp(name) {
   return person;
 }
 
+const startingMode = sql(
+  "select signup_mode from private.account_settings;",
+).trim();
 mode("open");
 
 // Anyone can sign up with an email code, and nobody else.
@@ -72,9 +75,7 @@ await fails(
 // Apple sessions follow the same rule. The provider itself needs Apple, so this calls the hooks.
 const hook = (name, event) =>
   JSON.parse(
-    sql(
-      `select private.${name}('${JSON.stringify(event)}'::jsonb);`,
-    ).trim(),
+    sql(`select private.${name}('${JSON.stringify(event)}'::jsonb);`).trim(),
   );
 const sessionId = JSON.parse(
   Buffer.from(ana.session.access_token.split(".")[1], "base64url"),
@@ -115,7 +116,9 @@ assert.equal((await rename(ana, handle("ben"))).error?.code, "23505");
 
 // One person can never act as another, and nobody can grant themselves a staff role.
 await rename(ben, "stolen").eq("id", ana.id);
-ok(await ana.sb.from("profiles").update({ display_name: "x" }).eq("id", ben.id));
+ok(
+  await ana.sb.from("profiles").update({ display_name: "x" }).eq("id", ben.id),
+);
 assert.equal(
   ok(await ana.sb.from("profiles").select("display_name").eq("id", ben.id))[0]
     .display_name,
@@ -126,11 +129,13 @@ assert.ok(
     .error,
 );
 assert.ok(
-  (await ana.sb.rpc("set_account_suspended_v1", {
-    invite_id: ben.id,
-    suspended: true,
-    reason: "no",
-  })).error,
+  (
+    await ana.sb.rpc("set_account_suspended_v1", {
+      invite_id: ben.id,
+      suspended: true,
+      reason: "no",
+    })
+  ).error,
 );
 
 // Suspension ends access at once, also for a token that has not expired. Lifting it needs a new sign-in.
@@ -151,10 +156,7 @@ assert.equal(await access(benAgain.sb), null);
 // Signing out everywhere ends the other device at once.
 const benPhone = await signIn("ben", benAgain.messageId);
 ok(await benPhone.sb.auth.signOut({ scope: "global" }));
-assert.equal(
-  await access(client(benAgain.session.access_token)),
-  "forbidden",
-);
+assert.equal(await access(client(benAgain.session.access_token)), "forbidden");
 
 // Invite-only mode shuts out open accounts and strangers, and reopening restores them.
 mode("invite");
@@ -283,4 +285,5 @@ sql(`
   delete from storage.objects where name in ('${media(ana)}', '${media(ben)}');
   delete from private.account_deletions where user_id in ('${ana.id}', '${anaNew.id}', '${ben.id}');
 `);
+mode(startingMode);
 console.log(`Accounts passed against ${url}.`);

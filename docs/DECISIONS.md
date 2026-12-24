@@ -2,6 +2,10 @@
 
 Record new decisions here with a date, status, rationale and links to the affected contract or PR. Update superseded decisions with their replacement.
 
+## 2026-12-24 Accounts
+
+**Implemented locally.** Sign-up is open, with an invite-only switch for closed tests. Sign-in is an email code or Sign in with Apple, and there are no passwords. The existing access function keeps its name and now covers open accounts, so every policy follows one rule. Deletion is immediate, needs a sign-in from the last ten minutes, and also removes demos recorded on the deleted person's beats, because a demo contains the beat. Apple tokens are never stored: the app gets a fresh authorization code at deletion. [Accounts](accounts.md)
+
 ## 2026-11-30 Sandbox moderation
 
 **Implemented locally for issue #41.** Apply block, mute, and takedown visibility at the database and Storage boundaries. Bind media tickets to the post and its moderation revision so removing one post cannot authorize its old tickets through another reference to the same object. Keep the existing invite grant as the suspension authority and append the owner audit record in the same transaction. [Sandbox moderation](sandbox-moderation.md)

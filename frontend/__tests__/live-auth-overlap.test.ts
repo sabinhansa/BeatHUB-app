@@ -164,11 +164,13 @@ describe("live adapter: retirement is confirmed by a trustworthy read", () => {
   const session: LiveSession = { access_token: "t", user: { id: A } };
   const client = (read: () => { data: { session: LiveSession | null } | null; error: unknown }): LiveClient => ({
     auth: {
+      signInWithIdToken: async () => ({ error: null }),
       signInWithOtp: async () => ({ error: null }),
       verifyOtp: async () => ({ error: null }),
       getSession: async () => read() as never,
       signOut: async () => ({ error: null }),
     },
+    functions: { invoke: async () => ({ data: null, error: null }) },
     rpc: async () => ({ data: null, error: null }),
     from: () => { throw new Error("unused"); },
   });

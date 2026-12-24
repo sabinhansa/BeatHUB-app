@@ -1,6 +1,8 @@
 import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import {
+  AppleCredential,
   DEFAULT_PAGE_LIMIT,
+  DeletionProof,
   MediaRequest,
   ProfileInput,
   ProfileInputError,
@@ -31,15 +33,19 @@ interface Table {
   insert(row: Record<string, unknown>): Query;
   update(row: Record<string, unknown>): Query;
 }
-export interface LiveSession { access_token: string; user: { id: string } }
+export interface LiveSession {
+  access_token: string;
+  user: { id: string; email?: string; identities?: { provider: string; identity_data?: { sub?: string } }[] };
+}
 
 /** The slice of the supabase-js client this adapter uses, so tests can inject a mock. */
 export interface LiveClient {
   auth: {
     signInWithOtp(args: { email: string }): PromiseLike<{ error: ClientError | null }>;
     verifyOtp(args: { email: string; token: string; type: "email" }): PromiseLike<{ error: ClientError | null }>;
+    signInWithIdToken(args: { provider: "apple"; token: string; nonce: string }): PromiseLike<{ error: ClientError | null }>;
     getSession(): PromiseLike<Reply<{ session: LiveSession | null }>>;
-    signOut(args?: { scope: "local" }): PromiseLike<{ error: ClientError | null }>;
+    signOut(args?: { scope: "local" | "global" }): PromiseLike<{ error: ClientError | null }>;
   };
   /**
    * Removes the persisted session from this device without a network call. The Auth client keeps the
@@ -48,6 +54,7 @@ export interface LiveClient {
   retireSession?(): PromiseLike<void>;
   rpc(fn: string, args?: Record<string, unknown>): PromiseLike<Reply<unknown>>;
   from(table: string): Table;
+  functions: { invoke(name: string, options: { body: Record<string, unknown> }): PromiseLike<Reply<unknown>> };
 }
 
 const IDENTITY_CODES: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden", "not_found"];
@@ -70,7 +77,8 @@ export function mapClientError(error: ClientError | unknown): SandboxRepositoryE
   if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
   if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
   const status = typeof e.status === "number" ? e.status : undefined;
-  if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429) return new SandboxRepositoryError("forbidden");
+  if (status === 429) return new SandboxRepositoryError("rate_limited");
+  if (status !== undefined && status >= 400 && status < 500 && status !== 408) return new SandboxRepositoryError("forbidden");
   return new SandboxRepositoryError("network");
 }
 
@@ -355,23 +363,108 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     if (error) throw mapClientError(error);
   };
 
+  /** Runs one Auth sign-in. The new session replaces whatever was on the device. */
+  const startSession = async (redeem: () => PromiseLike<{ error: ClientError | null }>) => {
+    const error = await serial(async () => {
+      generation += 1;
+      // The earlier denial and its pending cleanup stay until the Auth client confirms a new session.
+      const { error: rejected } = await redeem();
+      if (!rejected) { denied = null; unconfirmed = null; }
+      return rejected;
+    });
+    if (!error) return;
+    const failure = mapClientError(error);
+    if (failure.code === "not_invited" || failure.code === "revoked") denied = failure.code;
+    throw failure;
+  };
+  const redeemCode = (email: string, token: string) =>
+    startSession(() => client.auth.verifyOtp({ email: normalize(email), token: token.trim(), type: "email" }));
+  const redeemApple = ({ identityToken, nonce }: AppleCredential) =>
+    startSession(() => client.auth.signInWithIdToken({ provider: "apple", token: identityToken, nonce }));
+
+  const requireSession = async (): Promise<LiveSession> => {
+    const session = await currentSession();
+    if (!session) throw new SandboxRepositoryError(denied ?? "forbidden");
+    return session;
+  };
+  const appleIdOf = (session: LiveSession) => session.user.identities?.find(({ provider }) => provider === "apple")?.identity_data?.sub;
+
+  // The sign-in that confirmed a deletion, so a retry after a lost connection does not need a second code.
+  let confirmedDeletion: number | null = null;
+  const confirmDeletion = async (proof: DeletionProof) => {
+    if (confirmedDeletion === generation) return;
+    const session = await requireSession();
+    if (proof.kind === "apple") {
+      // Another Apple account would sign in as somebody else, and that account would be deleted.
+      if (proof.credential.appleUserId !== appleIdOf(session)) throw new SandboxRepositoryError("wrong_account");
+      await redeemApple(proof.credential);
+    } else {
+      if (!session.user.email) throw new SandboxRepositoryError("forbidden");
+      await redeemCode(session.user.email, proof.code);
+    }
+    const active = await requireSession();
+    if (active.user.id !== session.user.id) throw new SandboxRepositoryError("wrong_account");
+    confirmedDeletion = generation;
+  };
+
   const auth: SandboxAuth = {
     requestCode: (email) => guard(() => requestCode(email)),
-    verifyCode: (email, token) =>
+    verifyCode: (email, token) => guard(async () => { await redeemCode(email, token); return resolveSession(); }),
+    signInWithApple: (credential) => guard(async () => { await redeemApple(credential); return resolveSession(); }),
+    handleAvailable: (handle) =>
       guard(async () => {
-        const error = await serial(async () => {
-          generation += 1;
-          // The earlier denial and its pending cleanup stay until the Auth client confirms a new session.
-          const { error: rejected } = await client.auth.verifyOtp({ email: normalize(email), token: token.trim(), type: "email" });
-          if (!rejected) { denied = null; unconfirmed = null; }
-          return rejected;
-        });
-        if (error) {
-          const failure = mapClientError(error);
-          if (failure.code === "not_invited" || failure.code === "revoked") denied = failure.code;
-          throw failure;
+        const { data, error } = await client.rpc("handle_available_v1", { candidate: handle });
+        if (error) throw mapClientError(error);
+        return data === true;
+      }),
+    acceptTerms: (version) =>
+      guard(async () => {
+        const { error } = await client.rpc("accept_terms_v1", { version });
+        if (error) throw mapClientError(error);
+      }),
+    account: () =>
+      guard(async () => {
+        const session = await currentSession();
+        return session ? { email: session.user.email ?? null, apple: Boolean(appleIdOf(session)) } : null;
+      }),
+    requestDeletionCode: () =>
+      guard(async () => {
+        const { user } = await requireSession();
+        if (!user.email) throw new SandboxRepositoryError("forbidden");
+        const { error } = await client.auth.signInWithOtp({ email: normalize(user.email) });
+        if (error) throw mapClientError(error);
+      }),
+    deleteAccount: (proof) =>
+      guard(async () => {
+        await confirmDeletion(proof);
+        let appleDisconnected: boolean | null = null;
+        if (appleIdOf(await requireSession())) {
+          appleDisconnected = false;
+          if (proof.kind === "apple" && proof.credential.authorizationCode) {
+            // Deletion must not depend on Apple being reachable, so a failure is only reported.
+            try {
+              const { error } = await client.functions.invoke("apple-revoke", { body: { authorizationCode: proof.credential.authorizationCode } });
+              appleDisconnected = !error;
+            } catch {
+              appleDisconnected = false;
+            }
+          }
         }
-        return resolveSession();
+        const { error } = await client.rpc("delete_account_v1");
+        if (error) {
+          if (error.message === "reauth_required") {
+            confirmedDeletion = null;
+            throw new SandboxRepositoryError("code_expired");
+          }
+          throw mapClientError(error);
+        }
+        confirmedDeletion = null;
+        return { appleDisconnected };
+      }),
+    signOutEverywhere: () =>
+      guard(async () => {
+        const { error } = await client.auth.signOut({ scope: "global" });
+        if (error) throw mapClientError(error);
       }),
     needsProfile: () =>
       guard(async () => {

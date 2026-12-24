@@ -43,13 +43,13 @@ describe("Profile", () => {
   test("a fresh profile has a creator header with no role label, zero counts, an Add links entry and empty states that lead forward", async () => {
     render(<Providers user={NEW_USER}><ProfileScreen /></Providers>);
     await waitFor(() => expect(screen.getByTestId("profile-posts-empty")).toBeTruthy());
-    expect(screen.getByTestId("profile-handle")).toHaveTextContent("@new_tester");
+    expect(screen.getByText("@new_tester")).toBeTruthy();
     expect(screen.getByTestId("profile-name")).toHaveTextContent("New Tester");
     expect(screen.queryByTestId("profile-role")).toBeNull();
     expect(screen.queryByText(/^(Artist|Producer)$/)).toBeNull();
     expect(screen.getByTestId("profile-followers")).toHaveProp("accessibilityLabel", "0 followers");
     expect(screen.getByRole("button", { name: "Add your music links" })).toBeTruthy();
-    expect(screen.queryByText("Listen on")).toBeNull();
+    expect(screen.queryByTestId("profile-drafts")).toBeNull();
     fireEvent.press(screen.getByTestId("profile-posts-empty-home"));
     expect(mockRouter.navigate).toHaveBeenCalledWith("/artist/feed");
 
@@ -79,7 +79,7 @@ describe("Profile", () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/beat/[id]", params: { id: "beat_fx_24" } });
   });
 
-  test("Posts lists posted demos; the Drafts row resumes a draft and starts a beat", async () => {
+  test("Posts lists posted demos; the Drafts row resumes a draft", async () => {
     render(<Providers user={NEW_USER}><ProfileScreen /><HubSaves /></Providers>);
     await waitFor(() => expect(screen.getByTestId("profile-draft-d_draft")).toBeTruthy());
     fireEvent.press(screen.getByTestId("profile-draft-d_draft"));
@@ -87,13 +87,11 @@ describe("Profile", () => {
     fireEvent.press(screen.getByTestId("profile-post-d_posted"));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/demo/[id]", params: { id: "d_posted" } });
     expect(screen.queryByTestId("profile-post-d_draft")).toBeNull();
-    fireEvent.press(screen.getByRole("button", { name: "Post a beat" }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/beat-editor", params: {} });
   });
 
   test("the demo user is one persona who posts beats and demos together, newest first", async () => {
     render(<Providers><ProfileScreen /></Providers>);
-    await waitFor(() => expect(screen.getByTestId("profile-handle")).toHaveTextContent("@kaiyo"));
+    await waitFor(() => expect(screen.getByText("@kaiyo")).toBeTruthy());
     await waitFor(() => expect(screen.getByTestId("profile-post-beat_01")).toBeTruthy());
     expect(screen.getByTestId("profile-name")).toHaveTextContent("Kaiyo");
     expect(screen.getByTestId("profile-followers")).toHaveTextContent(/12\.4K/);
@@ -103,7 +101,6 @@ describe("Profile", () => {
     expect(posts.slice(0, 2)).toEqual(["profile-post-draft_seed_3", "profile-post-draft_seed_1"]);
     expect(posts).toEqual(expect.arrayContaining(["profile-post-draft_seed_4", "profile-post-beat_01", "profile-post-beat_03", "profile-post-beat_08"]));
     expect(screen.getByTestId("profile-draft-draft_seed_2")).toBeTruthy();
-    expect(screen.getByText("Listen on")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Listen on Spotify" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Listen on SoundCloud" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Listen on YouTube" })).toBeTruthy();
@@ -199,7 +196,7 @@ describe("public profile", () => {
     render(<Providers><ProfileScreen profileId="profile_ada" /></Providers>);
     await waitFor(() => expect(screen.getByTestId("public-profile")).toBeTruthy());
     expect(screen.getByTestId("profile-name")).toHaveTextContent("Ada Nightshift");
-    expect(screen.getByTestId("profile-handle")).toHaveTextContent("@adanightshift");
+    expect(screen.getByText("@adanightshift")).toBeTruthy();
     expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["Posts", "Shop"]);
     expect(screen.queryByRole("button", { name: "Edit profile" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();

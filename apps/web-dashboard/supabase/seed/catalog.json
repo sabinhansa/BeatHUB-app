@@ -1,0 +1,7528 @@
+{
+ "profiles": [
+  {
+   "id": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "handle": "adanightshift",
+   "displayName": "Ada Nightshift",
+   "role": "producer",
+   "bio": "Berlin. Trap, ambient and house at night, toplines in the morning. Stems on request.",
+   "location": "Berlin",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/0adaNightshiftDemo",
+    "soundcloud": "https://soundcloud.com/adanightshift"
+   }
+  },
+  {
+   "id": "d404732d-50ad-550d-a0cc-6bf2fb9fce43",
+   "handle": "boriley",
+   "displayName": "Bo Riley",
+   "role": "artist",
+   "bio": "Rapper from Leeds. Writing every day, recording over whatever hits.",
+   "location": "",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/0boRileyDemo",
+    "youtube": "https://www.youtube.com/@boriley"
+   }
+  },
+  {
+   "id": "c5e31d0c-9955-5ee6-a4ce-328356d78ab1",
+   "handle": "cylane",
+   "displayName": "Cy Lane",
+   "role": "artist",
+   "bio": "Singer. Soft R&B, harmonies stacked to the ceiling.",
+   "location": "",
+   "links": {
+    "appleMusic": "https://music.apple.com/us/artist/cy-lane/1600000002"
+   }
+  },
+  {
+   "id": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "handle": "dexkairo",
+   "displayName": "Dex Kairo",
+   "role": "producer",
+   "bio": "Toronto. Lo-fi and boom bap, recorded to tape first.",
+   "location": "Toronto",
+   "links": {
+    "soundcloud": "https://soundcloud.com/dexkairo"
+   }
+  },
+  {
+   "id": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "handle": "elimarlowe",
+   "displayName": "Eli Marlowe",
+   "role": "producer",
+   "bio": "Lagos. Ambient, afrobeat and phonk. Bulk deals all year.",
+   "location": "Lagos",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/0eliMarloweDemo",
+    "youtube": "https://www.youtube.com/@elimarlowe"
+   }
+  },
+  {
+   "id": "d4f4e325-3b5b-5b50-a90a-fff3049d74f5",
+   "handle": "deeokafor",
+   "displayName": "Dee Okafor",
+   "role": "artist",
+   "bio": "Singer and songwriter. Afro R&B, mostly first takes.",
+   "location": "",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/0deeOkaforDemo",
+    "appleMusic": "https://music.apple.com/us/artist/dee-okafor/1600000003"
+   }
+  },
+  {
+   "id": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "handle": "kaiyo",
+   "displayName": "Kaiyo",
+   "role": "producer",
+   "bio": "Atlanta producer and writer. Dark trap, drill and ambient beats, and demos over other people's. Customs by request.",
+   "location": "Atlanta",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/4kaiyoBeatHubDemo01",
+    "soundcloud": "https://soundcloud.com/kaiyo-beats",
+    "youtube": "https://www.youtube.com/@kaiyobeats"
+   }
+  },
+  {
+   "id": "1940e403-b755-5ac7-a8a7-954b96bbec9d",
+   "handle": "veyra",
+   "displayName": "Veyra",
+   "role": "producer",
+   "bio": "Rage and boom bap from a basement in Detroit.",
+   "location": "Detroit",
+   "links": {
+    "soundcloud": "https://soundcloud.com/veyra-beats"
+   }
+  },
+  {
+   "id": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "handle": "lumen",
+   "displayName": "Lumen",
+   "role": "producer",
+   "bio": "London. Bright pop, pluggnb and afro grooves. Every kit is tested in real sessions.",
+   "location": "London",
+   "links": {
+    "spotify": "https://open.spotify.com/artist/0lumenDemo",
+    "youtube": "https://www.youtube.com/@lumenbeats"
+   }
+  },
+  {
+   "id": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "handle": "mojo",
+   "displayName": "Mojo",
+   "role": "producer",
+   "bio": "Long Beach. West coast bounce and late night R&B.",
+   "location": "Long Beach",
+   "links": {
+    "soundcloud": "https://soundcloud.com/mojo-bounce"
+   }
+  },
+  {
+   "id": "1f7cd612-e0c7-52c4-a6da-fb55bf4f546a",
+   "handle": "nadiarae",
+   "displayName": "Nadia Rae",
+   "role": "producer",
+   "bio": "Nashville session singer. Clean, dry vocals ready to chop.",
+   "location": "Nashville",
+   "links": {
+    "appleMusic": "https://music.apple.com/us/artist/nadia-rae/1600000004"
+   }
+  },
+  {
+   "id": "d54630b8-f01f-5ffc-ad5d-6995751a8d3a",
+   "handle": "hollismix",
+   "displayName": "Hollis Grant",
+   "role": "producer",
+   "bio": "New York mix and master engineer. 400+ released records.",
+   "location": "New York",
+   "links": {}
+  },
+  {
+   "id": "64b025ec-4b6b-5b6c-ab73-ce315c70f3cb",
+   "handle": "lowfield",
+   "displayName": "Lowfield",
+   "role": "producer",
+   "bio": "Melbourne sound designer. Drum kits, presets and MIDI for fast sessions.",
+   "location": "Melbourne",
+   "links": {
+    "youtube": "https://www.youtube.com/@lowfield"
+   }
+  }
+ ],
+ "listings": [
+  {
+   "id": "0962a67b-de29-5217-a669-f3ad6aa0e8f1",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "George",
+   "description": "Dark trap with bells and a long 808 tail. Room for a vocal from bar one.",
+   "genre": "Trap",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "808s",
+    "bells",
+    "night"
+   ],
+   "contents": [],
+   "bpm": 140,
+   "musicalKey": "C# minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": "959432f4-3ec0-5442-a248-e403a1b8b1d2",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-28T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "e2e94ed8-a3f7-5ef7-ac5b-fa097622f412",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Dark Forest",
+   "description": "Slow and cold, with wide pads and plenty of space for a vocal.",
+   "genre": "Ambient",
+   "moods": [
+    "Dark",
+    "Melancholy"
+   ],
+   "tags": [
+    "pads",
+    "cold",
+    "slow"
+   ],
+   "contents": [],
+   "bpm": 72,
+   "musicalKey": "D minor",
+   "artwork": {
+    "color": "#0A1218",
+    "ink": "#00B4F0",
+    "motif": 1
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": "cd4ce747-c547-58ec-ae69-757f601e7966",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-24T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "23559d75-fd67-514b-a86f-c76daef42338",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Contagious",
+   "description": "Bright afro groove with live percussion. Mastered and ready to write to.",
+   "genre": "Afrobeat",
+   "moods": [
+    "Euphoric"
+   ],
+   "tags": [
+    "percussion",
+    "dance",
+    "sunny"
+   ],
+   "contents": [],
+   "bpm": 104,
+   "musicalKey": "B♭ major",
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 2
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": "be0ca335-4359-5771-a288-640033b47a25",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-26T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "9b158c19-5d55-5934-a1f7-62549cae2ed1",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Very Much Bass",
+   "description": "Exactly what it says. Built for car speakers and a loud hook.",
+   "genre": "Trap",
+   "moods": [
+    "Hype"
+   ],
+   "tags": [
+    "808s",
+    "bass",
+    "loud"
+   ],
+   "contents": [],
+   "bpm": 150,
+   "musicalKey": "F minor",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": "f4582ba5-6d13-507f-ab17-8efc4fc66221",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-27T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bd11109c-6ef1-5139-ad91-0fe9b3b6afae",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Step Team 141",
+   "description": "Drill at 141 with sliding 808s and a stepping hi hat pattern.",
+   "genre": "Drill",
+   "moods": [
+    "Gritty"
+   ],
+   "tags": [
+    "drill",
+    "slide",
+    "hard"
+   ],
+   "contents": [],
+   "bpm": 141,
+   "musicalKey": "A minor",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 0
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-22T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "e01322d7-eb18-559d-a8c3-789f25367253",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Doamna Diriginta",
+   "description": "Melodic drill with a string lead. Named after an old form teacher.",
+   "genre": "Drill",
+   "moods": [
+    "Melancholy"
+   ],
+   "tags": [
+    "melodic",
+    "strings",
+    "drill"
+   ],
+   "contents": [],
+   "bpm": 142,
+   "musicalKey": "E minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 1
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": "c59ff437-0b61-57a1-a986-8197f8112ff2",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-20T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "f1c6a819-910d-505a-a5c4-e11f3851ea23",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Swag It Out",
+   "description": "Bouncy trap with a chant hook. Stems come with the trackout.",
+   "genre": "Trap",
+   "moods": [
+    "Hype"
+   ],
+   "tags": [
+    "bounce",
+    "hook",
+    "808s"
+   ],
+   "contents": [],
+   "bpm": 145,
+   "musicalKey": "G minor",
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 2
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": "6456f2d1-1b72-5b09-a751-5f394b583e83",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-25T18:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "2c7508b1-05d4-56d3-a94f-d5cae9b095f3",
+   "sellerId": "64b025ec-4b6b-5b6c-ab73-ce315c70f3cb",
+   "type": "drum_kit",
+   "title": "Low End Theory Drum Kit",
+   "description": "Tuned 808s, crisp hats and claps pulled from two years of sessions. Every 808 is labelled with its key.",
+   "genre": "Trap",
+   "moods": [
+    "Dark",
+    "Hard"
+   ],
+   "tags": [
+    "808s",
+    "one shots",
+    "trap"
+   ],
+   "contents": [
+    "32 808s, labelled by key",
+    "48 hi-hats and rolls",
+    "24 claps and snares",
+    "12 FX risers"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 1
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-28T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 2999
+    }
+   ]
+  },
+  {
+   "id": "c43ccfd5-2822-5e0d-a790-48943802e6d3",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "drum_kit",
+   "title": "Tape Dust Drums",
+   "description": "Breaks and one shots bounced to cassette and back. Swing is baked into the loops, the one shots stay dry.",
+   "genre": "Boom Bap",
+   "moods": [
+    "Gritty",
+    "Warm"
+   ],
+   "tags": [
+    "dusty",
+    "vinyl",
+    "breaks"
+   ],
+   "contents": [
+    "20 drum breaks at 86 to 94 BPM",
+    "60 one shots",
+    "Tape noise beds"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-25T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 1999
+    }
+   ]
+  },
+  {
+   "id": "cc8be830-000b-5893-a7b8-3acebbdc7bdb",
+   "sellerId": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "type": "drum_kit",
+   "title": "Club Tools Vol. 2",
+   "description": "Kicks that sit under a bassline, shakers with real hands behind them and fills for every 16 bars.",
+   "genre": "House",
+   "moods": [
+    "Euphoric"
+   ],
+   "tags": [
+    "house",
+    "percussion",
+    "club"
+   ],
+   "contents": [
+    "16 kicks",
+    "40 percussion loops",
+    "24 fills"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 0
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": true,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-29T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 0
+    }
+   ]
+  },
+  {
+   "id": "97353613-9d36-57b7-ab7c-917727733cb0",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "sample_pack",
+   "title": "Night Market Sample Pack",
+   "description": "Fifteen composed melodies with strings, bells and choirs. Royalty free for releases, credit appreciated.",
+   "genre": "Trap",
+   "moods": [
+    "Dark",
+    "Cinematic"
+   ],
+   "tags": [
+    "melodies",
+    "strings",
+    "royalty free"
+   ],
+   "contents": [
+    "15 melody loops with stems",
+    "Key and BPM in every file name"
+   ],
+   "bpm": 140,
+   "musicalKey": "F# minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-27T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 3499
+    }
+   ]
+  },
+  {
+   "id": "bfe43068-b771-57e7-aa2b-427e7c1efdac",
+   "sellerId": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "type": "sample_pack",
+   "title": "Sunroom Soul Samples",
+   "description": "Live rhodes, bass and guitar recorded in one room. Made to be chopped.",
+   "genre": "Soul",
+   "moods": [
+    "Warm",
+    "Smooth"
+   ],
+   "tags": [
+    "soul",
+    "rhodes",
+    "live"
+   ],
+   "contents": [
+    "12 compositions",
+    "Separate rhodes, bass and guitar stems"
+   ],
+   "bpm": 92,
+   "musicalKey": "E♭ major",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-20T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 2499
+    }
+   ]
+  },
+  {
+   "id": "73f0c2ca-1b35-5f7a-a6de-294b83f83634",
+   "sellerId": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "type": "loop",
+   "title": "Glass Keys Loop",
+   "description": "An 8 bar bell and piano loop. Leave room for the 808 underneath.",
+   "genre": "Pluggnb",
+   "moods": [
+    "Dreamy"
+   ],
+   "tags": [
+    "keys",
+    "pluggnb",
+    "loop"
+   ],
+   "contents": [
+    "Full loop WAV",
+    "Bells and piano stems"
+   ],
+   "bpm": 138,
+   "musicalKey": "B minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-30T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 999
+    }
+   ]
+  },
+  {
+   "id": "f2f8ad14-e190-59d7-a236-42619109c73a",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "loop",
+   "title": "Harbor Guitar Loop",
+   "description": "A clean highlife guitar figure, played live and quantized lightly.",
+   "genre": "Afrobeat",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "guitar",
+    "afro",
+    "highlife"
+   ],
+   "contents": [
+    "Loop WAV, 4 bars"
+   ],
+   "bpm": 102,
+   "musicalKey": "G major",
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 1
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": true,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-26T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 0
+    }
+   ]
+  },
+  {
+   "id": "a94d1a10-23ef-59b1-a769-5a3c81c938df",
+   "sellerId": "1f7cd612-e0c7-52c4-a6da-fb55bf4f546a",
+   "type": "acapella",
+   "title": "After Hours Acapella",
+   "description": "A full hook and two verses, dry and tuned lightly. Harmonies come as separate files.",
+   "genre": "R&B",
+   "moods": [
+    "Warm",
+    "Late night"
+   ],
+   "tags": [
+    "female vocal",
+    "hook",
+    "dry"
+   ],
+   "contents": [
+    "Lead vocal, dry",
+    "Three harmony stacks",
+    "Ad libs"
+   ],
+   "bpm": 88,
+   "musicalKey": "A minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-29T18:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 3999
+    }
+   ]
+  },
+  {
+   "id": "c5e92f47-b2e6-5b7b-a004-72852ed2a5fa",
+   "sellerId": "1f7cd612-e0c7-52c4-a6da-fb55bf4f546a",
+   "type": "acapella",
+   "title": "Hook Chops Vocal Pack",
+   "description": "Thirty short phrases and chops sung in key, ready to drag into a pop or pluggnb session.",
+   "genre": "Pop",
+   "moods": [
+    "Bright"
+   ],
+   "tags": [
+    "vocal chops",
+    "pop",
+    "hooks"
+   ],
+   "contents": [
+    "30 vocal chops",
+    "Labelled by key"
+   ],
+   "bpm": 140,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 1
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-22T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 1999
+    }
+   ]
+  },
+  {
+   "id": "4fff0f51-0b1f-59ca-ab4e-28b765f4b461",
+   "sellerId": "64b025ec-4b6b-5b6c-ab73-ce315c70f3cb",
+   "type": "midi_kit",
+   "title": "Cinematic Keys MIDI Kit",
+   "description": "Chord progressions and top lines as MIDI, so you pick the sound. Works in any DAW.",
+   "genre": "Trap",
+   "moods": [
+    "Cinematic",
+    "Dark"
+   ],
+   "tags": [
+    "midi",
+    "chords",
+    "melodies"
+   ],
+   "contents": [
+    "40 chord progressions",
+    "40 melodies",
+    "Labelled by key and BPM"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-24T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 2499
+    }
+   ]
+  },
+  {
+   "id": "12ca6b8d-3a96-562d-a752-d1872dd5e21a",
+   "sellerId": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "type": "midi_kit",
+   "title": "Neo Soul Voicings",
+   "description": "Ninth and eleventh chord voicings played by hand, velocity intact.",
+   "genre": "R&B",
+   "moods": [
+    "Smooth"
+   ],
+   "tags": [
+    "midi",
+    "neo soul",
+    "chords"
+   ],
+   "contents": [
+    "25 progressions",
+    "Bass lines for each"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-19T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 1499
+    }
+   ]
+  },
+  {
+   "id": "8f47fd04-4d1f-5ab3-a4ff-5bad78174230",
+   "sellerId": "64b025ec-4b6b-5b6c-ab73-ce315c70f3cb",
+   "type": "preset",
+   "title": "Night Drive Serum Bank",
+   "description": "Plucks, leads and reese basses for Serum. Macros mapped on every patch.",
+   "genre": "Phonk",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "serum",
+    "presets",
+    "bass"
+   ],
+   "contents": [
+    "64 Serum presets",
+    "Macros mapped",
+    "Demo project"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 1
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-30T09:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 2999
+    }
+   ]
+  },
+  {
+   "id": "c09df0dc-e6e0-528d-a7df-7d637ae77197",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "preset",
+   "title": "Soft Focus Pads",
+   "description": "Slow evolving pads for Vital, the free synth. Good under a vocal or on their own.",
+   "genre": "Ambient",
+   "moods": [
+    "Dreamy",
+    "Chill"
+   ],
+   "tags": [
+    "pads",
+    "vital",
+    "ambient"
+   ],
+   "contents": [
+    "30 Vital presets"
+   ],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": true,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-18T12:00:00.000Z",
+   "options": [
+    {
+     "id": "standard",
+     "name": "Royalty free license",
+     "priceCents": 0
+    }
+   ]
+  },
+  {
+   "id": "0641feac-73b5-5e46-ab80-7150443b0877",
+   "sellerId": "d54630b8-f01f-5ffc-ad5d-6995751a8d3a",
+   "type": "service",
+   "title": "Mixing and mastering",
+   "description": "Send your stems and a reference. You get a radio ready mix and master with notes on every change.",
+   "genre": "Any genre",
+   "moods": [
+    "Polished"
+   ],
+   "tags": [
+    "mixing",
+    "mastering",
+    "engineer"
+   ],
+   "contents": [],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": null,
+   "previewStartSec": 0,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-27T15:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic",
+     "priceCents": 5999,
+     "deliveryDays": 5,
+     "revisions": 1,
+     "includes": [
+      "Master only",
+      "One revision"
+     ]
+    },
+    {
+     "id": "standard",
+     "name": "Standard",
+     "priceCents": 11999,
+     "deliveryDays": 3,
+     "revisions": 3,
+     "includes": [
+      "Mix and master",
+      "Three revisions",
+      "Instrumental version"
+     ]
+    },
+    {
+     "id": "premium",
+     "name": "Premium",
+     "priceCents": 21499,
+     "deliveryDays": 2,
+     "revisions": 5,
+     "includes": [
+      "Mix and master",
+      "Five revisions",
+      "Instrumental and clean versions",
+      "Video call"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "43d77172-d033-5967-a1c2-980913aedd79",
+   "sellerId": "d54630b8-f01f-5ffc-ad5d-6995751a8d3a",
+   "type": "service",
+   "title": "Stem mastering",
+   "description": "Mastering for streaming loudness, with a separate version for vinyl or club if you need it.",
+   "genre": "Any genre",
+   "moods": [
+    "Loud",
+    "Clean"
+   ],
+   "tags": [
+    "mastering",
+    "streaming"
+   ],
+   "contents": [],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 2
+   },
+   "audioFile": null,
+   "previewStartSec": 0,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-21T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic",
+     "priceCents": 2499,
+     "deliveryDays": 5,
+     "revisions": 1,
+     "includes": [
+      "One song",
+      "One revision"
+     ]
+    },
+    {
+     "id": "standard",
+     "name": "Standard",
+     "priceCents": 4999,
+     "deliveryDays": 3,
+     "revisions": 3,
+     "includes": [
+      "One song",
+      "Three revisions",
+      "Session notes"
+     ]
+    },
+    {
+     "id": "premium",
+     "name": "Premium",
+     "priceCents": 8999,
+     "deliveryDays": 2,
+     "revisions": 5,
+     "includes": [
+      "Streaming and club masters",
+      "Five revisions",
+      "DDP for CD"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8cf8316c-df83-5a21-adaf-444f53b6f26b",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "service",
+   "title": "Custom beat made for you",
+   "description": "Tell me the vibe and send two references. You get an exclusive beat with full ownership of the instrumental.",
+   "genre": "Trap",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "custom beat",
+    "exclusive",
+    "trap"
+   ],
+   "contents": [],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": null,
+   "previewStartSec": 0,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-26T20:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic",
+     "priceCents": 9999,
+     "deliveryDays": 5,
+     "revisions": 1,
+     "includes": [
+      "One beat, MP3 and WAV",
+      "One revision"
+     ]
+    },
+    {
+     "id": "standard",
+     "name": "Standard",
+     "priceCents": 19999,
+     "deliveryDays": 3,
+     "revisions": 3,
+     "includes": [
+      "One beat with stems",
+      "Three revisions"
+     ]
+    },
+    {
+     "id": "premium",
+     "name": "Premium",
+     "priceCents": 35999,
+     "deliveryDays": 2,
+     "revisions": 5,
+     "includes": [
+      "One beat with stems",
+      "Arrangement for your vocal",
+      "Five revisions"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b9c6e84a-5233-519f-a36f-ddd503f9b807",
+   "sellerId": "1f7cd612-e0c7-52c4-a6da-fb55bf4f546a",
+   "type": "service",
+   "title": "Feature verse or hook",
+   "description": "A sung hook or verse on your record, written to your brief. Dry vocals and harmonies included.",
+   "genre": "R&B",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "feature",
+    "vocals",
+    "hook"
+   ],
+   "contents": [],
+   "bpm": null,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": null,
+   "previewStartSec": 0,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-23T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic",
+     "priceCents": 7499,
+     "deliveryDays": 5,
+     "revisions": 1,
+     "includes": [
+      "Hook, 8 bars",
+      "One revision"
+     ]
+    },
+    {
+     "id": "standard",
+     "name": "Standard",
+     "priceCents": 14999,
+     "deliveryDays": 3,
+     "revisions": 3,
+     "includes": [
+      "Verse or hook, 16 bars",
+      "Harmonies",
+      "Two revisions"
+     ]
+    },
+    {
+     "id": "premium",
+     "name": "Premium",
+     "priceCents": 26999,
+     "deliveryDays": 2,
+     "revisions": 5,
+     "includes": [
+      "Verse and hook",
+      "Harmonies and ad libs",
+      "Promo clip"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "34911edc-3def-5878-af8e-38368cb11ab3",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Neon Alley",
+   "description": "Hungry vocalist wanted. Dark trap at 142 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Trap",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "808s",
+    "dark",
+    "night"
+   ],
+   "contents": [],
+   "bpm": 142,
+   "musicalKey": "F# minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": "d19c37e3-054f-5038-a482-ef0729eaf205",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:01:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "a5ae1d0b-a980-549f-af72-33b77c128892",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Paper Planes at 3AM",
+   "description": "Perfect for a soft topline. Dreamy lo-fi at 78 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Lo-fi",
+   "moods": [
+    "Dreamy"
+   ],
+   "tags": [
+    "tape",
+    "keys",
+    "sleepy"
+   ],
+   "contents": [],
+   "bpm": 78,
+   "musicalKey": "C major",
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 1
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": "1f0e4f47-c2d1-535a-a40b-519a52b9e740",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:02:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "e7aadda4-ce82-51cd-a218-7198ac81b03a",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Low Tide",
+   "description": "Chill ambient at 70 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Ambient",
+   "moods": [
+    "Chill"
+   ],
+   "tags": [
+    "pads",
+    "ocean",
+    "slow"
+   ],
+   "contents": [],
+   "bpm": 70,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 2
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": "fb171f8c-d9c5-575b-a662-a3c24d080863",
+   "freeDownload": true,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:03:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "a26405ad-01d5-5d86-a551-ed7745ec6780",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Velvet Static",
+   "description": "Slow jam energy. Warm r&b at 88 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "R&B",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "smooth",
+    "bass",
+    "late"
+   ],
+   "contents": [],
+   "bpm": 88,
+   "musicalKey": "A minor",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": "183ff1f7-71a1-554a-a214-3fb65a754ed1",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:04:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "017ae67c-699f-585a-aefa-a66d30bfb301",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Concrete Garden",
+   "description": "Bring your sharpest bars. Gritty drill at 144 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Drill",
+   "moods": [
+    "Gritty"
+   ],
+   "tags": [
+    "sliding 808",
+    "hard",
+    "uk"
+   ],
+   "contents": [],
+   "bpm": 144,
+   "musicalKey": "D minor",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": "e78aff05-bac1-59d5-acba-f9e34d0f6882",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:05:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "5b9ad7d6-9442-5aba-a7b9-75fc95290f81",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Glass Hours",
+   "description": "Melancholy ambient at 66 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Ambient",
+   "moods": [
+    "Melancholy"
+   ],
+   "tags": [
+    "strings",
+    "cinematic"
+   ],
+   "contents": [],
+   "bpm": 66,
+   "musicalKey": "E minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 1
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": "64873eef-d8f8-533c-a92a-a491ddfc6f1c",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:06:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "d223bc51-0200-5ad1-a9cf-c2c42f9baeaa",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Night Bus Home",
+   "description": "Window-seat daydreams. Chill lo-fi at 82 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Lo-fi",
+   "moods": [
+    "Chill"
+   ],
+   "tags": [
+    "jazzy",
+    "vinyl",
+    "sax"
+   ],
+   "contents": [],
+   "bpm": 82,
+   "musicalKey": "G major",
+   "artwork": {
+    "color": "#0A1218",
+    "ink": "#00B4F0",
+    "motif": 2
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": "99edc5d0-9b29-53cd-a525-feb0a3329482",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:07:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "15eff6c1-e238-5be9-a65a-f6303e137d6e",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Solar Flare",
+   "description": "Summer-ready groove. Euphoric afrobeat at 108 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Afrobeat",
+   "moods": [
+    "Euphoric"
+   ],
+   "tags": [
+    "percussion",
+    "sunny",
+    "dance"
+   ],
+   "contents": [],
+   "bpm": 108,
+   "musicalKey": "B♭ major",
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": "9c36429b-a8f6-53f9-a46b-fa8501b98c13",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:08:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "d59d46ac-99cb-5025-ac5f-faf003e49490",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Cold Coffee",
+   "description": "Old-school bounce. Gritty boom bap at 90 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Boom Bap",
+   "moods": [
+    "Gritty"
+   ],
+   "tags": [
+    "dusty",
+    "drums",
+    "samples"
+   ],
+   "contents": [],
+   "bpm": 90,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": "5c23c209-6542-5df0-a10a-3a83abc54242",
+   "freeDownload": true,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:09:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "7aa0fd99-0a50-527d-af99-c3f28b1f4aad",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Mirage Drive",
+   "description": "Built for speed. Dark phonk at 130 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Phonk",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "cowbell",
+    "drift",
+    "bass"
+   ],
+   "contents": [],
+   "bpm": 130,
+   "musicalKey": "C minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": "89365494-2ae7-5601-ad9a-4fa4ffb15f17",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:10:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "9ac5ca9d-b390-53e6-adc9-bb521170f19e",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Slow Burn",
+   "description": "Room for harmonies. Warm r&b at 74 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "R&B",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "rhodes",
+    "falsetto"
+   ],
+   "contents": [],
+   "bpm": 74,
+   "musicalKey": "F major",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 2
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": "5acf8a1e-a41a-590d-acb0-ac03db1f1e6f",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:11:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "b9b91790-fbe2-57fb-ab06-b29426821929",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Orbit Lights",
+   "description": "Festival opener. Euphoric house at 124 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "House",
+   "moods": [
+    "Euphoric"
+   ],
+   "tags": [
+    "four on the floor",
+    "synth"
+   ],
+   "contents": [],
+   "bpm": 124,
+   "musicalKey": "A minor",
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": "fd7de0d1-5d9d-5a76-ae16-20c5e9dce0b9",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:12:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "d60128af-62e6-5bdb-a234-6b6c7200fa1c",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Rooftop Rain on a Tuesday When Nobody Called Back and the Kettle Kept Singing",
+   "description": "Melancholy lo-fi at 76 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Lo-fi",
+   "moods": [
+    "Melancholy"
+   ],
+   "tags": [
+    "rain",
+    "guitar",
+    "mellow"
+   ],
+   "contents": [],
+   "bpm": 76,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": "60f104a8-1346-5afa-a36a-4c30c7fb5c03",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:13:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "1484e9a1-4f4a-51a8-a35b-c8cb72ad44ea",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Chrome Heart",
+   "description": "Every 808 here is from Low End Theory. Kick is the stock one. Hype trap at 150 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Trap",
+   "moods": [
+    "Hype"
+   ],
+   "tags": [
+    "bounce",
+    "808s",
+    "hook"
+   ],
+   "contents": [],
+   "bpm": 150,
+   "musicalKey": "G minor",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": "a69dae60-5264-5ba2-a6af-2c2fc787ee2c",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:14:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "53e92d82-c256-59ea-a7df-c7b1b513de62",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Sunday Static",
+   "description": "Lazy Sunday loop. Piano is one take. Chill boom bap at 86 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Boom Bap",
+   "moods": [
+    "Chill"
+   ],
+   "tags": [
+    "piano",
+    "easy"
+   ],
+   "contents": [],
+   "bpm": 86,
+   "musicalKey": "D major",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 2
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": "884a76a0-d2f0-558d-a20d-5adf79e912c4",
+   "freeDownload": true,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:15:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "c7faf9ab-cbd0-5ba2-a917-d4ece8693e4a",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Paper Moon",
+   "description": "Quiet one tonight. Headphones on. Dreamy ambient at 64 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Ambient",
+   "moods": [
+    "Dreamy"
+   ],
+   "tags": [
+    "harp",
+    "float"
+   ],
+   "contents": [],
+   "bpm": 64,
+   "musicalKey": "E♭ major",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 3
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": "1c1cae6d-ed30-5002-a8bc-c9e964a9bd1f",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:16:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "99cb3b2f-ef76-507f-a773-c44b3e4f9c2e",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Harbor Lights",
+   "description": "Harbor Lights is in the shop. Golden hour only. Warm afrobeat at 102 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Afrobeat",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "log drum",
+    "guitar"
+   ],
+   "contents": [],
+   "bpm": 102,
+   "musicalKey": "G major",
+   "artwork": {
+    "color": "#0A1218",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": "2bde7726-7706-55fd-a0d8-08d9aefc4afe",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:17:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "f54796c5-46ec-5c58-af93-615139bf0466",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Dust & Gold",
+   "description": "Built the whole thing around the Harbor guitar loop. Gritty boom bap at 92 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Boom Bap",
+   "moods": [
+    "Gritty"
+   ],
+   "tags": [
+    "vinyl",
+    "bass",
+    "dark"
+   ],
+   "contents": [],
+   "bpm": 92,
+   "musicalKey": "C minor",
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 1
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": "11d79905-9fb3-5f85-adb3-a040bf015bc9",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:18:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "cf7bcda5-33d2-59a0-af74-63c4ec5f4cfe",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Midnight Metro",
+   "description": "Swag, respectfully. Club version is done. Dark house at 126 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "House",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "rolling",
+    "club"
+   ],
+   "contents": [],
+   "bpm": 126,
+   "musicalKey": null,
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#FFFFFF",
+    "motif": 2
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": "22b77b67-3aaa-51b8-aedd-0c4aee515187",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:19:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "6b997535-9ca5-595e-aa32-9147742236b2",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Cloud Nine Loop",
+   "description": "Drums from Tape Dust, chopped live on the pads. Dreamy lo-fi at 80 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Lo-fi",
+   "moods": [
+    "Dreamy"
+   ],
+   "tags": [
+    "chimes",
+    "soft"
+   ],
+   "contents": [],
+   "bpm": 80,
+   "musicalKey": "A major",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": "7bf5625c-d8f9-57df-adbc-0eaf97a02007",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:20:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "53f4a9a1-00e6-59fe-a414-4d82daf974b6",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Ember Glow",
+   "description": "idk, it sounded cool at 2am. Still does. Warm r&b at 84 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "R&B",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "moody",
+    "pads"
+   ],
+   "contents": [],
+   "bpm": 84,
+   "musicalKey": "B minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 0
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": "fff34efb-9eb5-5708-adea-028601cbd16f",
+   "freeDownload": true,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:21:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "b1e1d35c-01ad-51fb-acdd-85c8df724b96",
+   "sellerId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "type": "beat",
+   "title": "Static Bloom (Extended Night Drive Version) feat. Every Synth in the Garage",
+   "description": "Every pad in this one is from Soft Focus. Patch names are in the bank. Hype phonk at 136 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Phonk",
+   "moods": [
+    "Hype"
+   ],
+   "tags": [
+    "lead",
+    "drive",
+    "808s"
+   ],
+   "contents": [],
+   "bpm": 136,
+   "musicalKey": "F minor",
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 1
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": "70460a64-783d-5d43-a512-f9369daac44f",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:22:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 7999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 15999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 63999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "c57b4dff-f33a-55f9-a518-d542031fe53b",
+   "sellerId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "type": "beat",
+   "title": "Afterglow",
+   "description": "Afterglow from scratch. Guitar loop, then the 808s. Melancholy trap at 140 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Trap",
+   "moods": [
+    "Melancholy"
+   ],
+   "tags": [
+    "melodic",
+    "guitar",
+    "808s"
+   ],
+   "contents": [],
+   "bpm": 140,
+   "musicalKey": "E minor",
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 2
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": "4fb7320d-f01d-5118-a443-8b98ca142cdc",
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-01T12:23:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 1999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 69999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "fc558c75-7c8d-5279-aadd-2d20b0835b84",
+   "sellerId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "type": "beat",
+   "title": "Last Train Out",
+   "description": "Last Train Out, start to finish in one sitting. Strings first, then the slide. Dark drill at 146 BPM. Mixed with headroom for vocals, arranged with an 8 bar intro and a clear hook section.",
+   "genre": "Drill",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "strings",
+    "hard",
+    "slide"
+   ],
+   "contents": [],
+   "bpm": 146,
+   "musicalKey": "D♯ minor",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0",
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-01T12:24:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "7535b2d8-179a-5c73-a944-0a875c9a20b4",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Boulevard 95",
+   "description": "Late-night drive energy with rolling 808s and a haunting lead. Built for cold, confident verses.",
+   "genre": "Trap",
+   "moods": [
+    "Dark"
+   ],
+   "tags": [
+    "808",
+    "nightdrive",
+    "hard"
+   ],
+   "contents": [],
+   "bpm": 142,
+   "musicalKey": "F# minor",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 3
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-03T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 143999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "ac2ef5f8-a78c-5443-a922-994fc7c53745",
+   "sellerId": "1940e403-b755-5ac7-a8a7-954b96bbec9d",
+   "type": "beat",
+   "title": "Dark Rage Loop",
+   "description": "Distorted synths and a wall of bass. Maximum energy for mosh-pit anthems.",
+   "genre": "Rage",
+   "moods": [
+    "Aggressive"
+   ],
+   "tags": [
+    "rage",
+    "distorted",
+    "playboi"
+   ],
+   "contents": [],
+   "bpm": 155,
+   "musicalKey": "C minor",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 0
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-04T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 79999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "b116bd31-842a-5fc1-a69b-05805cce7618",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Midnight Drill",
+   "description": "Sliding 808s and crisp hats in the classic drill pocket. Menacing and precise.",
+   "genre": "Drill",
+   "moods": [
+    "Menacing"
+   ],
+   "tags": [
+    "uk",
+    "slidebass",
+    "dark"
+   ],
+   "contents": [],
+   "bpm": 144,
+   "musicalKey": "G minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#BED1E0",
+    "motif": 1
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-05T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "ac6de603-2d61-58c2-a03d-d5dc214f7e48",
+   "sellerId": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "type": "beat",
+   "title": "Neon Summer",
+   "description": "Glossy synth-pop with a hook that begs for a sing-along chorus.",
+   "genre": "Pop",
+   "moods": [
+    "Uplifting"
+   ],
+   "tags": [
+    "bright",
+    "summer",
+    "catchy"
+   ],
+   "contents": [],
+   "bpm": 120,
+   "musicalKey": "A major",
+   "artwork": {
+    "color": "#0A1218",
+    "ink": "#00B4F0",
+    "motif": 2
+   },
+   "audioFile": "contagious.mp3",
+   "previewStartSec": 8,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": true,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-06T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 27999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 167999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "35024d9a-74b5-5c4f-a35d-ce932a807b7c",
+   "sellerId": "1940e403-b755-5ac7-a8a7-954b96bbec9d",
+   "type": "beat",
+   "title": "Lost Signal",
+   "description": "Washed-out pads and a distant melody. Perfect for introspective writing.",
+   "genre": "Ambient Trap",
+   "moods": [
+    "Moody"
+   ],
+   "tags": [
+    "spacey",
+    "reverb",
+    "late"
+   ],
+   "contents": [],
+   "bpm": 88,
+   "musicalKey": "D minor",
+   "artwork": {
+    "color": "#294054",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "george.mp3",
+   "previewStartSec": 24,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-07T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 79999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "e8d6e61b-b5c1-5271-a9ae-66f9ff4734d8",
+   "sellerId": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "type": "beat",
+   "title": "G-Funk Cruise",
+   "description": "Sun-soaked talkbox leads and a bouncing bassline. Pure West Coast cruise.",
+   "genre": "West Coast",
+   "moods": [
+    "Smooth"
+   ],
+   "tags": [
+    "gfunk",
+    "talkbox",
+    "lowrider"
+   ],
+   "contents": [],
+   "bpm": 94,
+   "musicalKey": "E♭ major",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": "swag-it-out.mp3",
+   "previewStartSec": 11,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-08T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 8999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 17999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 89999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "73adb613-23c8-5ad2-a8ee-7e3b91156293",
+   "sellerId": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "type": "beat",
+   "title": "Pluggnb Dreams",
+   "description": "Glittery plugg synths with a soft, melodic bounce. Made for autotuned melodies.",
+   "genre": "Pluggnb",
+   "moods": [
+    "Dreamy"
+   ],
+   "tags": [
+    "pluggnb",
+    "glittery",
+    "auto"
+   ],
+   "contents": [],
+   "bpm": 138,
+   "musicalKey": "B minor",
+   "artwork": {
+    "color": "#05080B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-09T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 27999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 167999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "511f7e2c-ee61-5887-a354-921ae57d5468",
+   "sellerId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "type": "beat",
+   "title": "Metro Alley",
+   "description": "Cinematic strings over a hard-knocking drum pattern. Big-stage trap energy.",
+   "genre": "Trap",
+   "moods": [
+    "Gritty"
+   ],
+   "tags": [
+    "metro",
+    "dark",
+    "cinematic"
+   ],
+   "contents": [],
+   "bpm": 130,
+   "musicalKey": "F minor",
+   "artwork": {
+    "color": "#0E1A24",
+    "ink": "#00B4F0",
+    "motif": 2
+   },
+   "audioFile": "doamna-diriginta.mp3",
+   "previewStartSec": 16,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-10T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 5999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 11999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 23999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 95999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "5f0a1638-f0b8-5331-a953-7c31a558c168",
+   "sellerId": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "type": "beat",
+   "title": "Velvet 808",
+   "description": "Warm keys and a velvety 808 for slow, intimate late-night records.",
+   "genre": "R&B",
+   "moods": [
+    "Sensual"
+   ],
+   "tags": [
+    "rnb",
+    "velvet",
+    "latenight"
+   ],
+   "contents": [],
+   "bpm": 110,
+   "musicalKey": "G# minor",
+   "artwork": {
+    "color": "#0B3A4A",
+    "ink": "#ABEAFF",
+    "motif": 3
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": true,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-11T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 8999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": false,
+     "priceCents": 17999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 89999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "d3af8327-8bd5-5959-ae03-4f52a07a3314",
+   "sellerId": "1940e403-b755-5ac7-a8a7-954b96bbec9d",
+   "type": "beat",
+   "title": "Cold Room Freestyle",
+   "description": "Dusty sample chops and hard drums. A raw canvas for bar-heavy freestyles.",
+   "genre": "Boom Bap",
+   "moods": [
+    "Raw"
+   ],
+   "tags": [
+    "boombap",
+    "sample",
+    "freestyle"
+   ],
+   "contents": [],
+   "bpm": 150,
+   "musicalKey": "A minor",
+   "artwork": {
+    "color": "#006E92",
+    "ink": "#FFFFFF",
+    "motif": 0
+   },
+   "audioFile": "dark-forest.mp3",
+   "previewStartSec": 15,
+   "previewLengthSec": 30,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": null,
+   "createdAt": "2026-11-12T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 9999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 19999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 119999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "61f77353-9bcc-5c03-ae96-95aaccdb7b89",
+   "sellerId": "1ddc75a2-0b81-5784-a7da-c1fe53a692ca",
+   "type": "beat",
+   "title": "Afrobeats Sunset",
+   "description": "Bright log drums and a sunny guitar lick. An instant warm-weather groove.",
+   "genre": "Afrobeats",
+   "moods": [
+    "Warm"
+   ],
+   "tags": [
+    "afro",
+    "sunset",
+    "groove"
+   ],
+   "contents": [],
+   "bpm": 102,
+   "musicalKey": "C major",
+   "artwork": {
+    "color": "#152A3B",
+    "ink": "#66D2F6",
+    "motif": 1
+   },
+   "audioFile": "very-much-bass.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 29,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": true,
+   "bulkDeal": {
+    "buy": 2,
+    "free": 1
+   },
+   "createdAt": "2026-11-13T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 3999,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 6999,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 13999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 27999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": true,
+     "priceCents": 111999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "da14d714-2a05-5d50-a271-d5921f07b9b9",
+   "sellerId": "e78d1e8f-c44e-5eed-a924-257af3fa5a8b",
+   "type": "beat",
+   "title": "Static Hearts",
+   "description": "Glitchy, euphoric hyperpop with pitched vocal chops and crushed drums.",
+   "genre": "Hyperpop",
+   "moods": [
+    "Euphoric"
+   ],
+   "tags": [
+    "hyperpop",
+    "glitch",
+    "bright"
+   ],
+   "contents": [],
+   "bpm": 128,
+   "musicalKey": "D♭ major",
+   "artwork": {
+    "color": "#425D73",
+    "ink": "#E3F8FF",
+    "motif": 2
+   },
+   "audioFile": "step-team-141.mp3",
+   "previewStartSec": 0,
+   "previewLengthSec": 26,
+   "postId": null,
+   "freeDownload": false,
+   "offersEnabled": false,
+   "bulkDeal": null,
+   "createdAt": "2026-11-14T12:00:00.000Z",
+   "options": [
+    {
+     "id": "basic",
+     "name": "Basic MP3 lease",
+     "enabled": true,
+     "priceCents": 2499,
+     "files": [
+      "MP3"
+     ],
+     "terms": {
+      "streams": 50000,
+      "copies": 2500,
+      "musicVideos": 1,
+      "radio": false,
+      "performances": 0,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "premium",
+     "name": "Premium WAV lease",
+     "enabled": true,
+     "priceCents": 4499,
+     "files": [
+      "MP3",
+      "WAV"
+     ],
+     "terms": {
+      "streams": 250000,
+      "copies": 5000,
+      "musicVideos": 1,
+      "radio": true,
+      "performances": 10,
+      "stems": false,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "trackout",
+     "name": "Trackout with stems",
+     "enabled": true,
+     "priceCents": 8999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": 500000,
+      "copies": 10000,
+      "musicVideos": 2,
+      "radio": true,
+      "performances": 50,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "unlimited",
+     "name": "Unlimited lease",
+     "enabled": true,
+     "priceCents": 17999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": true
+     }
+    },
+    {
+     "id": "exclusive",
+     "name": "Exclusive rights",
+     "enabled": false,
+     "priceCents": 89999,
+     "files": [
+      "MP3",
+      "WAV",
+      "Stems"
+     ],
+     "terms": {
+      "streams": null,
+      "copies": null,
+      "musicVideos": null,
+      "radio": true,
+      "performances": null,
+      "stems": true,
+      "creditRequired": false
+     }
+    }
+   ]
+  }
+ ],
+ "posts": [
+  {
+   "id": "d19c37e3-054f-5038-a482-ef0729eaf205",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Neon Alley",
+   "caption": "Hungry vocalist wanted.",
+   "createdAt": "2026-11-01T12:01:00.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": "v_crank_that",
+   "listingId": "34911edc-3def-5878-af8e-38368cb11ab3",
+   "bpm": 142,
+   "musicalKey": "F# minor",
+   "genre": "Trap",
+   "mood": "Dark",
+   "tags": [
+    "808s",
+    "dark",
+    "night"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "1f0e4f47-c2d1-535a-a40b-519a52b9e740",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Paper Planes at 3AM",
+   "caption": "Perfect for a soft topline.",
+   "createdAt": "2026-11-01T12:02:00.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": null,
+   "listingId": "a5ae1d0b-a980-549f-af72-33b77c128892",
+   "bpm": 78,
+   "musicalKey": "C major",
+   "genre": "Lo-fi",
+   "mood": "Dreamy",
+   "tags": [
+    "tape",
+    "keys",
+    "sleepy"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "fb171f8c-d9c5-575b-a662-a3c24d080863",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Low Tide",
+   "caption": null,
+   "createdAt": "2026-11-01T12:03:00.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_idk",
+   "listingId": "e7aadda4-ce82-51cd-a218-7198ac81b03a",
+   "bpm": 70,
+   "musicalKey": null,
+   "genre": "Ambient",
+   "mood": "Chill",
+   "tags": [
+    "pads",
+    "ocean",
+    "slow"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "183ff1f7-71a1-554a-a214-3fb65a754ed1",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Velvet Static",
+   "caption": "Slow jam energy.",
+   "createdAt": "2026-11-01T12:04:00.000Z",
+   "audioFile": "dark-forest.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": 88,
+   "musicalKey": "A minor",
+   "genre": "R&B",
+   "mood": "Warm",
+   "tags": [
+    "smooth",
+    "bass",
+    "late"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "e78aff05-bac1-59d5-acba-f9e34d0f6882",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Concrete Garden",
+   "caption": "Bring your sharpest bars.",
+   "createdAt": "2026-11-01T12:05:00.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": "v_more_bass",
+   "listingId": "017ae67c-699f-585a-aefa-a66d30bfb301",
+   "bpm": 144,
+   "musicalKey": "D minor",
+   "genre": "Drill",
+   "mood": "Gritty",
+   "tags": [
+    "sliding 808",
+    "hard",
+    "uk"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "64873eef-d8f8-533c-a92a-a491ddfc6f1c",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Glass Hours",
+   "caption": null,
+   "createdAt": "2026-11-01T12:06:00.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": null,
+   "listingId": "5b9ad7d6-9442-5aba-a7b9-75fc95290f81",
+   "bpm": 66,
+   "musicalKey": "E minor",
+   "genre": "Ambient",
+   "mood": "Melancholy",
+   "tags": [
+    "strings",
+    "cinematic"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "99edc5d0-9b29-53cd-a525-feb0a3329482",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Night Bus Home",
+   "caption": "Window-seat daydreams.",
+   "createdAt": "2026-11-01T12:07:00.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": "v_0521",
+   "listingId": "d223bc51-0200-5ad1-a9cf-c2c42f9baeaa",
+   "bpm": 82,
+   "musicalKey": "G major",
+   "genre": "Lo-fi",
+   "mood": "Chill",
+   "tags": [
+    "jazzy",
+    "vinyl",
+    "sax"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "9c36429b-a8f6-53f9-a46b-fa8501b98c13",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Solar Flare",
+   "caption": "Summer-ready groove.",
+   "createdAt": "2026-11-01T12:08:00.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": 108,
+   "musicalKey": "B♭ major",
+   "genre": "Afrobeat",
+   "mood": "Euphoric",
+   "tags": [
+    "percussion",
+    "sunny",
+    "dance"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "5c23c209-6542-5df0-a10a-3a83abc54242",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Cold Coffee",
+   "caption": "Old-school bounce.",
+   "createdAt": "2026-11-01T12:09:00.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": "v_0521b",
+   "listingId": "d59d46ac-99cb-5025-ac5f-faf003e49490",
+   "bpm": 90,
+   "musicalKey": null,
+   "genre": "Boom Bap",
+   "mood": "Gritty",
+   "tags": [
+    "dusty",
+    "drums",
+    "samples"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "89365494-2ae7-5601-ad9a-4fa4ffb15f17",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Mirage Drive",
+   "caption": "Built for speed.",
+   "createdAt": "2026-11-01T12:10:00.000Z",
+   "audioFile": "step-team-141.mp3",
+   "videoFile": null,
+   "listingId": "7aa0fd99-0a50-527d-af99-c3f28b1f4aad",
+   "bpm": 130,
+   "musicalKey": "C minor",
+   "genre": "Phonk",
+   "mood": "Dark",
+   "tags": [
+    "cowbell",
+    "drift",
+    "bass"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "5acf8a1e-a41a-590d-acb0-ac03db1f1e6f",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Slow Burn",
+   "caption": "Room for harmonies.",
+   "createdAt": "2026-11-01T12:11:00.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_0827",
+   "listingId": "9ac5ca9d-b390-53e6-adc9-bb521170f19e",
+   "bpm": 74,
+   "musicalKey": "F major",
+   "genre": "R&B",
+   "mood": "Warm",
+   "tags": [
+    "rhodes",
+    "falsetto"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "fd7de0d1-5d9d-5a76-ae16-20c5e9dce0b9",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Orbit Lights",
+   "caption": "Festival opener.",
+   "createdAt": "2026-11-01T12:12:00.000Z",
+   "audioFile": "doamna-diriginta.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": 124,
+   "musicalKey": "A minor",
+   "genre": "House",
+   "mood": "Euphoric",
+   "tags": [
+    "four on the floor",
+    "synth"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "60f104a8-1346-5afa-a36a-4c30c7fb5c03",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Rooftop Rain on a Tuesday When Nobody Called Back and the Kettle Kept Singing",
+   "caption": null,
+   "createdAt": "2026-11-01T12:13:00.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": "v_0913",
+   "listingId": "d60128af-62e6-5bdb-a234-6b6c7200fa1c",
+   "bpm": 76,
+   "musicalKey": null,
+   "genre": "Lo-fi",
+   "mood": "Melancholy",
+   "tags": [
+    "rain",
+    "guitar",
+    "mellow"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "a69dae60-5264-5ba2-a6af-2c2fc787ee2c",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Chrome Heart",
+   "caption": "Every 808 here is from Low End Theory. Kick is the stock one.",
+   "createdAt": "2026-11-01T12:14:00.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_crank_that",
+   "listingId": "2c7508b1-05d4-56d3-a94f-d5cae9b095f3",
+   "bpm": 150,
+   "musicalKey": "G minor",
+   "genre": "Trap",
+   "mood": "Hype",
+   "tags": [
+    "bounce",
+    "808s",
+    "hook"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "884a76a0-d2f0-558d-a20d-5adf79e912c4",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Sunday Static",
+   "caption": "Lazy Sunday loop. Piano is one take.",
+   "createdAt": "2026-11-01T12:15:00.000Z",
+   "audioFile": "dark-forest.mp3",
+   "videoFile": null,
+   "listingId": "53e92d82-c256-59ea-a7df-c7b1b513de62",
+   "bpm": 86,
+   "musicalKey": "D major",
+   "genre": "Boom Bap",
+   "mood": "Chill",
+   "tags": [
+    "piano",
+    "easy"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "1c1cae6d-ed30-5002-a8bc-c9e964a9bd1f",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Paper Moon",
+   "caption": "Quiet one tonight. Headphones on.",
+   "createdAt": "2026-11-01T12:16:00.000Z",
+   "audioFile": "doamna-diriginta.mp3",
+   "videoFile": "v_more_bass",
+   "listingId": "c7faf9ab-cbd0-5ba2-a917-d4ece8693e4a",
+   "bpm": 64,
+   "musicalKey": "E♭ major",
+   "genre": "Ambient",
+   "mood": "Dreamy",
+   "tags": [
+    "harp",
+    "float"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "2bde7726-7706-55fd-a0d8-08d9aefc4afe",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Harbor Lights",
+   "caption": "Harbor Lights is in the shop. Golden hour only.",
+   "createdAt": "2026-11-01T12:17:00.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": null,
+   "listingId": "99cb3b2f-ef76-507f-a773-c44b3e4f9c2e",
+   "bpm": 102,
+   "musicalKey": "G major",
+   "genre": "Afrobeat",
+   "mood": "Warm",
+   "tags": [
+    "log drum",
+    "guitar"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "11d79905-9fb3-5f85-adb3-a040bf015bc9",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Dust & Gold",
+   "caption": "Built the whole thing around the Harbor guitar loop.",
+   "createdAt": "2026-11-01T12:18:00.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": "v_0521b",
+   "listingId": "f2f8ad14-e190-59d7-a236-42619109c73a",
+   "bpm": 92,
+   "musicalKey": "C minor",
+   "genre": "Boom Bap",
+   "mood": "Gritty",
+   "tags": [
+    "vinyl",
+    "bass",
+    "dark"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "22b77b67-3aaa-51b8-aedd-0c4aee515187",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Midnight Metro",
+   "caption": "Swag, respectfully. Club version is done.",
+   "createdAt": "2026-11-01T12:19:00.000Z",
+   "audioFile": "step-team-141.mp3",
+   "videoFile": "v_swag_respectfully",
+   "listingId": "cf7bcda5-33d2-59a0-af74-63c4ec5f4cfe",
+   "bpm": 126,
+   "musicalKey": null,
+   "genre": "House",
+   "mood": "Dark",
+   "tags": [
+    "rolling",
+    "club"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "7bf5625c-d8f9-57df-adbc-0eaf97a02007",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Cloud Nine Loop",
+   "caption": "Drums from Tape Dust, chopped live on the pads.",
+   "createdAt": "2026-11-01T12:20:00.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": "v_0827",
+   "listingId": "c43ccfd5-2822-5e0d-a790-48943802e6d3",
+   "bpm": 80,
+   "musicalKey": "A major",
+   "genre": "Lo-fi",
+   "mood": "Dreamy",
+   "tags": [
+    "chimes",
+    "soft"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "fff34efb-9eb5-5708-adea-028601cbd16f",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Ember Glow",
+   "caption": "idk, it sounded cool at 2am. Still does.",
+   "createdAt": "2026-11-01T12:21:00.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": "v_idk",
+   "listingId": "53f4a9a1-00e6-59fe-a414-4d82daf974b6",
+   "bpm": 84,
+   "musicalKey": "B minor",
+   "genre": "R&B",
+   "mood": "Warm",
+   "tags": [
+    "moody",
+    "pads"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "70460a64-783d-5d43-a512-f9369daac44f",
+   "kind": "beat",
+   "authorId": "11cd2f69-1714-5424-aef1-0dcf223794ac",
+   "title": "Static Bloom (Extended Night Drive Version) feat. Every Synth in the Garage",
+   "caption": "Every pad in this one is from Soft Focus. Patch names are in the bank.",
+   "createdAt": "2026-11-01T12:22:00.000Z",
+   "audioFile": "doamna-diriginta.mp3",
+   "videoFile": "v_0521",
+   "listingId": "c09df0dc-e6e0-528d-a7df-7d637ae77197",
+   "bpm": 136,
+   "musicalKey": "F minor",
+   "genre": "Phonk",
+   "mood": "Hype",
+   "tags": [
+    "lead",
+    "drive",
+    "808s"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "4fb7320d-f01d-5118-a443-8b98ca142cdc",
+   "kind": "beat",
+   "authorId": "c656a559-0159-5767-a6a8-6012c7e33e5e",
+   "title": "Afterglow",
+   "caption": "Afterglow from scratch. Guitar loop, then the 808s.",
+   "createdAt": "2026-11-01T12:23:00.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_crank_that",
+   "listingId": "c57b4dff-f33a-55f9-a518-d542031fe53b",
+   "bpm": 140,
+   "musicalKey": "E minor",
+   "genre": "Trap",
+   "mood": "Melancholy",
+   "tags": [
+    "melodic",
+    "guitar",
+    "808s"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0",
+   "kind": "beat",
+   "authorId": "7584be22-3e07-5581-a8e8-761dab5d9489",
+   "title": "Last Train Out",
+   "caption": "Last Train Out, start to finish in one sitting. Strings first, then the slide.",
+   "createdAt": "2026-11-01T12:24:00.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": "v_0913",
+   "listingId": "fc558c75-7c8d-5279-aadd-2d20b0835b84",
+   "bpm": 146,
+   "musicalKey": "D♯ minor",
+   "genre": "Drill",
+   "mood": "Dark",
+   "tags": [
+    "strings",
+    "hard",
+    "slide"
+   ],
+   "beatId": null
+  },
+  {
+   "id": "0df1e9db-0e2c-5351-a34f-433a555a02ac",
+   "kind": "demo",
+   "authorId": "d404732d-50ad-550d-a0cc-6bf2fb9fce43",
+   "title": "Late-night topline over this one",
+   "caption": "First verse on Contagious by @kaiyo. One take, no edits.",
+   "createdAt": "2026-11-01T12:22:30.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": null,
+   "listingId": "23559d75-fd67-514b-a86f-c76daef42338",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0"
+  },
+  {
+   "id": "ab4945d5-7d05-5cf3-aa60-bc17a47ad73d",
+   "kind": "demo",
+   "authorId": "c5e31d0c-9955-5ee6-a4ce-328356d78ab1",
+   "title": "First take, no autotune",
+   "caption": "This melody has been in my head all week.",
+   "createdAt": "2026-11-01T12:19:30.000Z",
+   "audioFile": "doamna-diriginta.mp3",
+   "videoFile": null,
+   "listingId": "e01322d7-eb18-559d-a8c3-789f25367253",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0"
+  },
+  {
+   "id": "45691a9e-a4a2-5b2f-a78d-fe2a85820c51",
+   "kind": "demo",
+   "authorId": "d4f4e325-3b5b-5b50-a90a-fff3049d74f5",
+   "title": "Hook idea in the car",
+   "caption": "Chopped two of Nadia's hooks into this. Credits in the comments.",
+   "createdAt": "2026-11-01T12:15:30.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": "v_they_upset",
+   "listingId": "c5e92f47-b2e6-5b7b-a004-72852ed2a5fa",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0"
+  },
+  {
+   "id": "a94846e0-f65e-5f0f-a9d4-42e48d40071f",
+   "kind": "demo",
+   "authorId": "d404732d-50ad-550d-a0cc-6bf2fb9fce43",
+   "title": "Whispered verse sketch",
+   "caption": null,
+   "createdAt": "2026-11-01T12:11:30.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "b1904d39-f5f0-58df-af5f-5f328a4c9fd0"
+  },
+  {
+   "id": "1298ef05-50a0-575b-a8d7-bdf323798a7e",
+   "kind": "demo",
+   "authorId": "c5e31d0c-9955-5ee6-a4ce-328356d78ab1",
+   "title": "Couldn't stop looping this one so I wrote a whole second verse about the night bus at 3am",
+   "caption": "They upset. Wrote the hook to Afterglow before the drums were even in.",
+   "createdAt": "2026-11-01T12:24:30.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_they_upset",
+   "listingId": "c57b4dff-f33a-55f9-a518-d542031fe53b",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "4fb7320d-f01d-5118-a443-8b98ca142cdc"
+  },
+  {
+   "id": "5f7744b1-cf27-5de8-a2a7-c37de7c31fd8",
+   "kind": "demo",
+   "authorId": "d4f4e325-3b5b-5b50-a90a-fff3049d74f5",
+   "title": "Harmony stack test",
+   "caption": null,
+   "createdAt": "2026-11-01T12:08:30.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": null,
+   "listingId": "c57b4dff-f33a-55f9-a518-d542031fe53b",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "4fb7320d-f01d-5118-a443-8b98ca142cdc"
+  },
+  {
+   "id": "1bf6df50-cb99-5468-aeb0-de9cf578ea90",
+   "kind": "demo",
+   "authorId": "d404732d-50ad-550d-a0cc-6bf2fb9fce43",
+   "title": "Freestyle in one breath",
+   "caption": null,
+   "createdAt": "2026-11-01T12:03:30.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": "v_0913",
+   "listingId": "e7aadda4-ce82-51cd-a218-7198ac81b03a",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "fb171f8c-d9c5-575b-a662-a3c24d080863"
+  },
+  {
+   "id": "5271d40d-16c8-5fcd-a0ab-f6445f62ed0a",
+   "kind": "demo",
+   "authorId": "c5e31d0c-9955-5ee6-a4ce-328356d78ab1",
+   "title": "Sax-and-vocal duet",
+   "caption": null,
+   "createdAt": "2026-11-01T12:07:30.000Z",
+   "audioFile": "dark-forest.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "99edc5d0-9b29-53cd-a525-feb0a3329482"
+  },
+  {
+   "id": "00250b94-597f-5eaf-a96f-a926ebbd3598",
+   "kind": "demo",
+   "authorId": "d4f4e325-3b5b-5b50-a90a-fff3049d74f5",
+   "title": "Boom-bap verse, 16 bars",
+   "caption": null,
+   "createdAt": "2026-11-01T12:10:30.000Z",
+   "audioFile": "dark-forest.mp3",
+   "videoFile": "v_swag_respectfully",
+   "listingId": "7aa0fd99-0a50-527d-af99-c3f28b1f4aad",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "89365494-2ae7-5601-ad9a-4fa4ffb15f17"
+  },
+  {
+   "id": "f55abf0c-86f1-5825-a1c2-cb0a3ce60092",
+   "kind": "demo",
+   "authorId": "d404732d-50ad-550d-a0cc-6bf2fb9fce43",
+   "title": "Drift-night hook",
+   "caption": "Double time on Swag It Out. Who wants the full verse?",
+   "createdAt": "2026-11-01T12:14:30.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": null,
+   "listingId": "f1c6a819-910d-505a-a5c4-e11f3851ea23",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "a69dae60-5264-5ba2-a6af-2c2fc787ee2c"
+  },
+  {
+   "id": "f035320f-2e37-50be-a9e6-1a7219762ebf",
+   "kind": "demo",
+   "authorId": "c5e31d0c-9955-5ee6-a4ce-328356d78ab1",
+   "title": "Island melody pass",
+   "caption": "Car test. My mirrors are rattling.",
+   "createdAt": "2026-11-01T12:17:30.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": null,
+   "listingId": null,
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "2bde7726-7706-55fd-a0d8-08d9aefc4afe"
+  },
+  {
+   "id": "7c259342-b131-58bf-aadf-8680d8a58a9b",
+   "kind": "demo",
+   "authorId": "d4f4e325-3b5b-5b50-a90a-fff3049d74f5",
+   "title": "Hype chant, double-time",
+   "caption": "141 and it still feels laid back. Writing to this tonight.",
+   "createdAt": "2026-11-01T12:20:30.000Z",
+   "audioFile": "step-team-141.mp3",
+   "videoFile": null,
+   "listingId": "bd11109c-6ef1-5139-ad91-0fe9b3b6afae",
+   "bpm": null,
+   "musicalKey": null,
+   "genre": null,
+   "mood": null,
+   "tags": null,
+   "beatId": "7bf5625c-d8f9-57df-adbc-0eaf97a02007"
+  },
+  {
+   "id": "959432f4-3ec0-5442-a248-e403a1b8b1d2",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "George",
+   "caption": "George. Been sitting on this one since the summer.",
+   "createdAt": "2026-11-01T12:22:45.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": null,
+   "listingId": "0962a67b-de29-5217-a669-f3ad6aa0e8f1",
+   "bpm": 140,
+   "musicalKey": "C# minor",
+   "genre": "Trap",
+   "mood": "Dark",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "f4582ba5-6d13-507f-ab17-8efc4fc66221",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "More bass",
+   "caption": "More bass? More bass.",
+   "createdAt": "2026-11-01T12:20:15.000Z",
+   "audioFile": "very-much-bass.mp3",
+   "videoFile": "v_more_bass",
+   "listingId": "9b158c19-5d55-5934-a1f7-62549cae2ed1",
+   "bpm": 150,
+   "musicalKey": "F minor",
+   "genre": "Trap",
+   "mood": "Hype",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "6456f2d1-1b72-5b09-a751-5f394b583e83",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Swag It Out",
+   "caption": "Swag It Out is up in the shop. Stems come with the trackout.",
+   "createdAt": "2026-11-01T12:18:30.000Z",
+   "audioFile": "swag-it-out.mp3",
+   "videoFile": null,
+   "listingId": "f1c6a819-910d-505a-a5c4-e11f3851ea23",
+   "bpm": 145,
+   "musicalKey": "G minor",
+   "genre": "Trap",
+   "mood": "Hype",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "cd4ce747-c547-58ec-ae69-757f601e7966",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Dark Forest",
+   "caption": "Dark Forest. Slow, cold and lots of room for a vocal.",
+   "createdAt": "2026-11-01T12:17:15.000Z",
+   "audioFile": "dark-forest.mp3",
+   "videoFile": null,
+   "listingId": "e2e94ed8-a3f7-5ef7-ac5b-fa097622f412",
+   "bpm": 72,
+   "musicalKey": "D minor",
+   "genre": "Ambient",
+   "mood": "Dark",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "99e4ee19-b7b5-5678-a2e3-30b6195a90eb",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Custom beats",
+   "caption": "Taking two custom beat orders this month. Send me a reference.",
+   "createdAt": "2026-11-01T12:15:15.000Z",
+   "audioFile": "george.mp3",
+   "videoFile": "v_0913",
+   "listingId": "8cf8316c-df83-5a21-adaf-444f53b6f26b",
+   "bpm": 140,
+   "musicalKey": null,
+   "genre": "Trap",
+   "mood": "Dark",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "67c4d01a-716a-59d9-a115-13621e30f2fc",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Step Team 141",
+   "caption": "Every texture on this one came out of Night Market.",
+   "createdAt": "2026-11-01T12:12:15.000Z",
+   "audioFile": "step-team-141.mp3",
+   "videoFile": null,
+   "listingId": "97353613-9d36-57b7-ab7c-917727733cb0",
+   "bpm": 141,
+   "musicalKey": "A minor",
+   "genre": "Drill",
+   "mood": "Gritty",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "be0ca335-4359-5771-a288-640033b47a25",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Contagious",
+   "caption": "Contagious, mastered. Thanks for all the demos on this one.",
+   "createdAt": "2026-11-01T12:09:45.000Z",
+   "audioFile": "contagious.mp3",
+   "videoFile": null,
+   "listingId": "23559d75-fd67-514b-a86f-c76daef42338",
+   "bpm": 104,
+   "musicalKey": "B♭ major",
+   "genre": "Afrobeat",
+   "mood": "Euphoric",
+   "tags": [],
+   "beatId": null
+  },
+  {
+   "id": "c59ff437-0b61-57a1-a986-8197f8112ff2",
+   "kind": "beat",
+   "authorId": "553fdf6a-716d-5bca-ae5e-302daa5cf118",
+   "title": "Doamna Diriginta",
+   "caption": "Doamna Diriginta. Named after my old form teacher.",
+   "createdAt": "2026-11-01T12:06:45.000Z",
+   "audioFile": "doamna-diriginta.mp3",
+   "videoFile": null,
+   "listingId": "e01322d7-eb18-559d-a8c3-789f25367253",
+   "bpm": 142,
+   "musicalKey": "E minor",
+   "genre": "Drill",
+   "mood": "Melancholy",
+   "tags": [],
+   "beatId": null
+  }
+ ]
+}

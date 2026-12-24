@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { Avatar, SearchField } from "@/src/components/messages/parts";
-import { AppText, ModalSheet, PressableScale, StaggerItem } from "@/src/components/ui";
+import { Avatar } from "@/src/components/messages/parts";
+import { AppText, ModalSheet, PressableScale, StaggerItem, SearchField } from "@/src/components/ui";
 import { normalizeSearch } from "@/src/repositories/shopRepository";
 import { avatar, color, layout, spacing, textStyles, weight } from "@/src/theme";
 import type { ChatProfile } from "@/src/types/messages";

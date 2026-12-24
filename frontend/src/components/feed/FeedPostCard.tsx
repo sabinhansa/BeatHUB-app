@@ -9,6 +9,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } fro
 import { FeedProgress } from "@/src/components/feed/FeedProgress";
 import { PostMedia, postDuration } from "@/src/components/feed/PostMedia";
 import { ProductChip } from "@/src/components/feed/ProductChip";
+import { FollowPill } from "@/src/components/feed/FollowPill";
 import { FeedRail, FeedRailAction, RailButtonHandle } from "@/src/components/feed/FeedRail";
 import { Burst, HeartBurst } from "@/src/components/feed/HeartBurst";
 import type { Beat, Post } from "@/src/contracts/m1";
@@ -46,7 +47,12 @@ export interface FeedPostCardProps {
   commentTotal?: number;
   onToggleSave?: (post: Post) => void;
   onShare?: (post: Post) => void;
-  /** The product chip and the rail's Shop action open the attached listing. */
+  /** Record over this post's sound: the rail's one filled action. */
+  onRecord?: (post: Post) => void;
+  /** Undefined on your own posts, which have no Follow. */
+  following?: boolean;
+  onFollow?: (profileId: string, following: boolean) => void;
+  /** The product chip opens the attached listing. */
   onOpenProduct?: (listingId: string) => void;
   onOpenDetails?: (post: Post) => void;
   /** The creator's name and avatar open their public profile. */
@@ -148,6 +154,9 @@ function FeedPostCardBase({
   commentTotal,
   onToggleSave,
   onShare,
+  onRecord,
+  following,
+  onFollow,
   onOpenProduct,
   onOpenDetails,
   onOpenProfile,
@@ -278,16 +287,17 @@ function FeedPostCardBase({
       testID: `feed-share-${post.id}`,
     },
   ];
-  if (product) {
+  // Buying lives on the product chip, so the rail's filled action is the thing only BeatHUB does.
+  if (onRecord) {
     actions.push({
-      key: "shop",
-      icon: "bag-handle",
-      label: "Shop",
-      accessibilityHint: `Opens ${product.title} in the Shop`,
-      caption: "Shop",
+      key: "record",
+      icon: "mic",
+      label: "Record",
+      accessibilityHint: "Opens the recorder with this post's sound",
+      caption: "Record",
       emphasis: true,
-      onPress: () => onOpenProduct?.(product.id),
-      testID: `feed-shop-${post.id}`,
+      onPress: () => onRecord(post),
+      testID: `feed-record-${post.id}`,
     });
   }
 
@@ -342,6 +352,15 @@ function FeedPostCardBase({
                 <Text style={[styles.creator, SHADOW]} numberOfLines={1} testID={`feed-creator-${post.id}`}>{post.author.displayName}</Text>
               </Animated.View>
             </Pressable>
+            {onFollow && following !== undefined ? (
+              <FollowPill
+                name={post.author.displayName}
+                following={following}
+                active={active}
+                onChange={(next) => onFollow(post.author.id, next)}
+                testID={`feed-follow-${post.id}`}
+              />
+            ) : null}
           </View>
 
           {product ? (
@@ -415,8 +434,8 @@ const styles = StyleSheet.create({
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0 },
   fade: { height: feedLayout.scrimFade * 2 },
   copy: { backgroundColor: color.scrim, paddingLeft: feedLayout.copyInset, paddingRight: RAIL_RESERVE, gap: spacing.sm },
-  head: { gap: spacing.xs, alignSelf: "stretch" },
-  creatorPress: { alignSelf: "flex-start", maxWidth: "100%" },
+  head: { flexDirection: "row", alignItems: "center", gap: spacing.md, alignSelf: "stretch" },
+  creatorPress: { flexShrink: 1, minWidth: 0 },
   creatorRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   avatar: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: color.primary },
   avatarText: { ...textStyles.count, ...weight.semibold, color: color.onPrimary },

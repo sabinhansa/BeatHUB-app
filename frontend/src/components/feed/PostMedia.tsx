@@ -10,7 +10,7 @@ import { createEmitter, PlaybackClock } from "@/src/feed/clock";
 import { registerPlaybackStopper } from "@/src/feed/playback";
 import { postAsset, postDuration } from "@/src/feed/postMedia";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
-import { color } from "@/src/theme";
+import { color, veil } from "@/src/theme";
 import { duration, easing } from "@/src/motion";
 
 export { postAsset, postDuration };
@@ -29,8 +29,8 @@ export interface PostMediaProps {
 }
 
 /**
- * The post's media layer: a session video (letterboxed on black when landscape, filling when
- * portrait), or a beat over its generated artwork. Plays only while `playing`; every player also
+ * The post's media layer: a session video (filling when portrait; when landscape, whole over a
+ * dimmed blur of its own poster, so the bars are never dead black), or a beat over its generated artwork. Plays only while `playing`; every player also
  * registers with the global stopper so sign-out, Shop previews and account switches silence it.
  */
 export function PostMedia({ post, playing, artId, onClock }: PostMediaProps) {
@@ -101,6 +101,12 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
 
   return (
     <View style={styles.video} testID={`feed-video-${asset.id}`} accessible={false} importantForAccessibility="no-hide-descendants">
+      {landscape && asset.poster ? (
+        <>
+          <Image source={asset.poster} style={styles.fill} resizeMode="cover" blurRadius={BACKDROP_BLUR} testID={`feed-backdrop-${asset.id}`} />
+          <View style={[styles.fill, styles.backdropDim]} />
+        </>
+      ) : null}
       <VideoView
         player={player}
         style={styles.fill}
@@ -197,11 +203,14 @@ function SimulatedMedia({ durationSec, playing, artId, onClock }: { durationSec:
   return <FeedArtwork id={artId} />;
 }
 
+/** Strong enough that the backdrop reads as colour and light, never as a second picture. */
+const BACKDROP_BLUR = 28;
+
 const styles = StyleSheet.create({
-  // Black, not canvas: letterbox bars read as part of the video.
   // Explicit size: with only edge offsets, a <video> on web and an Image of a bundled asset (which
   // gets the file's pixel size as its default width and height, on native and web) keep their
   // intrinsic size. The poster then drew at 640x402 or 360x640 from the top-left corner.
   fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
+  backdropDim: { backgroundColor: veil },
   video: { ...StyleSheet.absoluteFillObject, backgroundColor: color.canvas, alignItems: "center", justifyContent: "center" },
 });

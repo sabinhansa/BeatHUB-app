@@ -14,6 +14,8 @@ export const ROUTES = {
   profileSettings: "/profile-settings",
   /** Beat Editor, pushed over the tabs from the Create menu or a beat draft. */
   beatEditor: "/beat-editor",
+  /** Pick a beat to record over: the first step of Create > Record a demo. */
+  pickBeat: "/record",
   betaReview: "/admin",
   /** Live mode only (issue 42): email, code and first-time profile. Fixture mode never opens them. */
   signIn: "/sign-in",
@@ -100,7 +102,6 @@ export const LEGACY_ROUTES: Readonly<Record<string, LegacyRule>> = {
   "/create": { to: ROUTES.artistProfile },
   "/profile": { to: ROUTES.artistProfile },
   "/beat": { to: ROUTES.artistFeed },
-  "/record": { to: ROUTES.artistFeed },
   "/demo": { to: ROUTES.artistFeed },
   "/post": { to: ROUTES.artistFeed },
 };

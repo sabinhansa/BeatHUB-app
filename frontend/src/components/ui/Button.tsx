@@ -39,7 +39,7 @@ const FG: Record<ButtonVariant, string> = {
 
 /**
  * Compact TikTok-style pill. `primary` is the volt main action (one per screen), `secondary` a
- * ghost pill with a hairline outline, `ghost` plain text, `link` plain volt text (a lone text
+ * quiet filled pill with no outline, `ghost` plain text, `link` plain volt text (a lone text
  * action) and `danger` plain error-pink text.
  * Heights: `md` 40 dp, `sm` 32 dp (`lg` is a legacy alias of `md`). Vertical hit slop lifts every
  * size to the 44 dp touch target.
@@ -109,7 +109,7 @@ export function Button({
 
 const VARIANT: Record<ButtonVariant, ViewStyle> = {
   primary: { backgroundColor: color.primary },
-  secondary: { backgroundColor: color.transparent, borderWidth: layout.controlBorder, borderColor: color.outline },
+  secondary: { backgroundColor: color.raised },
   ghost: { backgroundColor: color.transparent },
   link: { backgroundColor: color.transparent },
   danger: { backgroundColor: color.transparent },

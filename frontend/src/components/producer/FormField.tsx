@@ -59,9 +59,11 @@ const styles = StyleSheet.create({
     minHeight: layout.minTouch,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    // Outlined like the Post to Shop fields, so the two producer forms read as one system.
+    // Filled, not outlined, like the search fields and the chat composer: a form reads as a few
+    // surfaces instead of a stack of boxes. The border only shows for an error.
+    backgroundColor: color.panel,
     borderWidth: layout.controlBorder,
-    borderColor: color.outline,
+    borderColor: color.transparent,
     color: color.text,
     ...textStyles.body,
   },

@@ -5,19 +5,19 @@ Testers' phones use the hosted project `BEATHUB` (ref `ffbjxynsnmditjnhnzrt`, eu
 ## State on 2026-12-24
 
 - All eighteen migrations up to `20261224200000_feedback_v1.sql` are applied, and the stored text of each matches its file. For the first ten, tables, functions, policies, indexes, triggers and buckets were also compared with the local playground.
-- It holds no people, posts or listings. The demo catalog is only loaded locally.
+- It holds no posts or listings, and its first person signed up on 2026-12-24. The demo catalog is only loaded locally.
 - An access test ran in the database and was rolled back. A member could create a profile and publish a listing. Another member could see the listing but not change it, and could not become an admin. Signed-out reads were refused in the database and over HTTP.
 - Later tests, also rolled back: one member messaged another and the other read and reported it, while a third could not open the chat. A cart was priced, the text filter refused a blocked term, and a signed-out visitor sent a takedown notice and read its status. Tables, moderation and worker functions refused members. No order, upload or push was tested online. A published listing linked itself to its post, and feedback from a member was readable only by an admin.
 - The security advisor warns only about `submit_takedown_notice_v1` and `takedown_notice_status_v1`, which are open to people without an account on purpose. Its notes about private tables without policies are intended: only database functions read those tables.
 - Live chat events reach only their own inbox topic. Realtime creates its daily partitions when a client connects, so after a long quiet period the first private join can fail with `MissingPartition` and works on the next try.
-- **Nobody can sign in yet.** The owner switched on both Auth hooks on 2026-12-24, but there is no mail service, so no real sign-in has tested them.
+- **Sign-in works.** On 2026-12-24 a person signed up from the iPhone app with an emailed code. Both Auth hooks ran, and the profile, feed, Shop and inbox requests that followed succeeded. Supabase sends at most 30 sign-in emails an hour with the current setting.
 - Not running yet: the upload worker (`apps/web-dashboard/ingest`) and the `apple-revoke`, payments and `push-dispatch` functions. The every-minute `beathub-push` job runs, but sends nothing without its Vault secrets.
 
 ## Settings to finish in the dashboard
 
 1. Done: [Auth hooks](https://supabase.com/dashboard/project/ffbjxynsnmditjnhnzrt/auth/hooks): **Before User Created** is the Postgres function `private.sandbox_before_user_created_v1`, **Custom Access Token** is `private.sandbox_access_token_v1`. Without the second one every signed-in request is refused with `forbidden`.
-2. A mail service under custom SMTP. Supabase's own sender only delivers to members of the Supabase organization, and [new free projects can't edit the email templates](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) until SMTP is connected.
-3. The "Confirm signup" and "Magic Link" templates show the code as in [`sign_in_code.html`](../apps/web-dashboard/supabase/templates/sign_in_code.html), with the subject "BeatHUB sign-in code". Codes have six digits and expire after 600 seconds.
+2. Done: a mail service under custom SMTP, a Gmail account for now. Supabase's own sender only delivers to members of the Supabase organization, and [new free projects can't edit the email templates](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier) until SMTP is connected.
+3. Done: the "Confirm signup" and "Magic Link" templates show the code as in [`sign_in_code.html`](../apps/web-dashboard/supabase/templates/sign_in_code.html), with the subject "BeatHUB sign-in code". Codes have six digits and expire after 600 seconds.
 4. The Apple steps in [Accounts](accounts.md#setting-up-a-hosted-project).
 
 ## Applying a later migration

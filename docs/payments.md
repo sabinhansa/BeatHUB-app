@@ -2,7 +2,9 @@
 
 Buying beats, kits and services, paid-file delivery, licence documents, refunds, BeatHUB's fee and producer payouts. Built for Stripe Connect in test mode.
 
-**Tested only against a local stand-in for Stripe.** No request has reached Stripe, because no test key exists and `api.stripe.com` is blocked in the build environment. The v1 requests were also checked with Stripe's own `stripe-mock`. The seller account requests use Stripe's v2 API, which `stripe-mock` does not cover. No phone and no hosted project has run it. The offline demo still simulates checkout.
+**Partly tested against Stripe's own test mode (2026-12-24).** The function opened, canceled and checked real Checkout pages, and refunded a real test charge. That charge was paid with a test token through the API, because the build environment adds the secret key to every request to Stripe, and the payment page then refuses the card. Still untested against Stripe: a payment made on the page, webhooks, seller accounts, transfers and disputes. Those have only run against the local stand-in. Connect is not switched on in the Stripe sandbox yet. No phone has run any of it. The offline demo still simulates checkout.
+
+Stripe's implementation planner recommends the same design: a marketplace with separate charges and transfers, Express accounts created with Accounts v2, and the platform responsible for fees and losses.
 
 ## Provider findings (checked 2026-12-24)
 
@@ -32,6 +34,10 @@ Rules worth knowing:
 - A refund ends file access and the licence, and takes back a transfer that already went out. Stripe can refuse that when the seller's balance is too low, so BeatHUB carries the risk. A dispute holds the payout.
 - Orders and licences copy names, prices and terms, so they outlive a changed listing or a deleted account.
 - Licence text is a draft that no lawyer has read. A PDF made with a test key says that nothing was paid and no rights are granted.
+
+## What a sale costs
+
+A real test charge of $29.99 settled as RON 149.81. Stripe took RON 8.72, of which RON 3.00 was for converting dollars to lei. A 10% fee is RON 14.98, which leaves RON 6.26. [Stripe's Romanian prices](https://stripe.com/en-ro/pricing) then add RON 1.50 and 0.25% per payout, and RON 10 a month for each producer who is paid. A producer with one such sale a month costs more than the fee brings in. A minimum payout amount, a higher fee on small sales, or prices in the settlement currency would help. The owner has not decided.
 
 ## Settings
 

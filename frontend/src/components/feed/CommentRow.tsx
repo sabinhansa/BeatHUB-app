@@ -37,10 +37,12 @@ interface RowProps {
   onLike: (comment: CommentView) => void;
   onReply: (comment: CommentView) => void;
   onDelete: (comment: CommentView) => void;
+  /** Absent on the viewer's own comments. */
+  onReport?: (comment: CommentView) => void;
 }
 
 /** One comment: avatar, name, text, age and Reply, with the like heart on the right. */
-export const CommentRow = memo(function CommentRow({ comment, reply, index, onLike, onReply, onDelete }: RowProps) {
+export const CommentRow = memo(function CommentRow({ comment, reply, index, onLike, onReply, onDelete, onReport }: RowProps) {
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     if (!confirming) return;
@@ -73,6 +75,17 @@ export const CommentRow = memo(function CommentRow({ comment, reply, index, onLi
               testID={`comment-reply-${comment.id}`}
             >
               <AppText variant="meta" tone="secondary" style={styles.replyAction}>Reply</AppText>
+            </Pressable>
+          ) : null}
+          {onReport && !comment.pending ? (
+            <Pressable
+              onPress={() => onReport(comment)}
+              hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Report comment by ${comment.authorName}`}
+              testID={`comment-report-${comment.id}`}
+            >
+              <AppText variant="meta" tone="secondary" style={styles.replyAction}>Report</AppText>
             </Pressable>
           ) : null}
           {comment.canDelete && !comment.pending ? (

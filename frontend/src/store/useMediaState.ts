@@ -95,7 +95,8 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
         const file: LocalFile = { uri, name: `take.${take.extension}`, mimeType: mimeOf(`take.${take.extension}`), bytes: null };
         const files = await upload("take", file, { beatId: demo.beatId, leadMs: take.leadMs, withBeat: take.withBeat }, onProgress);
         const audio: MediaRef = files.audio;
-        const post = await postDemo({ id: postId, title: demo.beatTitle, caption: demo.notes.trim() || null, beatId: demo.beatId, audio });
+        // The screen says so next to Post: a take is the person's own recording over a BeatHUB beat.
+        const post = await postDemo({ id: postId, title: demo.beatTitle, caption: demo.notes.trim() || null, beatId: demo.beatId, audio, rights: { samples: "none", details: null } });
         await saveDemo({ ...demo, postId, status: "posted" });
         return post;
       },

@@ -303,6 +303,7 @@ function Local({ demo, saveDemo, ...shared }: SharedProps & { demo: Demo; saveDe
         <View style={styles.edit}>
           <AppText variant="meta" tone="secondary">Notes</AppText>
           {demo.notes ? <AppText variant="body" testID="demo-notes-text">{demo.notes}</AppText> : <AppText variant="caption" tone="secondary" testID="demo-notes-empty">No notes.</AppText>}
+          {draft && media ? <AppText variant="meta" tone="secondary" testID="demo-rights">By posting you confirm that this is your own recording, without samples.</AppText> : null}
           {draft ? (
             <View style={styles.postRow}>
               <Button label={postIssue ? "Try again" : "Post demo"} icon="send" variant="secondary" loading={status === "saving" || progress !== null} onPress={() => void post()} testID="demo-post" />

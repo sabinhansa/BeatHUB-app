@@ -92,17 +92,18 @@ describe("posting through the live adapter", () => {
     const inserted: [string, Record<string, unknown>][] = [];
     const client = {
       auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: "me" } } }, error: null }) },
-      rpc: async () => ({ data: post, error: null }),
+      rpc: async (fn: string, args: Record<string, unknown>) => { if (fn === "declare_rights_v1") inserted.push([fn, args]); return { data: post, error: null }; },
       from: (table: string) => ({ insert: async (row: Record<string, unknown>) => { inserted.push([table, row]); return { data: null, error: insertError }; } }),
     } as unknown as LiveClient;
     return { repository: createLiveSandboxRepository({ client, apiUrl: "https://api.example.test", ingestUrl: "https://ingest.example.test" }), inserted };
   }
-  const input = { id: "p1", title: "Take", caption: null, beatId: "b1", audio: ref("me/take.m4a"), video: { video: ref("me/v.mp4"), poster: ref("me/p.jpg") } };
+  const input = { id: "p1", title: "Take", caption: null, beatId: "b1", audio: ref("me/take.m4a"), video: { video: ref("me/v.mp4"), poster: ref("me/p.jpg") }, rights: { samples: "none" as const, details: null } };
 
-  test("inserts the paths under an id from the device and reads the post back", async () => {
+  test("declares the rights first, then inserts the paths under an id from the device and reads the post back", async () => {
     const { repository, inserted } = live(null);
     const created = await repository.media!.postDemo(input);
-    expect(inserted).toEqual([["demos", { id: "p1", title: "Take", caption: null, audio_path: "me/take.m4a", cover_path: null, video_path: "me/v.mp4", poster_path: "me/p.jpg", beat_id: "b1" }]]);
+    expect(inserted[0]).toEqual(["declare_rights_v1", expect.objectContaining({ target_type: "post", target_id: "p1", samples: "none" })]);
+    expect(inserted.slice(1)).toEqual([["demos", { id: "p1", title: "Take", caption: null, audio_path: "me/take.m4a", cover_path: null, video_path: "me/v.mp4", poster_path: "me/p.jpg", beat_id: "b1" }]]);
     expect(created.video).toMatchObject({ url: "https://api.example.test/storage/v1/v", width: 720, height: 1280 });
   });
 

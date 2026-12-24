@@ -11,6 +11,7 @@ import { FeedPager } from "@/src/components/feed/FeedPager";
 import { AppText, Button } from "@/src/components/ui";
 import { FeedPostCard, HubSource, LikeSource } from "@/src/components/feed/FeedPostCard";
 import { FeedEmpty, FeedError, FeedLoading } from "@/src/components/feed/FeedStates";
+import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import { PostHubSheet } from "@/src/components/feed/PostHubSheet";
 import type { Post } from "@/src/contracts/m1";
 import * as focus from "@/src/feed/focus";
@@ -52,12 +53,14 @@ function announce(message: string) {
 export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord, onSearch }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare } = useData();
+  const { withViewerState, setPostLiked, saveFromPost, unsavePost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare } = useData();
   const { user } = useApp();
   const [lane, setLane] = useState<FeedTab>(initialLane);
   const [height, setHeight] = useState(0);
   const [width, setWidth] = useState(0);
   const [hub, setHub] = useState<HubState | null>(null);
+  const [reportSubject, setReportSubject] = useState<ReportSubject | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
   const surfaces = useRef(new Map<string, View>());
   const afterDismiss = useRef<(() => void) | null>(null);
@@ -204,14 +207,12 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
       else if (outcome === "already_saved") setStatus("Already in Saved.");
       else setStatus("The source beat isn't loaded yet. Try again.");
     },
-    onReport: () => {
-      if (!hubPost) return;
-      setStatus(
-        reportPost(hubPost.id, () => setStatus("Couldn't send the report. Try again.")) === "already_reported"
-          ? "Already reported."
-          : "Reported. Thanks, we'll take a look.",
-      );
-    },
+    onReport: hubPost && hubPost.author.id !== user?.id ? () => {
+      const { id, author } = hubPost;
+      // The report sheet opens once the hub has gone: two sheets can't be up at the same time.
+      afterDismiss.current = () => { setReportSubject({ type: "post", id, person: author }); setReportOpen(true); };
+      closeHub();
+    } : undefined,
     onOpenDetails: () => {
       if (!hubPost) return;
       const target = hubPost;
@@ -314,6 +315,12 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
           onClose={closeHub}
           onDismissed={onHubDismissed}
           {...hubActions}
+        />
+        <ReportSheet
+          subject={reportSubject}
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          onDismissed={() => { if (reportSubject) focus.focusOn(surfaces.current.get(reportSubject.id)); }}
         />
         <CommentsSheet
           post={comments ? byId.get(comments.id) ?? null : null}

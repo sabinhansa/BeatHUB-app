@@ -7,6 +7,7 @@ import { createFakeLive } from "@/__tests__/support/fakeLive";
 import type { BeatFiles } from "@/src/components/producer/BeatMediaFields";
 import { usePostBeat } from "@/src/components/producer/usePostBeat";
 import type { Post } from "@/src/contracts/m1";
+import type { RightsDeclaration } from "@/src/contracts/safety";
 import { MediaUploadError, SandboxMedia } from "@/src/repositories/mediaUploads";
 import { AppProvider, useApp } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
@@ -18,7 +19,7 @@ jest.mock("@/src/media/takes", () => ({ ...jest.requireActual("@/src/media/takes
 
 const ref = (path: string) => ({ path, url: null, contentType: "audio/mp4", bytes: 1, durationSec: 5 });
 const FILES = { master: ref("m/full.wav"), preview: ref("m/preview.m4a"), audio: ref("t/audio.m4a"), avatar: ref("a/photo.jpg"), cover: ref("c/cover.jpg"), video: ref("v/video.mp4"), poster: ref("v/poster.jpg") };
-const posted = (id: string) => ({ id, kind: "demo" }) as unknown as Post;
+const posted = (id: string) => ({ id, kind: "demo", author: { id: "profile_cy" } }) as unknown as Post;
 
 async function signedIn() {
   const fake = createFakeLive({ "cy@example.com": { profileId: "profile_cy" } }, { startSignedInAs: "cy@example.com" });
@@ -93,19 +94,21 @@ test("a take whose recording is gone is refused before anything is sent", async 
   expect(media.upload).not.toHaveBeenCalled();
 });
 
+const RIGHTS: RightsDeclaration = { samples: "royalty_free", details: "Pack X" };
+
 test("a beat posts its preview, never its full file, and Try again reuses the upload and post id", async () => {
   const { view, media } = await signedIn();
   const local = (name: string) => ({ uri: `file:///${name}`, name, mimeType: "audio/wav", bytes: 1 });
   const files: BeatFiles = { sound: { file: local("beat.wav") } as BeatFiles["sound"], cover: local("cover.jpg"), video: null, previewStartSec: 3, previewLengthSec: 30 };
   const form = { title: " Blue Hour ", genre: "Trap", mood: "Dark", bpm: "120", key: "F minor", tags: "808 #night, 808", description: "", price: "", licenseType: "Premium Lease", coverAdded: true, audioAdded: true, rightsConfirmed: true } as BeatDraftInput;
   media.postBeat.mockRejectedValueOnce(new Error("lost reply"));
-  await act(async () => { expect(await view.result.current.beat.post(form, files, null)).toBeNull(); });
+  await act(async () => { expect(await view.result.current.beat.post(form, files, null, RIGHTS)).toBeNull(); });
   expect(view.result.current.beat.error).toBeTruthy();
-  await act(async () => { expect(await view.result.current.beat.post(form, files, null)).not.toBeNull(); });
+  await act(async () => { expect(await view.result.current.beat.post(form, files, null, RIGHTS)).not.toBeNull(); });
   expect(view.result.current.beat.error).toBeNull();
   expect(media.upload.mock.calls.map(([request]) => request.kind)).toEqual(["master", "cover"]);
   const [first, second] = media.postBeat.mock.calls.map(([input]) => input);
   expect(second.id).toBe(first.id);
-  expect(second).toMatchObject({ title: "Blue Hour", audio: FILES.preview, cover: FILES.cover, bpm: 120, tags: ["808", "night"] });
+  expect(second).toMatchObject({ rights: RIGHTS, title: "Blue Hour", audio: FILES.preview, cover: FILES.cover, bpm: 120, tags: ["808", "night"] });
   expect(JSON.stringify(second)).not.toContain(FILES.master.path);
 });

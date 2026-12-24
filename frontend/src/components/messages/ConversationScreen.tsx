@@ -13,8 +13,10 @@ import { Avatar, dayLabel, MESSAGES_HOME, sameDay } from "@/src/components/messa
 import { CartSheet } from "@/src/components/shop/CartSheet";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { sendProblem } from "@/src/components/messages/problems";
+import { PersonMenu } from "@/src/components/safety/PersonMenu";
+import { ReportSheet } from "@/src/components/safety/ReportSheet";
 import { useToast } from "@/src/components/ToastProvider";
-import { EmptyState, ErrorState, IconButton, LoadingState } from "@/src/components/ui";
+import { Button, EmptyState, ErrorState, IconButton, LoadingState } from "@/src/components/ui";
 import { duration, easing, exit, haptic } from "@/src/motion";
 import { beatRoute, demoRoute } from "@/src/navigation/routes";
 import { useAppActive } from "@/src/hooks/useAppActive";
@@ -63,6 +65,10 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const [sentKey, setSentKey] = useState(0);
   const [attach, setAttach] = useState(false);
   const [cart, setCart] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [reported, setReported] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
   const [answering, setAnswering] = useState<string | null>(null);
   const input = useRef<TextInput>(null);
   const seen = useRef<Set<string> | null>(null);
@@ -177,6 +183,8 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
 
   const { peer } = summary;
   const viewerId = user?.id ?? "";
+  const person = { id: peer.id, handle: peer.handle.replace(/^@/, ""), displayName: peer.name };
+  const canReport = (m: ChatMessage) => m.senderId !== viewerId && !m.removed;
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="conversation">
@@ -189,7 +197,14 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
             {typing ? "typing…" : peer.handle}
           </Animated.Text>
         </View>
+        <IconButton icon="ellipsis-horizontal" size={layout.headerIcon} label={`Options for ${peer.name}`} onPress={() => setMenu(true)} testID="conversation-menu" />
       </View>
+      {picking ? (
+        <View style={styles.picking} accessibilityLiveRegion="polite">
+          <Text style={styles.pickingText}>Tap the message to report.</Text>
+          <Button label="Cancel" variant="link" size="sm" onPress={() => setPicking(false)} testID="report-pick-cancel" />
+        </View>
+      ) : null}
 
       <FlatList
         inverted
@@ -225,6 +240,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
               position={item.position}
               animateIn={seen.current !== null && !seen.current.has(m.id) && m.createdAt > opened.current}
               onRetry={() => retry(m.id)}
+              onPick={picking && canReport(m) ? () => { setPicking(false); setReported(m.id); setReporting(true); } : undefined}
               card={a ? {
                 onOpen: () => open(a),
                 onAccept: received ? () => void answer(m, deal, "accepted") : undefined,
@@ -246,6 +262,8 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
       <Animated.View style={spacer} />
 
       <AttachSheet visible={attach} onClose={() => setAttach(false)} peerId={peer.id} peerName={peer.name.split(" ")[0]} viewerId={user?.id ?? null} onSend={(attachment) => void send({ attachment })} />
+      <PersonMenu person={person} visible={menu} onClose={() => setMenu(false)} onReportMessage={summary.thread.messages.some(canReport) ? () => setPicking(true) : undefined} />
+      <ReportSheet subject={reported ? { type: "message", id: reported, person } : null} visible={reporting} onClose={() => setReporting(false)} />
       <CartSheet visible={cart} onClose={() => setCart(false)} />
     </SafeAreaView>
   );
@@ -259,6 +277,8 @@ const styles = StyleSheet.create({
   name: { ...textStyles.heading, color: color.text },
   sub: { ...textStyles.meta, color: color.textSecondary },
   subTyping: { color: color.primary },
+  picking: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: layout.gutter },
+  pickingText: { ...textStyles.caption, color: color.textSecondary },
   list: { paddingTop: spacing.sm, paddingBottom: spacing.md },
   day: { ...textStyles.count, ...weight.medium, color: color.outline, alignSelf: "center", paddingVertical: spacing.md },
   start: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing["3xl"], paddingHorizontal: spacing["2xl"] },

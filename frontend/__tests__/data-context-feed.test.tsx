@@ -115,18 +115,21 @@ describe("local feed actions in DataContext", () => {
       expect(result.current.saveFromPost("nope")).toEqual({ outcome: "not_a_beat", beatId: null });
     });
 
-    test("reportPost records a local outcome once per post", async () => {
+    test("a report is remembered, and a block hides that person's posts until it is lifted", async () => {
       const { result } = mount();
       const page = await load(result);
       const id = page.items[0].id;
       expect(result.current.isReported(id)).toBe(false);
-      let outcome!: string;
-      act(() => { outcome = result.current.reportPost(id); });
-      expect(outcome).toBe("reported");
+      await act(() => result.current.reportContent({ type: "post", id }, "spam"));
       expect(result.current.isReported(id)).toBe(true);
-      act(() => { outcome = result.current.reportPost(id); });
-      expect(outcome).toBe("already_reported");
-      expect(result.current.reportPost("nope")).toBe("not_found");
+
+      const { author } = page.items[0];
+      const theirs = page.items.filter((post) => post.author.id === author.id).map((post) => post.id);
+      await act(() => result.current.setBlocked(author, true));
+      expect([...result.current.removedPostIds].sort()).toEqual([...theirs].sort());
+      expect(result.current.blockedPeople.map((person) => person.handle)).toEqual([author.handle]);
+      await act(() => result.current.setBlocked(author, false));
+      expect(result.current.removedPostIds.size).toBe(0);
     });
   });
 });

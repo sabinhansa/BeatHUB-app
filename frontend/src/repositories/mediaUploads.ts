@@ -3,7 +3,8 @@
 import type { Beat, Demo, MediaRef, Post } from "@/src/contracts/m1";
 import type { LocalFile } from "@/src/media/files";
 import type { Transport, TransportReply } from "@/src/media/transport";
-import { SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
+import type { RightsDeclaration } from "@/src/contracts/safety";
+import { ContentRejectedError, REJECTED_TEXT, SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
 
 export type UploadErrorCode =
   | "unsupported_media"
@@ -66,6 +67,8 @@ interface NewPost {
   audio: MediaRef;
   cover?: MediaRef | null;
   video?: { video: MediaRef; poster: MediaRef } | null;
+  /** Stored before the post, so nothing is public without it. */
+  rights: RightsDeclaration;
 }
 export interface NewBeatPost extends NewPost, Pick<Beat, "bpm" | "musicalKey" | "genre" | "mood" | "tags"> {}
 export interface NewDemoPost extends NewPost, Pick<Demo, "beatId"> {}
@@ -142,6 +145,7 @@ export function createUploader({ ingestUrl, send, accessToken, wait = pause, now
 
 /** One sentence a person can act on. */
 export function uploadMessage(cause: unknown): string {
+  if (cause instanceof ContentRejectedError) return REJECTED_TEXT;
   const code = cause instanceof MediaUploadError ? cause.code : cause instanceof SandboxRepositoryError && cause.code === "network" ? "offline" : null;
   switch (code) {
     case "unsupported_media": return "That file type isn't supported. Pick another file.";

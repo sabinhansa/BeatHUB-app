@@ -36,11 +36,12 @@ On a live session, against a local Supabase:
 | ---------------------------------------------- | ------------------------------------ | ------------------------------ |
 | Email code sign-up, sessions, account deletion | Stripe payments, refunds and payouts | Beat drafts and unposted takes |
 | Profiles, photos, follows, search              | Push delivery                        | The cart                       |
-| Posting beats, demos, videos and covers        | Sign-in email (a local mailbox)      | Feedback from testers          |
-| Drops, Following, likes, saves, comments       | Disconnecting Sign in with Apple     | Usage analytics                |
+| Posting beats, demos, videos and covers        | Sign-in email (a local mailbox)      | Usage analytics                |
+| Drops, Following, likes, saves, comments       | Disconnecting Sign in with Apple     |                                |
 | Shop listings, private files, licence PDF      |                                      |                                |
 | Chats, offers, notifications                   |                                      |                                |
 | Reporting, blocking, removing posts            |                                      |                                |
+| Feedback from testers                          |                                      |                                |
 
 The offline demo simulates all of it on the device.
 

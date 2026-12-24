@@ -16,6 +16,8 @@ export const TYPING_MS = 5_000;
 export const TYPING_EVERY_MS = 2_500;
 /** How often to look for news while the live connection is down. */
 export const POLL_MS = 20_000;
+/** A Realtime server that was asleep reports a topic as joined just before it forwards events, so look again this long after joining. */
+export const SETTLE_MS = [3_000, 15_000];
 
 export type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -82,6 +84,7 @@ export function createInboxClient({ messaging, profileId, run, newId, isMissing,
   let connected = false;
   let stopListening: (() => void) | null = null;
   let poll: ReturnType<typeof setInterval> | null = null;
+  let settling: ReturnType<typeof setTimeout>[] = [];
   const listeners = new Set<() => void>();
   /** The last position up to which nothing is missing, per opened conversation. */
   const synced = new Map<string, number>();
@@ -290,7 +293,10 @@ export function createInboxClient({ messaging, profileId, run, newId, isMissing,
         onReady: () => {
           const back = !connected;
           connected = true;
-          if (back) quietly(sync());
+          if (!back || stopped) return;
+          quietly(sync());
+          settling.forEach(clearTimeout);
+          settling = SETTLE_MS.map((ms) => setTimeout(() => quietly(sync()), ms));
         },
         onDown: () => { connected = false; },
         onMessage: ({ conversationId }) => {
@@ -318,6 +324,7 @@ export function createInboxClient({ messaging, profileId, run, newId, isMissing,
       stopListening?.();
       stopListening = null;
       if (poll) clearInterval(poll);
+      settling.forEach(clearTimeout);
       typingTimers.forEach(clearTimeout);
       typingTimers.clear();
       open.forEach(({ channel }) => channel.close());

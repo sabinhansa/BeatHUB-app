@@ -1,7 +1,7 @@
 // The live inbox without React: two accounts talking through one in-memory server.
 import { createFakeMessaging } from "@/__tests__/support/fakeMessaging";
 import { MessagingError } from "@/src/contracts/messages";
-import { createInboxClient, InboxClient, mergeMessages, POLL_MS, TYPING_MS } from "@/src/messaging/inboxClient";
+import { createInboxClient, InboxClient, mergeMessages, POLL_MS, SETTLE_MS, TYPING_MS } from "@/src/messaging/inboxClient";
 import { SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 
 const network = () => new SandboxRepositoryError("network");
@@ -116,6 +116,18 @@ test("without a live connection it looks for news by itself", async () => {
   // Requests work again, but Realtime never says so.
   await server.whileOffline(async () => { jest.advanceTimersByTime(POLL_MS); await flush(); });
   expect(Object.values(ada.getState().chats)[0].record.unread).toBe(1);
+});
+
+test("an event dropped just after connecting is caught up without another one", async () => {
+  const { server, ada, room } = await pair();
+  // Stored, but Realtime tells nobody, and the connection never goes down.
+  await server.whileOffline(() => server.forAccount("profile_bo").send({ conversationId: room, clientId: "early", text: "first", card: null }));
+  server.setOnline(true);
+  await flush();
+  expect(texts(ada, room)).toEqual([]);
+  jest.advanceTimersByTime(SETTLE_MS[0]);
+  await flush();
+  expect(texts(ada, room)).toEqual(["first"]);
 });
 
 test("older messages load a page at a time", async () => {

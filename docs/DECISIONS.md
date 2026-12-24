@@ -2,6 +2,10 @@
 
 Record new decisions here with a date, status, rationale and links to the affected contract or PR. Update superseded decisions with their replacement.
 
+## 2026-12-24 Media pipeline
+
+**Implemented locally.** One worker converts every upload. Full beat files sit in a private bucket and table that no post or listing can reference, and people hear a separately encoded preview of at most 60 seconds. The app records the voice alone and the worker mixes it over the beat, so timing can be corrected and the quality does not depend on the phone's speaker. Profile photos are public under unguessable names, everything else needs a short-lived link. [Media pipeline](media-pipeline.md)
+
 ## 2026-12-24 Accounts
 
 **Implemented locally.** Sign-up is open, with an invite-only switch for closed tests. Sign-in is an email code or Sign in with Apple, and there are no passwords. The existing access function keeps its name and now covers open accounts, so every policy follows one rule. Deletion is immediate, needs a sign-in from the last ten minutes, and also removes demos recorded on the deleted person's beats, because a demo contains the beat. Apple tokens are never stored: the app gets a fresh authorization code at deletion. [Accounts](accounts.md)

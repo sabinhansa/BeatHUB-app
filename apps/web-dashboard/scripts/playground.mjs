@@ -49,6 +49,7 @@ function printEndpoints(count, key) {
   console.log("EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live");
   console.log(`EXPO_PUBLIC_SUPABASE_URL=${localUrl(playground.api)}`);
   console.log(`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}`);
+  console.log(`EXPO_PUBLIC_BEATHUB_INGEST_URL=${localUrl(playground.ingest)}`);
   console.log("\nSeeded identities");
   for (const { email, role, access } of playgroundIdentities(count))
     console.log(`  ${email.padEnd(32)} ${role.padEnd(9)} ${access}`);

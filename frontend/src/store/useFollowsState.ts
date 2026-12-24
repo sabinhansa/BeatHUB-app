@@ -1,5 +1,5 @@
 // Follows slice of DataContext. The tap shows at once. On a live session one writer per person then
-// sends the latest wanted value until the server agrees, and a failure returns to what the server
+// sends the latest wanted value until nothing newer was tapped, and a failure returns to what the server
 // last confirmed. Fixtures keep follows in memory.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -78,11 +78,12 @@ export function useFollowsState(userId: string | undefined, live: LiveSocialSess
     const writers = writing.current;
     writers.add(id);
     void (async () => {
-      let person: Person | null = null;
+      let sent = !on;
       try {
-        while (mine === session.current && wanted.current.has(id) !== (person?.viewer.following ?? !on)) {
+        while (mine === session.current && wanted.current.has(id) !== sent) {
           const next = wanted.current.has(id);
-          person = await live.run(() => live.social.setFollowing(id, next));
+          sent = next;
+          const person = await live.run(() => live.social.setFollowing(id, next));
           if (mine !== session.current) return;
           confirmed.current = put(confirmed.current, next);
           onPerson(person);

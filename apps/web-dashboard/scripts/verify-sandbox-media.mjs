@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { key, ok, sql, url } from "./sandbox-local.mjs";
+import { key, ok, quiet, sql, url } from "./sandbox-local.mjs";
 import { trustedUpload } from "./sandbox-upload-local.mjs";
 import {
   seedBeat,
@@ -124,7 +124,7 @@ export async function verifySandboxMedia({
         bytes: artwork.length,
         durationSec: null,
       },
-      counts: { likes: 1, saves: 1, demos: 1 },
+      counts: { likes: 1, saves: 1, demos: 1, ...quiet },
       viewer: { liked: false, saved: false },
       bpm: 92,
       musicalKey: "Am",
@@ -159,7 +159,7 @@ export async function verifySandboxMedia({
   );
   assert.equal(demo.beatId, seedBeat);
   assert.equal(demo.cover?.contentType ?? null, playable ? "image/png" : null);
-  assert.deepEqual(demo.counts, { likes: 0, saves: 0, demos: 0 });
+  assert.deepEqual(demo.counts, { likes: 0, saves: 0, demos: 0, ...quiet });
   assert.deepEqual(ok(await demos(alice, seedOlderBeat)), {
     items: [],
     nextCursor: null,
@@ -421,7 +421,12 @@ export async function verifySandboxMedia({
   const viewedByBob = ok(await get(bob, newBeat.id));
   assert.deepEqual(viewedByAlice.viewer, { liked: true, saved: false });
   assert.deepEqual(viewedByBob.viewer, { liked: false, saved: true });
-  assert.deepEqual(viewedByAlice.counts, { likes: 1, saves: 1, demos: 1 });
+  assert.deepEqual(viewedByAlice.counts, {
+    likes: 1,
+    saves: 1,
+    demos: 1,
+    ...quiet,
+  });
   assert.deepEqual(viewedByBob.counts, viewedByAlice.counts);
 
   ok(await bob.from("demos").delete().eq("id", newDemo.id));

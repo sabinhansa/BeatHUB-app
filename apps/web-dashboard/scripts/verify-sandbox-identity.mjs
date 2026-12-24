@@ -4,6 +4,7 @@ import {
   client,
   key,
   ok,
+  quiet,
   redeem,
   requestCode,
   sql,
@@ -297,6 +298,7 @@ assert.deepEqual(
     likes: 1,
     saves: 1,
     demos: 1,
+    ...quiet,
   },
 );
 assert.equal(

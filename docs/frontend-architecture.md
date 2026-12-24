@@ -194,6 +194,14 @@ The older shared components `EmptyState`, `RepositoryError`, `Logo`, `ActionButt
 
 ## Profile, Beat, Record, Demo and Feedback (issue 34)
 
+**Look refresh (Dec 2026).** Where the older notes below differ, this list wins. The patterns behind it are in [ux-patterns.md](research/ux-patterns.md).
+
+- **Profile:** the handle is the header title and the avatar sits beside the stats, so posts start higher. Drafts shows only when there are drafts; Create holds Post a beat.
+- **Beat and Demo detail:** the footer is Record and License with its starting price (`licenseLabel`). A chip appears only for something else the post links, such as a kit. Landscape clips get a 16:10 hero (`isWidePost`).
+- **Beat listing:** one play control, and **Record over it first** under the player when the recorder can open that beat.
+- **Edit profile:** one line says what stays on the phone.
+
+
 Task 3A v3 rebuilt the artist and shared screens in the TikTok density: content first, one primary pill per screen, bare icon buttons, dividers and space instead of boxes, and no new tokens (every size comes from `textStyles`, `layout` and `spacing`). Each screen has loading, empty and error states and a Back or Home action, so no control is a dead end.
 
 | Screen | What it holds |
@@ -245,6 +253,9 @@ Screens use `DataContext`; only `src/repositories/mockRepository.ts` imports see
 Fixtures (`src/data/sandboxFixtures.ts`) hold 24 beats, 12 demos and six fictional profiles with timestamps spread so For You interleaves beats and demos. Beats 13 and 22 and demo 5 carry very long titles (beat 22 also a long caption) so the title step and clamps are exercised; 11 beats use bright artwork and 13 dark. The seeded ordering invariants from #17 still hold.
 
 ## Feed and post hub (issue 33)
+
+**Look refresh (Dec 2026).** The rail is Like, Comments, Save, Share and **Record**, whose filled disc opens the recorder on the post's sound (a demo uses its source beat). The product chip in the copy is the one way into the listing, so the rail no longer repeats Shop. **Follow** sits beside the creator's name until you follow them. A landscape clip plays whole over a dimmed blur of its own poster. Where the older notes below differ, this paragraph wins.
+
 
 Issue 33 rebuilt the feed to the PM TikTok review. The artwork is the hero: three text lanes at the top, the post copy on the 70% bottom scrim, a rail of exactly two bare controls, a 2 dp progress line on the bottom edge, and nothing else over the artwork. Secondary actions and metadata live one tap away in the post hub.
 

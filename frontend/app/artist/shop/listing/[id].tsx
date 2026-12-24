@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { shareInChatRoute } from "@/src/components/messages/parts";
 import { CartSheet } from "@/src/components/shop/CartSheet";
-import { CartButton, ListingArt, PlayButton } from "@/src/components/shop/common";
+import { CartButton, ListingArt } from "@/src/components/shop/common";
 import { ListingTile } from "@/src/components/shop/ListingCards";
 import { CompareSheet, LicensePicker, PackagePicker } from "@/src/components/shop/LicensePicker";
 import { FullPlayer } from "@/src/components/shop/FullPlayer";
@@ -16,8 +16,9 @@ import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, IconButton, LoadingState, ModalSheet, FooterBar } from "@/src/components/ui";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { usePulse } from "@/src/motion";
-import { profileRoute } from "@/src/navigation/routes";
+import { profileRoute, recordRoute } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
@@ -110,14 +111,7 @@ export default function ListingScreen() {
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} scrollEnabled={!scrubbing}>
         <View style={styles.hero}>
-          <View>
-            <ListingArt artwork={listing.artwork} type={listing.type} size={124} rounded={radius.lg} />
-            {win ? (
-              <View style={styles.heroPlay}>
-                <PlayButton listing={listing} size={40} tone="volt" testID="listing-play" />
-              </View>
-            ) : null}
-          </View>
+          <ListingArt artwork={listing.artwork} type={listing.type} size={96} rounded={radius.lg} />
           <View style={styles.heroText}>
             <AppText variant="title" numberOfLines={3} accessibilityLabel={listing.title}>{listing.title}</AppText>
             <Pressable onPress={() => router.push(profileRoute(listing.producerId) as Href)} accessibilityRole="link" accessibilityLabel={`Open ${listing.producerName}'s profile`} style={styles.producer} testID="listing-producer">
@@ -134,6 +128,8 @@ export default function ListingScreen() {
             <FullPlayer listing={listing} onScrubbingChange={setScrubbing} testID="listing-player" />
           </View>
         ) : null}
+
+        {listing.type === "beat" && !own ? <RecordOver beatId={listing.id} /> : null}
 
         {listing.bulkDeal ? (
           <View style={styles.deal}>
@@ -245,6 +241,18 @@ export default function ListingScreen() {
   );
 }
 
+/** Try the beat before paying for it: shown when the recorder can open this listing's beat. */
+function RecordOver({ beatId }: { beatId: string }) {
+  const router = useRouter();
+  const { load } = useBeatInfo(beatId);
+  if (load.status !== "ready") return null;
+  return (
+    <View style={styles.gutter}>
+      <Button label="Record over it first" variant="secondary" icon="mic" fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID="listing-record" />
+    </View>
+  );
+}
+
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 /** One quiet spec line under the title: type, then tempo and key where they apply. */
@@ -289,10 +297,9 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.xs, paddingRight: spacing.sm, minHeight: layout.headerHeight },
   body: { paddingBottom: layout.scrollEnd, gap: spacing.lg },
   gutter: { paddingHorizontal: layout.gutter },
-  hero: { flexDirection: "row", gap: spacing.lg, paddingHorizontal: layout.gutter, alignItems: "flex-end" },
+  hero: { flexDirection: "row", gap: spacing.lg, paddingHorizontal: layout.gutter, alignItems: "center" },
   heroText: { flex: 1, gap: 2 },
   producer: { flexDirection: "row", alignItems: "center", gap: 2, minHeight: layout.minTouch, alignSelf: "flex-start" },
-  heroPlay: { position: "absolute", right: spacing.sm, bottom: spacing.sm },
   deal: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginHorizontal: layout.gutter },
   section: { gap: spacing.md, paddingHorizontal: layout.gutter },
   sectionHead: { flexDirection: "row", alignItems: "center" },

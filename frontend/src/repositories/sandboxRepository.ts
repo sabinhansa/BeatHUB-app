@@ -2,6 +2,7 @@ import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, Prof
 import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 import type { CommentRecord, CommentThreadRecord, FeedEvent, FeedName, NewComment, Person, SearchSource, ShareChannel } from "@/src/contracts/social";
+import type { BlockedPerson, MyDecisions, ReportReason, ReportTarget, RightsDeclaration } from "@/src/contracts/safety";
 import type { ListingType } from "@/src/types/shop";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
@@ -14,7 +15,7 @@ export interface SandboxRepository {
   readonly auth?: SandboxAuth;
   /** Server-side likes and saves (docs/sandbox-reactions.md). Fixtures leave it undefined and keep local state. */
   readonly reactions?: SandboxReactions;
-  /** Server-side reports, blocks and mutes (docs/sandbox-moderation.md). Fixtures leave it undefined. */
+  /** Server-side reports, blocks and mutes (docs/safety.md). Fixtures leave it undefined. */
   readonly moderation?: SandboxModeration;
   /** Uploads and posting (docs/media-pipeline.md). Undefined on fixtures and when no ingest service is configured. */
   readonly media?: SandboxMedia;
@@ -78,11 +79,17 @@ export interface SandboxReactions {
   listSavedBeats(options?: PageOptions): Promise<Page<Beat>>;
 }
 
-export type ReportReason = "spam" | "harassment" | "inappropriate_content" | "copyright" | "other";
-
-/** Typed seam for moderation. The post hub only reports today; block and mute have no UI yet. */
+/** Reports, blocks, decisions about the viewer and rights declarations (docs/safety.md). */
 export interface SandboxModeration {
-  reportPost(postId: string, reason: ReportReason, note?: string | null): Promise<void>;
+  report(target: ReportTarget, reason: ReportReason, note?: string | null): Promise<void>;
+  listBlocked(): Promise<BlockedPerson[]>;
+  listDecisions(): Promise<MyDecisions>;
+  /** Asks a moderator to look again. Possible once per decision. */
+  appeal(decisionId: string, message: string): Promise<void>;
+  /** Everything stored about the viewer, as JSON text. */
+  exportData(): Promise<string>;
+  /** Posts carry their declaration themselves; a listing gets one here. */
+  declareListingRights(id: string, declaration: RightsDeclaration): Promise<void>;
   setBlock(targetId: string, enabled: boolean): Promise<void>;
   setMute(targetId: string, enabled: boolean): Promise<void>;
 }
@@ -107,6 +114,9 @@ export class ProfileInputError extends Error {
     this.name = "ProfileInputError";
   }
 }
+
+/** The line a form shows for a `ContentRejectedError`. */
+export const REJECTED_TEXT = "Some of your text breaks our community rules. Change it and try again.";
 
 /** Thrown when the server's language filter refuses what somebody wrote. Sending it again never helps. */
 export class ContentRejectedError extends Error {

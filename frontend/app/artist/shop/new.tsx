@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { UploadBar } from "@/src/components/media/UploadBar";
 import { soundDetail, usePickedSound } from "@/src/components/media/usePickedSound";
 import { haptic, ListingArt, PressableScale, TYPE_ICON } from "@/src/components/shop/common";
+import { RightsFields } from "@/src/components/safety/RightsFields";
 import { LicenseEditor, LicenseOptions, PriceInput } from "@/src/components/shop/LicenseEditor";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { PreviewWindowEditor } from "@/src/components/shop/PreviewWindowEditor";
@@ -19,6 +20,8 @@ import { artworkFor, SHOP_GENRES, SHOP_MOODS } from "@/src/data/shopFixtures";
 import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, priceIssue, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
 import { duration, easing, usePulse } from "@/src/motion";
 import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads";
+import { ContentRejectedError } from "@/src/repositories/sandboxRepository";
+import { EMPTY_RIGHTS, rightsIssue, toDeclaration } from "@/src/safety/rights";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius } from "@/src/theme";
 import type { ListingDraft, ListingType } from "@/src/types/shop";
@@ -60,7 +63,7 @@ const blank = (): ListingDraft => ({
 export default function PostToShop() {
   const router = useRouter();
   const routes = useShopRoutes();
-  const { media, publishListing } = useData();
+  const { media, publishListing, declareListingRights } = useData();
   const { showToast } = useToast();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<ListingDraft>(blank);
@@ -73,6 +76,9 @@ export default function PostToShop() {
     set({ fileName: file.name, previewLengthSec: lengthSec, previewStart: track ? defaultPreviewStart(track.durationSec, lengthSec) : 0 });
   });
   const [progress, setProgress] = useState<number | null>(null);
+  // Live sessions declare the rights to what they sell.
+  const [rights, setRights] = useState(EMPTY_RIGHTS);
+  const missingRights = media ? rightsIssue(rights) : null;
   const uploaded = useRef<ListingDraft | null>(null);
   const draftAudio = media ? picked.sound?.track : (draft.audioId ? mediaById(draft.audioId) : undefined) ?? FILE_AUDIO[draft.type];
   useStopPreviewOnBlur();
@@ -80,7 +86,7 @@ export default function PostToShop() {
   const audio = draft.type !== "service" && draft.type !== "midi_kit" && draft.type !== "preset" && draft.type !== "drum_kit" && draft.type !== "sample_pack";
   const detailsOk = draft.title.trim().length > 0 && (draft.fileName !== null || draft.type === "service") && draft.genre !== "";
   const priceIssues = draft.type === "beat" ? validateTiers(draft.licenses) : draft.type === "service" ? draft.packages.flatMap((p) => priceIssue(p) ?? []) : draft.freeDownload ? [] : !parsePrice(draft.price) ? ["Set a price or make it a free download."] : [priceIssue({ name: TYPE_LABEL[draft.type], priceCents: parsePrice(draft.price) ?? 0 })].flatMap((issue) => issue ?? []);
-  const canContinue = step === 0 || (step === 1 ? detailsOk : step === 2 ? true : priceIssues.length === 0);
+  const canContinue = step === 0 || (step === 1 ? detailsOk : step === 2 ? true : priceIssues.length === 0 && !missingRights);
 
   const back = () => {
     if (step > 0) return setStep(step - 1);
@@ -92,13 +98,14 @@ export default function PostToShop() {
     setPublishing(true);
     try {
       const listing = await publishListing(await withUpload());
+      if (media) await declareListingRights(listing.id, toDeclaration(rights));
       success.pulse();
       showToast("Live in the Shop", "success");
       setTimeout(() => router.replace(routes.listing(listing.id)), duration.pulse);
     } catch (cause) {
       setPublishing(false);
       setProgress(null);
-      showToast(cause instanceof MediaUploadError ? uploadMessage(cause) : "Could not publish. Your draft is still here.", "error");
+      showToast(cause instanceof MediaUploadError || cause instanceof ContentRejectedError ? uploadMessage(cause) : "Could not publish. Your draft is still here.", "error");
     }
   };
 
@@ -241,8 +248,9 @@ export default function PostToShop() {
                   </View>
                 )}
                 {draft.type === "service" ? <OptionToggles draft={draft} set={set} bulkOnly /> : null}
+                {media ? <RightsFields value={rights} onChange={setRights} disabled={publishing} testID="post-rights" /> : null}
                 {/* Guidance, not an error: Publish stays disabled until the price is set. */}
-                {priceIssues.length && draft.type !== "beat" ? <AppText variant="meta" tone="secondary">{priceIssues[0]}</AppText> : null}
+                {priceIssues.length && draft.type !== "beat" ? <AppText variant="meta" tone="secondary">{priceIssues[0]}</AppText> : missingRights ? <AppText variant="meta" tone="secondary">{missingRights}</AppText> : null}
               </>
             )}
           </Animated.View>

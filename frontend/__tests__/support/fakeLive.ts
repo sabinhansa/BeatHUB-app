@@ -2,6 +2,7 @@
 // methods over the deterministic fixture posts, with per-account state and injectable failures.
 // Tests drive the screens and DataContext through it without a network or a Supabase client.
 import type { Beat, ErrorCode, Page, Post, Profile, Session } from "@/src/contracts/m1";
+import type { BlockedPerson, MyDecisions } from "@/src/contracts/safety";
 import { FIXTURE_PROFILES, FIXTURE_VIEWER_STATE } from "@/src/data/sandboxFixtures";
 import { createFixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
 import {
@@ -41,7 +42,10 @@ export interface FakeLive {
     unlike: string[];
     save: string[];
     unsave: string[];
-    report: string[];
+    report: [string, string, string][];
+    block: [string, boolean][];
+    appeal: [string, string][];
+    declaredListings: string[];
     listSaved: number;
   };
   /** Fails the next call of a method (`like`, `save`, `listPosts`, `requestCode`, ...) with this code. */
@@ -55,7 +59,7 @@ export interface FakeLive {
   profiles: Profile[];
 }
 
-export function createFakeLive(accounts: Record<string, FakeAccount>, options: { startSignedInAs?: string; profiles?: Profile[] } = {}): FakeLive {
+export function createFakeLive(accounts: Record<string, FakeAccount>, options: { startSignedInAs?: string; profiles?: Profile[]; decisions?: MyDecisions } = {}): FakeLive {
   const profiles = options.profiles ?? [...FIXTURE_PROFILES];
   const removed = new Set<string>();
   const failures = new Map<string, { code: ErrorCode; times: number }>();
@@ -63,7 +67,9 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   const created = new Map<string, Profile>();
   const liked = new Map<string, Set<string>>();
   const saved = new Map<string, Set<string>>();
-  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, signOutEverywhere: 0, acceptTerms: [], requestDeletionCode: 0, deleted: [], like: [], unlike: [], save: [], unsave: [], report: [], listSaved: 0 };
+  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, signOutEverywhere: 0, acceptTerms: [], requestDeletionCode: 0, deleted: [], like: [], unlike: [], save: [], unsave: [], report: [], block: [], appeal: [], declaredListings: [], listSaved: 0 };
+  let blocked: BlockedPerson[] = [];
+  let decisions: MyDecisions = options.decisions ?? { strikes: 0, items: [] };
 
   let signOutGate: Promise<void> | null = null;
   const fail = (method: string) => {
@@ -245,12 +251,27 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   };
 
   const moderation: SandboxModeration = {
-    async reportPost(postId) {
+    async report(target, reason) {
       fail("report");
       requireProfile();
-      calls.report.push(postId);
+      calls.report.push([target.type, target.id, reason]);
     },
-    async setBlock() { fail("block"); },
+    async listBlocked() { fail("listBlocked"); return [...blocked]; },
+    async listDecisions() { fail("listDecisions"); return decisions; },
+    async appeal(id, message) {
+      fail("appeal");
+      calls.appeal.push([id, message]);
+      decisions = { ...decisions, items: decisions.items.map((item) => (item.id === id ? { ...item, appeal: message, appealedAt: "2026-12-24T12:00:00Z", appealUntil: null } : item)) };
+    },
+    async exportData() { fail("exportData"); return "{}"; },
+    async declareListingRights(id) { fail("declareListingRights"); calls.declaredListings.push(id); },
+    async setBlock(id, enabled) {
+      fail("block");
+      calls.block.push([id, enabled]);
+      const person = profiles.find((profile) => profile.id === id);
+      blocked = blocked.filter((entry) => entry.id !== id);
+      if (enabled && person) blocked.push({ id, handle: person.handle, displayName: person.displayName });
+    },
     async setMute() { fail("mute"); },
   };
 

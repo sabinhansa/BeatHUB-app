@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from "@/src/legal/content";
 import { createLiveSandboxRepository, LiveClient, LiveSession, mapClientError } from "@/src/repositories/liveSandboxRepository";
 import { ProfileInputError, SandboxRepositoryError, toRepoError } from "@/src/repositories/sandboxRepository";
 import { createMemorySessionStorage, createSecureSessionStorage } from "@/src/services/secureSessionStorage";
@@ -498,14 +499,30 @@ describe("live adapter: reactions and moderation (issue 42)", () => {
   it("reports, blocks and mutes use the moderation RPCs", async () => {
     const m = mock();
     const { moderation } = repoFor(m);
-    await moderation.reportPost("b1", "spam", "  note ");
+    await moderation.report({ type: "comment", id: "c1" }, "spam", "  note ");
+    await moderation.declareListingRights("l1", { samples: "cleared", details: "Song X" });
     await moderation.setBlock("u1", true);
     await moderation.setMute("u1", false);
     expect(m.calls.rpc).toEqual([
-      ["report_post_v1", { post_id: "b1", reason_code: "spam", note: "  note " }],
+      ["report_content_v1", { target_type: "comment", target_id: "c1", reason_code: "spam", note: "  note " }],
+      ["declare_rights_v1", { target_type: "listing", target_id: "l1", samples: "cleared", sample_details: "Song X", terms_version: LEGAL_VERSION }],
       ["set_block_v1", { target_id: "u1", enabled: true }],
       ["set_mute_v1", { target_id: "u1", enabled: false }],
     ]);
+  });
+
+  it("lists blocked people without muted ones", async () => {
+    const m = mock();
+    const person = { id: "u1", handle: "ana", displayName: "Ana" };
+    m.state.rpcReply = () => ({ data: [{ ...person, relationship: "block" }, { ...person, id: "u2", relationship: "mute" }], error: null });
+    expect(await repoFor(m).moderation.listBlocked()).toEqual([person]);
+  });
+
+  it("a refused appeal does not end the session", async () => {
+    const m = mock();
+    m.state.rpcReply = () => ({ data: null, error: { code: "22023", message: "appeal_closed", status: 400 } });
+    expect(await codeOf(repoFor(m).moderation.appeal("d1", "Please"))).toEqual({ code: "not_found", retryable: false });
+    expect(m.calls.signOut).toBe(0);
   });
 });
 

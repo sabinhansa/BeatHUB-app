@@ -11,7 +11,9 @@ import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { GridTile, ProfileGrid } from "@/src/components/profile/ProfileGrid";
 import { ProfileSettingsSheet } from "@/src/components/profile/ProfileSettingsSheet";
 import { ProfileTabs, ProfileTabSpec } from "@/src/components/profile/ProfileTabs";
+import { PersonMenu } from "@/src/components/safety/PersonMenu";
 import { ListingArt } from "@/src/components/shop/common";
+import { useToast } from "@/src/components/ToastProvider";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
 import { usePressScale, usePulse, useStaggeredEntrance } from "@/src/motion";
@@ -149,6 +151,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user } = useApp();
+  const { showToast } = useToast();
   const data = useData();
   const { ready, error, refresh, demos, beats, savedPosts, viewerProfile, getProfile, profilePosts, isFollowing, setFollowing } = data;
   const { purchases, listingsByProducer, getListing, loadProfile } = data;
@@ -159,6 +162,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const [tab, setTab] = useState<ProfileTab>(() => toTab(initialTab, tabs));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [linksOpen, setLinksOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const settingsRef = useRef<View>(null);
   const followPulse = usePulse();
   const scroll = useRef<ScrollView>(null);
@@ -289,6 +293,19 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
 
   const back = onBack ?? (() => router.back());
 
+  const blocked = own ? undefined : data.blockedPeople.find((person) => person.id === id);
+  if (blocked) {
+    const unblock = () => {
+      data.setBlocked(blocked, false).then(() => loadProfile?.(id), () => showToast(`Couldn't unblock @${blocked.handle}. Try again.`, "error"));
+    };
+    return (
+      <View style={styles.root} testID="public-profile-blocked">
+        <Header inset onBack={back} />
+        <EmptyState icon="ban-outline" title={`You blocked @${blocked.handle}`} message="You don't see each other's posts, comments or messages." action={{ label: "Unblock", onPress: unblock, testID: "profile-unblock" }} />
+      </View>
+    );
+  }
+
   if (!own && !profile && (status === "loading" || status === "error")) {
     return (
       <View style={styles.root} testID="public-profile-pending">
@@ -314,7 +331,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
       <IconButton icon="menu-outline" size={layout.headerIcon} label="Settings" onPress={() => setSettingsOpen(true)} testID="profile-settings-open" />
     </View>
   ) : (
-    <IconButton icon="share-outline" size={layout.headerIcon} label="Share profile" onPress={() => void share()} testID="profile-share" />
+    <IconButton icon="ellipsis-horizontal" size={layout.headerIcon} label={`Options for ${name}`} onPress={() => setMenuOpen(true)} testID="profile-menu" />
   );
 
   const empty = () => {
@@ -493,7 +510,9 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           />
           <EditLinksSheet visible={linksOpen} onClose={() => setLinksOpen(false)} />
         </>
-      ) : null}
+      ) : (
+        <PersonMenu person={{ id, handle, displayName: name }} visible={menuOpen} onClose={() => setMenuOpen(false)} onShare={() => void share()} />
+      )}
     </View>
   );
 }

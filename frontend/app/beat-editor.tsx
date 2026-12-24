@@ -11,6 +11,7 @@ import { BeatFiles, BeatMediaFields, NO_FILES } from "@/src/components/producer/
 import { usePostBeat } from "@/src/components/producer/usePostBeat";
 import { BeatThumb, COVER_PREFIX } from "@/src/components/producer/BeatThumb";
 import { FormField } from "@/src/components/producer/FormField";
+import { RightsFields } from "@/src/components/safety/RightsFields";
 import { LicenseEditor, LicenseOptions } from "@/src/components/shop/LicenseEditor";
 import { Toggle } from "@/src/components/shop/common";
 import { useToast } from "@/src/components/ToastProvider";
@@ -18,6 +19,7 @@ import { defaultLicenseTiers, validateTiers } from "@/src/data/shopPricing";
 import type { LicenseTier } from "@/src/types/shop";
 import { AppText, Button, Chip, FadeScroll, Header, LoadingState, FooterBar } from "@/src/components/ui";
 import { beatRoute, ROUTES } from "@/src/navigation/routes";
+import { EMPTY_RIGHTS, rightsIssue, toDeclaration } from "@/src/safety/rights";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { BeatDraftInput } from "@/src/types";
@@ -78,6 +80,8 @@ export default function BeatEditor() {
   const poster = usePostBeat();
   const [files, setFiles] = useState<BeatFiles>(NO_FILES);
   const [selling, setSelling] = useState(false);
+  const [rights, setRights] = useState(EMPTY_RIGHTS);
+  const [rightsError, setRightsError] = useState<string | null>(null);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.artistProfile as Href));
   if (sessionReady && !user) return <Redirect href={ROUTES.welcome} />;
@@ -110,11 +114,13 @@ export default function BeatEditor() {
   };
 
   const post = async () => {
-    const found = validateBeatDraft({ ...form, coverAdded: true, audioAdded: files.sound !== null }, true);
+    const found = validateBeatDraft({ ...form, coverAdded: true, audioAdded: files.sound !== null, rightsConfirmed: true }, true);
+    const missing = rightsIssue(rights);
     setErrors(found);
+    setRightsError(missing);
     setFailed(false);
-    if (Object.values(found).some(Boolean)) return;
-    const result = await poster.post(form, files, selling ? { licenses: tiers, options: licenseOptions } : null);
+    if (missing || Object.values(found).some(Boolean)) return;
+    const result = await poster.post(form, files, selling ? { licenses: tiers, options: licenseOptions } : null, toDeclaration(rights));
     if (!result) return;
     track("beat_submission_created", { beatId: result.id, draft: false, editing: Boolean(existing) });
     showToast(selling ? "Your beat is live and in the Shop." : "Your beat is live.", "success");
@@ -157,8 +163,7 @@ export default function BeatEditor() {
             <FormField label="Caption" value={form.description} onChange={(value) => update("description", value)} placeholder="Say something about it" multiline maxLength={500} testID="editor-caption" />
             <Toggle label="Sell it in the Shop" hint="Pick the licenses people can buy" value={selling} onChange={setSelling} disabled={posting} testID="editor-sell" />
             {selling ? <LicenseEditor tiers={tiers} onChange={setTiers} options={licenseOptions} onOptionsChange={setLicenseOptions} /> : null}
-            <Toggle label="I have the rights to this beat" hint="I made it, or everyone who did agreed" value={form.rightsConfirmed} onChange={(value) => update("rightsConfirmed", value)} disabled={posting} testID="editor-rights" />
-            {errors.rightsConfirmed ? <AppText variant="meta" tone="error" accessibilityRole="alert">{errors.rightsConfirmed}</AppText> : null}
+            <RightsFields value={rights} onChange={(next) => { setRights(next); setRightsError(null); }} disabled={posting} error={rightsError} testID="editor-rights" />
           </>
         ) : (
           <>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { Moderation } from "@/components/moderation";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,7 +20,8 @@ type Tab =
   | "producers"
   | "beats"
   | "approved"
-  | "invites";
+  | "invites"
+  | "moderation";
 type WaitlistStatus = "new" | "contacted" | "accepted" | "rejected";
 
 interface ArtistRow {
@@ -128,6 +130,29 @@ function AdminPage() {
     if (error) setAuthErr(error.message);
   }
 
+  // Moderating needs a session from an email code (docs/safety.md).
+  const [code, setCode] = useState<string | null>(null);
+  async function sendCode() {
+    setAuthErr(null);
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false },
+    });
+    if (error) setAuthErr(error.message);
+    else setCode("");
+  }
+  async function useCode(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthErr(null);
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token: (code ?? "").trim(),
+      type: "email",
+    });
+    if (error) setAuthErr(error.message);
+    else setCode(null);
+  }
+
   return (
     <div className="min-h-screen">
       <SiteNav />
@@ -147,7 +172,47 @@ function AdminPage() {
           <p className="mt-8 text-sm text-muted-foreground">Loading…</p>
         )}
 
-        {authState === "signed-out" && (
+        {authState === "signed-out" && code !== null && (
+          <form
+            onSubmit={useCode}
+            className="mt-8 max-w-sm rounded-2xl border border-border bg-card p-6"
+          >
+            <h2 className="font-display text-lg font-semibold">
+              Enter the code
+            </h2>
+            <label className="mt-4 block text-sm">
+              We sent a 6 digit code to {email}
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                className="mt-1 w-full rounded-lg border border-border bg-input/40 px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+            </label>
+            {authErr && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {authErr}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="mt-4 w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => setCode(null)}
+              className="mt-3 w-full text-sm text-muted-foreground"
+            >
+              Back
+            </button>
+          </form>
+        )}
+
+        {authState === "signed-out" && code === null && (
           <form
             onSubmit={signIn}
             className="mt-8 max-w-sm rounded-2xl border border-border bg-card p-6"
@@ -177,6 +242,14 @@ function AdminPage() {
               className="mt-4 w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
             >
               Sign in
+            </button>
+            <button
+              type="button"
+              disabled={!email}
+              onClick={sendCode}
+              className="mt-3 w-full rounded-full border border-border px-4 py-2.5 text-sm disabled:opacity-50"
+            >
+              Email me a code instead
             </button>
             <p className="mt-3 text-xs text-muted-foreground">
               Need access? Create your account in Supabase Auth and grant
@@ -402,6 +475,7 @@ function AdminTables() {
     { id: "beats", label: "Beat submissions", count: beats.length },
     { id: "approved", label: "Approved beats", count: approvedBeats.length },
     { id: "invites", label: "Invites", count: invites.length },
+    { id: "moderation", label: "Moderation" },
   ];
 
   const showFilters =
@@ -504,7 +578,9 @@ function AdminTables() {
       )}
 
       {err && <p className="mt-4 text-sm text-destructive">{err}</p>}
-      {loading ? (
+      {tab === "moderation" ? (
+        <Moderation onSignOut={() => supabase.auth.signOut()} />
+      ) : loading ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading…</p>
       ) : tab === "dashboard" ? (
         <DashboardView

@@ -24,7 +24,7 @@ export interface RailButtonProps {
   active?: boolean;
   /** Fill colour of the active glyph. Defaults to cyan. */
   activeColor?: string;
-  /** Draw the glyph inside a solid cyan disc (the rail's one commercial action). */
+  /** Draw the glyph inside a solid cyan disc (the rail's one main action). */
   emphasis?: boolean;
   accessibilityValue?: string;
   accessibilityHint?: string;
@@ -108,7 +108,7 @@ interface FeedRailProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** The right-hand column: like, comments, save, share, then License on beats. Thumb-near, top to bottom by frequency. */
+/** The right-hand column: like, comments, save, share, then Record. Thumb-near, with the filled action closest to the thumb. */
 export function FeedRail({ actions, bottom, testID, likeRef, onLikeAnchor, style }: FeedRailProps) {
   return (
     <Animated.View

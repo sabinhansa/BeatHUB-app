@@ -84,7 +84,7 @@ describe("post copy: creator, product, caption (lane S social post model)", () =
     expect(screen.getByTestId(`feed-caption-${long.id}`)).toHaveProp("numberOfLines", 2);
   });
 
-  test("an attached product shows as a chip above the caption and a Shop rail action, both opening the listing", () => {
+  test("an attached product shows as one chip above the caption that opens the listing; the rail does not repeat it", () => {
     const onOpenProduct = jest.fn();
     card(SHORT_BEAT, { product: LISTING, onOpenProduct });
     const chip = screen.getByTestId(`feed-product-${SHORT_BEAT.id}`);
@@ -92,15 +92,34 @@ describe("post copy: creator, product, caption (lane S social post model)", () =
     expect(chip).toHaveTextContent(new RegExp(`${LISTING.title}.*Drum kit`));
     fireEvent.press(chip);
     expect(onOpenProduct).toHaveBeenLastCalledWith(LISTING.id);
-    fireEvent.press(screen.getByRole("button", { name: "Shop" }));
-    expect(onOpenProduct).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("button", { name: "License" })).toBeNull();
-  });
-
-  test("no product: no chip and no Shop action", () => {
+    expect(screen.queryByRole("button", { name: "Shop" })).toBeNull();
+    screen.unmount();
     card(SHORT_BEAT, { product: null });
     expect(screen.queryByTestId(`feed-product-${SHORT_BEAT.id}`)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Shop" })).toBeNull();
+  });
+
+  test("Record sits on the rail of every post, with or without a product", () => {
+    const onRecord = jest.fn();
+    card(LONG_DEMO, { product: null, onRecord });
+    fireEvent.press(screen.getByRole("button", { name: "Record" }));
+    expect(onRecord).toHaveBeenCalledWith(LONG_DEMO);
+  });
+
+  test("Follow confirms in place, can be undone, and is gone for people you follow and on your own posts", () => {
+    const onFollow = jest.fn();
+    const props = { onFollow, onTogglePlay: noop, onLike: noop, onOpenHub: noop, onGestureLock: noop, registerSurface: noop, height: 760, bottomInset: 0, playing: true, reduceMotion: false };
+    const view = render(<FeedPostCard post={SHORT_BEAT} active following={false} {...props} />);
+    fireEvent.press(screen.getByRole("button", { name: `Follow ${SHORT_BEAT.author.displayName}` }));
+    expect(onFollow).toHaveBeenLastCalledWith(SHORT_BEAT.author.id, true);
+    view.rerender(<FeedPostCard post={SHORT_BEAT} active following {...props} />);
+    fireEvent.press(screen.getByRole("button", { name: `Following ${SHORT_BEAT.author.displayName}` }));
+    expect(onFollow).toHaveBeenLastCalledWith(SHORT_BEAT.author.id, false);
+    view.unmount();
+    render(<FeedPostCard post={SHORT_BEAT} active following {...props} />);
+    expect(screen.queryByTestId(`feed-follow-${SHORT_BEAT.id}`)).toBeNull();
+    screen.unmount();
+    render(<FeedPostCard post={SHORT_BEAT} active following={undefined} {...props} />);
+    expect(screen.queryByTestId(`feed-follow-${SHORT_BEAT.id}`)).toBeNull();
   });
 
   test("video posts render the player with its poster; audio posts render artwork", () => {
@@ -108,8 +127,9 @@ describe("post copy: creator, product, caption (lane S social post model)", () =
     expect(screen.getByTestId("feed-video-v_0913", { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId("feed-poster-v_0913", { includeHiddenElements: true })).toHaveProp("resizeMode", "cover");
     screen.unmount();
-    card(LONG_DEMO); // landscape clip: letterboxed
+    card(LONG_DEMO); // landscape clip: whole, over a blur of its own poster
     expect(screen.getByTestId("feed-poster-v_they_upset", { includeHiddenElements: true })).toHaveProp("resizeMode", "contain");
+    expect(screen.getByTestId("feed-backdrop-v_they_upset", { includeHiddenElements: true })).toHaveProp("resizeMode", "cover");
   });
 
   test("text scales with the system setting: no copy disables font scaling", () => {

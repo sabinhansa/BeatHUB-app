@@ -287,6 +287,22 @@ export class MockRepository {
     if (!(await this.store.setItem(userKeys(userId).messages, threads))) throw new Error("Couldn't store your messages.");
     return threads;
   }
+
+  // Accounts ---------------------------------------------------------------------------------
+  /** Removes everything this device stored for a deleted account. */
+  async forgetUser(userId: string): Promise<void> {
+    for (const key of [...Object.values(userKeys(userId)), profileKey(userId, "artist"), profileKey(userId, "producer")]) {
+      await this.store.removeItem(key);
+    }
+    const drop = async <Item,>(key: string, mine: (item: Item) => boolean) => {
+      const items = await this.store.getItem<Item[] | null>(key, null);
+      if (items?.some(mine)) await this.store.setItem(key, items.filter((item) => !mine(item)));
+    };
+    await drop<Beat>(GLOBAL_KEYS.beats, (beat) => beat.producerId === userId);
+    await drop<{ userId: string }>(GLOBAL_KEYS.feedback, (entry) => entry.userId === userId);
+    await drop<{ userId: string }>(GLOBAL_KEYS.analytics, (entry) => entry.userId === userId);
+    await drop<PostComment>(GLOBAL_KEYS.comments, (comment) => comment.authorId === userId);
+  }
 }
 
 export interface CommentsSnapshot {

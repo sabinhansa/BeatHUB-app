@@ -16,9 +16,10 @@ import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
 import { usePressScale, usePulse, useStaggeredEntrance } from "@/src/motion";
 import { beatEditorRoute, beatRoute, demoRoute, messagesWithPath, ROUTES } from "@/src/navigation/routes";
+import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius, spacing } from "@/src/theme";
+import { avatar, color, layout, radius, spacing } from "@/src/theme";
 import type { Listing } from "@/src/types/shop";
 
 export type ProfileTab = "posts" | "shop" | "saved" | "purchases";
@@ -55,7 +56,7 @@ function Stat({ value, label, testID }: { value: number; label: string; testID: 
   );
 }
 
-/** A platform button in the Listen on row: the platform glyph in a 44 dp circle, press scale. */
+/** A platform button in the music links row: the platform glyph in a 44 dp circle, press scale. */
 function PlatformButton({ icon, label, onPress, testID }: { icon: keyof typeof MaterialCommunityIcons.glyphMap; label: string; onPress: () => void; testID: string }) {
   const press = usePressScale();
   return (
@@ -83,8 +84,8 @@ function AddLinks({ onPress }: { onPress: () => void }) {
 interface DraftItem {
   id: string;
   title: string;
-  /** Feed artwork seed; omitted for the "Post a beat" chip, which shows a plus. */
-  artId?: string;
+  /** Feed artwork seed. */
+  artId: string;
   detail: string;
   label: string;
   onPress: () => void;
@@ -105,8 +106,8 @@ function DraftChip({ draft, index }: { draft: DraftItem; index: number }) {
         testID={`profile-draft-${draft.id}`}
       >
         <Animated.View style={[styles.draft, press.style]}>
-          <View style={[styles.draftThumb, !draft.artId && styles.draftNew]} accessible={false}>
-            {draft.artId ? <FeedArtwork id={draft.artId} /> : <Ionicons name="add" size={22} color={color.onPrimary} />}
+          <View style={styles.draftThumb} accessible={false}>
+            <FeedArtwork id={draft.artId} />
           </View>
           <View style={styles.draftText}>
             <AppText variant="meta" numberOfLines={1}>{draft.title}</AppText>
@@ -138,8 +139,8 @@ function StoreRow({ title, detail, onPress }: { title: string; detail: string; o
 }
 
 /**
- * The one Profile screen. Everybody has the same kind of profile: a creator header (generated
- * avatar, name, handle, followers / following / plays, bio, the Listen on row of music links),
+ * The one Profile screen. Everybody has the same kind of profile: a compact creator
+ * header (handle, avatar beside followers / following / plays, name, bio, music links),
  * then content tabs with one sliding indicator: Posts (beats and demos together, newest first),
  * Shop (their listings), and on your own profile Saved and Purchases. Your own profile has Edit and
  * Share, a Drafts row and Settings; anyone else's (`profileId`) is read-only with Follow and Message.
@@ -160,6 +161,8 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const [linksOpen, setLinksOpen] = useState(false);
   const settingsRef = useRef<View>(null);
   const followPulse = usePulse();
+  const scroll = useRef<ScrollView>(null);
+  useScrollToTopOnTabPress(() => scroll.current?.scrollTo({ y: 0, animated: true }));
 
   const profile = own ? null : getProfile(id);
   const name = own ? viewerProfile.displayName ?? user?.name ?? "You" : profile?.displayName ?? "";
@@ -171,7 +174,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
   const followingCount = own ? viewerProfile.following : profile?.following ?? 0;
   const plays = own ? viewerProfile.plays : profile?.plays ?? 0;
 
-  // Your drafts: beats that are not live yet (draft or in review) and demo drafts, after a Post a beat chip.
+  // Your drafts: beats that are not live yet (draft or in review) and demo drafts.
   const drafts: DraftItem[] = useMemo(() => {
     if (!own) return [];
     const beatDrafts: DraftItem[] = beats
@@ -194,10 +197,8 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
         label: `Resume draft on ${demo.beatTitle}, ${demo.durationLabel}`,
         onPress: () => router.push(demoRoute(demo.id) as Href),
       }));
-    const post: DraftItem = { id: "new-beat", title: "Post a beat", detail: "New draft", label: "Post a beat", onPress: () => router.push(beatEditorRoute() as Href) };
-    return [post, ...[...beatDrafts, ...demoDrafts].slice(0, MAX_DRAFTS)];
+    return [...beatDrafts, ...demoDrafts].slice(0, MAX_DRAFTS);
   }, [beats, demos, own, router, user?.id]);
-  const hasDrafts = drafts.length > 1;
 
   // Posts: published beats and demos together, newest first. Your own add the demos you posted.
   const posts: GridTile[] = useMemo(() => {
@@ -344,8 +345,9 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
           <EmptyState
             icon="musical-notes-outline"
             title="No posts yet"
-            message="Post a beat now, or record a demo over one from the feed."
+            message="Record a demo over a beat from the feed, or post your own."
             action={{ label: "Find a beat", onPress: () => router.navigate(ROUTES.artistFeed), testID: "profile-posts-empty-home" }}
+            secondaryAction={{ label: "Post a beat", onPress: () => router.push(beatEditorRoute() as Href), testID: "profile-posts-empty-new" }}
             fill={false}
             testID="profile-posts-empty"
           />
@@ -371,9 +373,9 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
     const tiles = tab === "saved" ? saved : tab === "purchases" ? bought : tab === "shop" ? shop : posts;
     return (
       <>
-        {tab === "posts" && own ? (
+        {tab === "posts" && drafts.length > 0 ? (
           <View style={styles.drafts} testID="profile-drafts">
-            {hasDrafts ? <AppText variant="meta" tone="secondary" style={styles.draftsLabel}>Drafts</AppText> : null}
+            <AppText variant="meta" tone="secondary" style={styles.draftsLabel}>Drafts</AppText>
             <FadeScroll contentContainerStyle={styles.draftsRow}>
               {drafts.map((draft, index) => (
                 <DraftChip key={draft.id} draft={draft} index={index} />
@@ -397,24 +399,21 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
 
   return (
     <View style={styles.root} testID={own ? "profile" : "public-profile"}>
-      <Header inset onBack={own && !profileId ? undefined : back} right={headerRight} />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Header inset title={handle ? `@${handle}` : undefined} onBack={own && !profileId ? undefined : back} right={headerRight} />
+      <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.identity}>
-          <ProfileAvatar name={name} seed={handle} uri={own ? viewerProfile.avatarUri : profile?.avatarUri} testID="profile-avatar" />
-          <View style={styles.names}>
-            <AppText variant="title" numberOfLines={1} testID="profile-name">{name}</AppText>
-            <AppText variant="caption" tone="secondary" numberOfLines={1} testID="profile-handle">@{handle}</AppText>
+          <View style={styles.top}>
+            <ProfileAvatar name={name} seed={handle} uri={own ? viewerProfile.avatarUri : profile?.avatarUri} size={avatar.xl} testID="profile-avatar" />
+            <View style={styles.stats} testID="profile-stats">
+              <Stat value={followers} label="Followers" testID="profile-followers" />
+              <Stat value={followingCount} label="Following" testID="profile-following" />
+              <Stat value={plays} label="Plays" testID="profile-plays" />
+            </View>
           </View>
-
-          <View style={styles.stats} testID="profile-stats">
-            <Stat value={followers} label="Followers" testID="profile-followers" />
-            <Stat value={followingCount} label="Following" testID="profile-following" />
-            <Stat value={plays} label="Plays" testID="profile-plays" />
+          <View style={styles.about}>
+            <AppText variant="heading" numberOfLines={1} testID="profile-name">{name}</AppText>
+            {bio ? <AppText variant="body" tone="secondary" numberOfLines={3} testID="profile-bio">{bio}</AppText> : null}
           </View>
-
-          {bio ? (
-            <AppText variant="caption" align="center" numberOfLines={3} style={styles.bio} testID="profile-bio">{bio}</AppText>
-          ) : null}
 
           {own ? (
             <View style={styles.actions}>
@@ -447,23 +446,20 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
             </View>
           )}
 
-          <View style={styles.listen} testID="profile-links">
-            {links.length ? <AppText variant="meta" tone="secondary">Listen on</AppText> : null}
-            {links.length ? (
-              <View style={styles.platforms}>
-                {links.map(({ spec, url }) => (
-                  <PlatformButton key={spec.key} icon={spec.icon} label={spec.label} onPress={() => void openMusicLink(spec.key, url)} testID={`profile-link-${spec.key}`} />
-                ))}
-                {own ? (
-                  <Pressable onPress={() => setLinksOpen(true)} accessibilityRole="button" accessibilityLabel="Edit links" style={styles.editLinks} testID="profile-links-edit">
-                    <Ionicons name="create-outline" size={20} color={color.textSecondary} />
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : own ? (
-              <AddLinks onPress={() => setLinksOpen(true)} />
-            ) : null}
-          </View>
+          {links.length ? (
+            <View style={styles.platforms} testID="profile-links">
+              {links.map(({ spec, url }) => (
+                <PlatformButton key={spec.key} icon={spec.icon} label={spec.label} onPress={() => void openMusicLink(spec.key, url)} testID={`profile-link-${spec.key}`} />
+              ))}
+              {own ? (
+                <Pressable onPress={() => setLinksOpen(true)} accessibilityRole="button" accessibilityLabel="Edit links" style={styles.editLinks} testID="profile-links-edit">
+                  <Ionicons name="create-outline" size={20} color={color.textSecondary} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : own ? (
+            <AddLinks onPress={() => setLinksOpen(true)} />
+          ) : null}
         </View>
 
         <ProfileTabs tabs={tabs} value={tab} onChange={setTab} />
@@ -491,24 +487,22 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.canvas },
   content: { paddingBottom: layout.scrollEnd },
-  identity: { alignItems: "center", paddingHorizontal: layout.gutter, paddingBottom: spacing.lg, gap: spacing.md },
-  names: { alignItems: "center", gap: 2, maxWidth: "100%" },
-  stats: { flexDirection: "row", alignSelf: "stretch", justifyContent: "center", gap: spacing.xl },
-  stat: { alignItems: "center", minWidth: 72 },
-  bio: { maxWidth: 320, color: color.text },
+  identity: { paddingTop: spacing.xs, paddingHorizontal: layout.gutter, paddingBottom: spacing.lg, gap: spacing.md },
+  top: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
+  stats: { flex: 1, flexDirection: "row", justifyContent: "space-between" },
+  stat: { flex: 1, alignItems: "center" },
+  about: { gap: 2 },
   actions: { flexDirection: "row", alignSelf: "stretch", gap: spacing.sm },
   action: { flex: 1 },
-  listen: { alignSelf: "stretch", alignItems: "center", gap: spacing.sm },
-  platforms: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md },
+  platforms: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   platform: { width: layout.minTouch, height: layout.minTouch, borderRadius: layout.minTouch / 2, alignItems: "center", justifyContent: "center", backgroundColor: color.panel },
-  addLinks: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 36, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: layout.controlBorder, borderColor: color.divider, borderStyle: "dashed" },
+  addLinks: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 36, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: color.panel },
   editLinks: { width: layout.minTouch, height: layout.minTouch, alignItems: "center", justifyContent: "center" },
   drafts: { paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
   draftsLabel: { paddingHorizontal: layout.gutter },
   draftsRow: { paddingHorizontal: layout.gutter, gap: spacing.sm },
   draft: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: layout.minTouch + 4, paddingLeft: spacing.xs, paddingRight: spacing.md, borderRadius: radius.md, backgroundColor: color.panel, maxWidth: 200 },
   draftThumb: { width: 40, height: 40, borderRadius: radius.sm, overflow: "hidden", backgroundColor: color.panel },
-  draftNew: { alignItems: "center", justifyContent: "center", backgroundColor: color.primary },
   draftText: { flexShrink: 1 },
   store: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   storeRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: spacing.md },

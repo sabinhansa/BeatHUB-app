@@ -53,7 +53,6 @@ export function ProfileTabs<Key extends string>({ tabs, value, onChange }: { tab
         })}
       </View>
       {width ? <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} testID="profile-tab-indicator" /> : null}
-      <View style={styles.rule} />
     </View>
   );
 }
@@ -63,5 +62,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row" },
   tab: { flex: 1, minHeight: layout.minTouch, alignItems: "center", justifyContent: "center" },
   indicator: { position: "absolute", left: 0, bottom: 0, width: INDICATOR, height: 2, borderRadius: 1, backgroundColor: color.text, zIndex: 1 },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: color.divider },
 });

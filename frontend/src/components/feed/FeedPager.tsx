@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, StyleSheet, ViewToken } from "react-native";
 
+import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import type { Post } from "@/src/contracts/m1";
 
 export interface FeedPagerRenderInfo {
@@ -61,6 +62,9 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
     setActiveId(postsRef.current[0]?.id ?? null);
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [listKey]);
+
+  // Tapping Home on Home returns to the newest post.
+  useScrollToTopOnTabPress(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }));
 
   const setGestureLock = useCallback((value: boolean) => setLocked(value), []);
 

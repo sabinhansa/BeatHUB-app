@@ -174,4 +174,11 @@ describe("Create menu (one menu for everybody)", () => {
     fireEvent.press(screen.getByText("Post a beat"));
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/beat-editor", params: {} }), { timeout: 6000 });
   });
+
+  test("Record a demo opens the beat picker, not a beat chosen for you", async () => {
+    await wrap(<CreateButton />);
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Create" })); });
+    fireEvent.press(await screen.findByText("Record a demo"));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith("/record"), { timeout: 6000 });
+  });
 });

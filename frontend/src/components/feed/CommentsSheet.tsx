@@ -249,6 +249,8 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
                   multiline
                   maxLength={COMMENT_MAX_LENGTH + 40}
                   style={styles.input}
+                  // Web gives a multiline field two rows; one line keeps the composer slim like native.
+                  numberOfLines={Platform.OS === "web" ? 1 : undefined}
                   returnKeyType="send"
                   blurOnSubmit
                   onSubmitEditing={() => void send()}

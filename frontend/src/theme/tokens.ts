@@ -7,6 +7,8 @@ export const color = {
   canvas: palette.black,
   panel: palette.slate,
   overlay: tone.deep,
+  /** Fill of a secondary button: one step above panel, so it reads on canvas and on cards without an outline. */
+  raised: tone.raised,
   selected: tone.selected,
   selectedIconBackground: "rgba(0, 180, 240, 0.16)",
   text: palette.white,

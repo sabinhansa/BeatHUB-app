@@ -54,7 +54,47 @@ export class ProfileInputError extends Error {
   }
 }
 
+/** What the app gets back from the system Sign in with Apple sheet. */
+export interface AppleCredential {
+  /** Apple's stable id for this person, used to check that a confirmation comes from the same Apple account. */
+  appleUserId: string;
+  identityToken: string;
+  /** The raw nonce. Apple signed its hash into the token. */
+  nonce: string;
+  /** Single use, five minutes. Lets the server disconnect the app from Apple on deletion. */
+  authorizationCode: string | null;
+  /** Only sent the first time somebody uses Apple with this app. */
+  fullName: string | null;
+}
+
+export interface AccountInfo {
+  email: string | null;
+  /** The account can confirm with Apple. */
+  apple: boolean;
+}
+
+/** Fresh proof that the person deleting the account owns it. */
+export type DeletionProof = { kind: "code"; code: string } | { kind: "apple"; credential: AppleCredential };
+
 export interface SandboxAuth {
+  /** Signs in or signs up with Apple. Resolves like `verifyCode`. */
+  signInWithApple(credential: AppleCredential): Promise<Session>;
+  /** Whether a handle is free, allowed and well formed. Your own handle counts as free. */
+  handleAvailable(handle: string): Promise<boolean>;
+  /** Records which version of the terms this account accepted. */
+  acceptTerms(version: string): Promise<void>;
+  /** The email and sign-in methods of the account on this device, or null when signed out. */
+  account(): Promise<AccountInfo | null>;
+  /** Emails a code to the account's own address, to confirm deletion. */
+  requestDeletionCode(): Promise<void>;
+  /**
+   * Deletes the account for good. A failure after the proof was accepted can be retried with the
+   * same proof. `appleDisconnected` is false when the person still has to remove the app in their
+   * Apple account settings, and null when Apple was not involved.
+   */
+  deleteAccount(proof: DeletionProof): Promise<{ appleDisconnected: boolean | null }>;
+  /** Ends every session of this account, on every device. */
+  signOutEverywhere(): Promise<void>;
   /** Sends a one-time code to an allowlisted address. */
   requestCode(email: string): Promise<void>;
   /** Redeems the code and returns the resulting session (`signed_in`, `denied`, or `signed_out` while a profile is still required). */

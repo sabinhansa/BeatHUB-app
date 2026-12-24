@@ -3,7 +3,7 @@
 
 export type ProductRole = "producer" | "artist"; // switchable profile role, never an authorization level
 export type Lane = "for_you" | "beats" | "demos";
-export type ErrorCode = "not_invited" | "code_expired" | "revoked" | "forbidden" | "not_found" | "network";
+export type ErrorCode = "not_invited" | "code_expired" | "revoked" | "forbidden" | "not_found" | "rate_limited" | "wrong_account" | "network";
 export interface RepoError {
   code: ErrorCode;
   retryable: boolean; // network is the only retryable code

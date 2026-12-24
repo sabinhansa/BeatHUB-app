@@ -21,7 +21,7 @@ export const styles = StyleSheet.create({
   fileIcon: { width: 32, height: 32 },
   pair: { flexDirection: "row", gap: spacing.md },
   field: { gap: spacing.xs + 2 },
-  input: { ...textStyles.body, color: color.text, minHeight: layout.minTouch, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: layout.controlBorder, borderColor: color.outline },
+  input: { ...textStyles.body, color: color.text, minHeight: layout.minTouch, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: color.panel },
   multiline: { minHeight: 96, textAlignVertical: "top" },
   group: { gap: spacing.sm },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
@@ -33,5 +33,5 @@ export const styles = StyleSheet.create({
   priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   pkg: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel, borderWidth: 2, borderColor: color.transparent },
   toggles: { gap: spacing.xs },
-  footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
+  footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md },
 });

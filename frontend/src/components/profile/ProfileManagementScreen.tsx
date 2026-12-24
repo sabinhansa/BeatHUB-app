@@ -13,7 +13,7 @@ import { EditLinksSheet } from "@/src/components/profile/EditLinksSheet";
 import { linkedPlatforms } from "@/src/components/profile/musicLinks";
 import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, Header, ModalSheet, SheetRow } from "@/src/components/ui";
+import { AppText, Button, Header, ModalSheet, SheetRow, FooterBar } from "@/src/components/ui";
 import { usePressScale } from "@/src/motion";
 import { ROUTES } from "@/src/navigation/routes";
 import { ProfileInputError } from "@/src/repositories/sandboxRepository";
@@ -39,19 +39,6 @@ function validate(form: Form): Errors {
   if (!form.displayName.trim()) errors.displayName = profileInputMessage("invalid_display_name");
   if (!HANDLE.test(form.handle)) errors.handle = profileInputMessage("invalid_handle");
   return errors;
-}
-
-/** One line in the "How profiles work" card: a glyph, a short title and the detail. */
-function Caveat({ icon, title, detail, testID }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string; testID: string }) {
-  return (
-    <View style={styles.caveat} accessible accessibilityLabel={`${title}. ${detail}`} testID={testID}>
-      <Ionicons name={icon} size={18} color={color.primary} style={styles.caveatIcon} />
-      <View style={styles.caveatText}>
-        <AppText variant="bodyStrong">{title}</AppText>
-        <AppText variant="caption" tone="secondary">{detail}</AppText>
-      </View>
-    </View>
-  );
 }
 
 /** A full-width settings row with a detail line and a chevron. */
@@ -82,8 +69,7 @@ function LinkRow({ icon, title, detail, badge, onPress, testID }: { icon: keyof 
 
 /**
  * Profile settings: the one place to manage your profile. Change or remove the profile photo, edit
- * name, handle and bio, open the music links editor, and read how profiles work in this beta
- * (one profile type for everyone; music links are not verified yet). Save is enabled once something
+ * name, handle and bio, and open the music links editor. Save is enabled once something
  * changed; leaving with unsaved changes asks first.
  */
 export function ProfileManagementScreen() {
@@ -249,29 +235,9 @@ export function ProfileManagementScreen() {
           />
         </View>
 
-        <View style={styles.card} testID="profile-caveats">
-          <AppText variant="heading">How profiles work</AppText>
-          <Caveat
-            icon="person-circle-outline"
-            title="One profile for everyone"
-            detail="Post beats, record demos, sell in the Shop and buy from the same profile. There is no artist or producer switch."
-            testID="profile-caveat-one-profile"
-          />
-          <Caveat
-            icon="shield-outline"
-            title="Music links aren't verified yet"
-            detail="Links show as you enter them and open the page they point to. A verification step comes later, and you may be asked to confirm your links then."
-            testID="profile-caveat-links"
-          />
-          <Caveat
-            icon="phone-portrait-outline"
-            title={live ? "Photo and bio stay on this device" : "Saved on this device"}
-            detail={live
-              ? "Name and handle update your account. Your photo and bio are kept on this phone for now, so other people don't see them yet."
-              : "This beta keeps your profile on this phone. Other people don't see your photo or bio yet."}
-            testID="profile-caveat-device"
-          />
-        </View>
+        <AppText variant="meta" tone="muted" testID="profile-device-note">
+          {live ? "Your photo and bio stay on this phone for now." : "Saved on this phone. Other people don't see your photo or bio yet."}
+        </AppText>
 
         {failed ? (
           <View accessibilityRole="alert" testID="profile-save-error">
@@ -279,9 +245,9 @@ export function ProfileManagementScreen() {
           </View>
         ) : null}
       </KeyboardAwareScrollView>
-      <View style={styles.footer}>
+      <FooterBar style={styles.footer}>
         <Button label={failed ? "Try again" : "Save changes"} icon="checkmark" fullWidth loading={saving} disabled={!dirty} onPress={() => void save()} testID="profile-save" />
-      </View>
+      </FooterBar>
 
       <ModalSheet
         visible={photoOpen}
@@ -352,10 +318,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 2 },
   rowTitle: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   badge: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, borderWidth: layout.controlBorder, borderColor: color.outline },
-  card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: color.panel },
-  caveat: { flexDirection: "row", gap: spacing.md },
-  caveatIcon: { marginTop: 1 },
-  caveatText: { flex: 1, gap: 2 },
   footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },
   sheetTitle: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm, gap: spacing.xs },
 });

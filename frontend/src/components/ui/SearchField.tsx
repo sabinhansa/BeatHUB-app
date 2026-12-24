@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
-import { Pressable, StyleProp, StyleSheet, TextInput, View, ViewStyle } from "react-native";
+import React, { useState } from "react";
+import { Platform, Pressable, StyleProp, StyleSheet, TextInput, View, ViewStyle } from "react-native";
 
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 
@@ -15,11 +15,12 @@ export interface SearchFieldProps {
   testID?: string;
 }
 
-/** The one search field: a 44 dp panel pill with a magnifier and a clear button once there is text. */
+/** The one search field: a 44 dp panel pill with a magnifier and a clear button once there is text. The whole pill carries the focus ring. */
 export function SearchField({ value, onChange, placeholder, label, autoFocus, style, testID }: SearchFieldProps) {
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.search, style]}>
-      <Ionicons name="search" size={18} color={color.outline} />
+    <View style={[styles.search, focused && styles.focused, style]}>
+      <Ionicons name="search" size={18} color={focused ? color.text : color.outline} />
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -30,6 +31,8 @@ export function SearchField({ value, onChange, placeholder, label, autoFocus, st
         autoCorrect={false}
         autoCapitalize="none"
         autoFocus={autoFocus}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         accessibilityLabel={label}
         testID={testID}
       />
@@ -43,6 +46,7 @@ export function SearchField({ value, onChange, placeholder, label, autoFocus, st
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: layout.minTouch, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: color.panel },
-  input: { ...textStyles.body, flex: 1, color: color.text, paddingVertical: 0, height: "100%" },
+  search: { flexDirection: "row", alignItems: "center", gap: spacing.sm, height: layout.minTouch, paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: "transparent", backgroundColor: color.panel },
+  focused: { borderColor: color.primary },
+  input: { ...textStyles.body, flex: 1, color: color.text, paddingVertical: 0, height: "100%", ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null) },
 });

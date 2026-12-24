@@ -407,7 +407,7 @@ Live mode (`EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live`) lets a real device sign in to
 | `revoked` | Access for this email was removed. | none |
 | `code_expired` | That code expired or was already used. | none (Resend) |
 | `network` | Can't reach BeatHUB. | Retry |
-| `forbidden` | This session can't be used. | Back to sign in |
+| `forbidden` | Please sign in again. | Back to sign in |
 
 ### Session handling
 

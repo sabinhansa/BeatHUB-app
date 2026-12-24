@@ -15,3 +15,7 @@ Written 2026-12-24 for the look refresh. "Reported" rows cite a page read that d
 | Messages in the tab bar | Reported: Instagram moved [DMs to the centre of its bar](https://www.rmit.edu.au/news/media-releases-and-expert-comments/2025/nov/instagram-updates) | **Already there.** The centre stays Create |
 | Floating glass tab bar | Reported: [X](https://9to5mac.com/2026/12/21/x-liquid-glass-iphone/) shipped one that shrinks on scroll, and [TikTok](https://onlinemarketing.de/technologie/tiktok-liquid-glass-navigationsleiste) was seen with one | **Not used.** It would change a bar the owner has already settled |
 | Swipe between tabs | Reported: Instagram lets you swipe from one tab to the next | **Not used.** A sideways swipe in the feed already changes lane and opens the creator |
+| Sign-in code | Common pattern: the last digit submits | **Used.** Verify stays for a second try. Deleting an account still needs its own tap |
+| Search | Common pattern: the field is the header | **Used** |
+| Notifications | Common pattern: new ones grouped on top, with Follow back beside a new follower | **Used.** "New" and "Earlier" replace a dot on every row |
+| After buying | Common pattern: the receipt leads to the thing you bought | **Used.** One item opens its files. A beat that can be recorded over offers Record there too |

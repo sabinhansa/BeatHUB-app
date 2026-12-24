@@ -1,0 +1,26 @@
+import { Href, useRouter } from "expo-router";
+import React from "react";
+import { StyleProp, View, ViewStyle } from "react-native";
+
+import { Button } from "@/src/components/ui";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
+import { recordRoute } from "@/src/navigation/routes";
+import type { Listing } from "@/src/types/shop";
+
+/** Opens the recorder on a listing's beat. Nothing shows when the listing has no beat to record over. */
+export function RecordOver({ listing, label = "Record over it", testID = "listing-record", style }: { listing: Listing; label?: string; testID?: string; style?: StyleProp<ViewStyle> }) {
+  // Live listings name their post; fixture listings share its id.
+  const beatId = listing.postId === undefined ? listing.id : listing.postId;
+  return listing.type === "beat" && beatId ? <Recordable beatId={beatId} label={label} testID={testID} style={style} /> : null;
+}
+
+function Recordable({ beatId, label, testID, style }: { beatId: string; label: string; testID: string; style?: StyleProp<ViewStyle> }) {
+  const router = useRouter();
+  const { load } = useBeatInfo(beatId);
+  if (load.status !== "ready") return null;
+  return (
+    <View style={style}>
+      <Button label={label} variant="secondary" icon="mic" fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID={testID} />
+    </View>
+  );
+}

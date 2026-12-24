@@ -5,7 +5,8 @@ Update this list after each completion. Link implementation evidence and the Git
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
 | Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
-| Awaiting | Hosted Supabase project for testers. | Needs the owner's account. |
+| Completed | Apply the schema to the hosted Supabase project. | Ten migrations, checked against the local schema. [Hosted project](hosted-supabase.md). |
+| Awaiting | Sign-in on the hosted project. | Needs the two Auth hooks and a mail service from the owner. [Settings](hosted-supabase.md#settings-to-finish-in-the-dashboard). |
 | Awaiting | Upload audio and files from Post to Shop. | Needs the media upload work. |
 | Completed locally | Real sign-up, Sign in with Apple, sign-out on all devices and account deletion. | [Accounts](accounts.md). `playground verify` passed. Apple sign-in on a device waits for the Apple Developer account. |
 | Completed locally | Device entry and live feed: email OTP sign-in, restore, sign-out, live likes, saves and signed previews. | Issue #42, branch `sabinhansa/control-42-frontend-entry-f25f3ae3322f`. `verify` passed, the playground integration test passed 6 of 6, and an Android emulator walkthrough is captured. [Worker checkpoint](handoffs/task_b2486cb1eb50.md), evidence. A physical device and audible playback remain open. Account-isolation fix: [handoff](handoffs/task_5b44b6e75cb8.md). Sign-out and session-ownership fix: [handoff](handoffs/task_fd21bfe3b90b.md). |

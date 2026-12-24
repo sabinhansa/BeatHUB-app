@@ -12,7 +12,7 @@ import { RecordOver } from "@/src/components/shop/RecordOver";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, IconButton } from "@/src/components/ui";
 import { formatPrice } from "@/src/data/shopPricing";
-import { stagger, usePulse, useStaggeredEntrance } from "@/src/motion";
+import { EntranceProvider, stagger, usePulse, useStaggeredEntrance } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
 import type { Purchase } from "@/src/types/shop";
@@ -20,7 +20,11 @@ import type { Purchase } from "@/src/types/shop";
 const METHOD_LABEL = { apple_pay: "Apple Pay (demo)", card: "Demo card ending 4242", paypal: "PayPal (demo)", online: "", free: "Free" } as const;
 
 /** Order confirmation: a success pulse, then the details settle in one by one. */
-export default function OrderConfirmation() {
+export default function Order() {
+  return <EntranceProvider value><OrderConfirmation /></EntranceProvider>;
+}
+
+function OrderConfirmation() {
   const { orderId, payment } = useLocalSearchParams<{ orderId: string; payment?: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
@@ -61,7 +65,7 @@ export default function OrderConfirmation() {
     <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="shop-order">
       <View style={styles.header}>
         <View style={styles.flex} />
-        <IconButton icon="close" size={24} label="Close" onPress={() => router.replace(routes.home)} />
+        <IconButton icon="close" size={24} label="Close" onPress={() => router.dismissTo(routes.home)} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.badge, pulse.style]} accessibilityElementsHidden>
@@ -85,7 +89,7 @@ export default function OrderConfirmation() {
             <Button label="Open purchases" fullWidth icon="library-outline" onPress={() => router.replace(routes.purchases)} testID="order-purchases" />
           )}
           {onlyListing ? <RecordOver listing={onlyListing} testID="order-record" /> : null}
-          <Button label="Keep shopping" variant="ghost" fullWidth onPress={() => router.replace(routes.home)} />
+          <Button label="Keep shopping" variant="ghost" fullWidth onPress={() => router.dismissTo(routes.home)} />
         </Animated.View>
       </ScrollView>
     </SafeAreaView>

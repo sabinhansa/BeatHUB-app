@@ -274,7 +274,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
         detailIcon: null,
         testID: `profile-purchase-${purchase.id}`,
         label: `${purchase.listingTitle}, ${purchase.optionName}, purchased`,
-        onPress: () => router.push(shopRoutes.purchase(purchase.id, "profile")),
+        onPress: () => router.push(shopRoutes.purchase(purchase.id)),
       };
     }),
     [getListing, purchases, router, shopRoutes],

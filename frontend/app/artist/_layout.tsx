@@ -2,22 +2,24 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { Redirect, Tabs } from "expo-router";
 import React, { memo } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
 
 import { CreateButton } from "@/src/components/navigation/CreateButton";
 import { PageCoverProvider } from "@/src/components/navigation/PageCover";
 import { ARTIST_CENTER_AFTER, ARTIST_TABS, NightVoltTabBar } from "@/src/components/navigation/TabBar";
+import { TabScene, TabSceneProvider } from "@/src/components/navigation/TabScene";
+import { usePrebuiltTabs } from "@/src/components/navigation/usePrebuiltTabs";
 import { ProfileScreen } from "@/src/components/profile/ProfileScreen";
 import { RepositoryError } from "@/src/components/RepositoryError";
 import { LoadingState } from "@/src/components/ui";
 import { ROUTES } from "@/src/navigation/routes";
-import { tabSlide } from "@/src/navigation/transitions";
+import { TAB_SCENES } from "@/src/navigation/transitions";
 import { useDeepLinkRestore } from "@/src/navigation/useDeepLinkRestore";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color } from "@/src/theme";
 
+const OTHER_TABS = ARTIST_TABS.map((tab) => tab.name).filter((name) => name !== "feed");
 const ARTIST_ROOTS = ["/artist", ROUTES.artistFeed] as const;
 
 // The one app shell. Everybody has the same kind of profile, so every signed-in user lands here
@@ -49,26 +51,27 @@ export default function ArtistLayout() {
 /** Messages (lane M): unread count on the tab, and no tab bar inside a conversation. */
 function ArtistTabBar(props: BottomTabBarProps) {
   const { unreadCount } = useData();
+  usePrebuiltTabs(props.navigation as { preload?: (name: string) => void }, OTHER_TABS);
   if (inConversation(props.state)) return null;
   return <NightVoltTabBar {...props} badges={{ messages: unreadCount }} specs={ARTIST_TABS} center={<CreateButton />} centerAfter={ARTIST_CENTER_AFTER} />;
 }
 
-// Memoised and free of app data on purpose: if the navigator renders again while two tabs slide, the
-// one that is leaving jumps out of view.
 const ArtistTabs = memo(function ArtistTabs() {
-  const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
   return (
-    <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.canvas }, ...tabSlide(width, reduceMotion) }}
-      tabBar={(props) => <ArtistTabBar {...props} />}
-    >
-      {ARTIST_TABS.map((tab) => (
-        <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
-      ))}
-      {/* Shop stack (lane D). Hidden from the bar until a Shop tab spec exists. */}
-      {ARTIST_TABS.some((tab) => tab.name === "shop") ? null : <Tabs.Screen name="shop" options={{ href: null }} />}
-    </Tabs>
+    <TabSceneProvider>
+      <Tabs
+        detachInactiveScreens={false}
+        screenOptions={{ headerShown: false, ...TAB_SCENES }}
+        screenLayout={({ route, children }) => <TabScene routeKey={route.key}>{children}</TabScene>}
+        tabBar={(props) => <ArtistTabBar {...props} />}
+      >
+        {ARTIST_TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        ))}
+        {/* Shop stack (lane D). Hidden from the bar until a Shop tab spec exists. */}
+        {ARTIST_TABS.some((tab) => tab.name === "shop") ? null : <Tabs.Screen name="shop" options={{ href: null }} />}
+      </Tabs>
+    </TabSceneProvider>
   );
 });
 

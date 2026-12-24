@@ -35,7 +35,7 @@ export default function Storefront() {
   const types = useMemo(() => Array.from(new Set(items.map((l) => l.type))), [items]);
   const shown = useMemo(() => [...items].filter((l) => type === "all" || l.type === type).sort((a, b) => Number(Boolean(b.local)) - Number(Boolean(a.local)) || b.plays - a.plays), [items, type]);
   const deal = items.find((l) => l.bulkDeal)?.bulkDeal ?? null;
-  const back = () => (router.canGoBack() ? router.back() : router.replace(routes.home));
+  const back = () => (router.canGoBack() ? router.back() : router.dismissTo(routes.home));
 
   if (!producer) {
     return (
@@ -43,7 +43,7 @@ export default function Storefront() {
         <Header title="Shop" onBack={back} />
         {status === "loading" ? <LoadingState label="Loading shop" /> : status === "error" ? (
           <ErrorState title="Couldn't load this shop" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void loadProfile(String(producerId)) }} />
-        ) : <EmptyState fill icon="storefront-outline" title="Shop not found" action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />}
+        ) : <EmptyState fill icon="storefront-outline" title="Shop not found" action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />}
       </SafeAreaView>
     );
   }

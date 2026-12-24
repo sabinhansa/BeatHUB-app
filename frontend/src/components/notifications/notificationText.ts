@@ -2,7 +2,7 @@
 import type { Href } from "expo-router";
 
 import { threadRoute } from "@/src/components/messages/parts";
-import { SHOP_ROUTES, shopRoutes } from "@/src/components/shop/routes";
+import { SHOP_ROUTES } from "@/src/components/shop/routes";
 import type { IconName } from "@/src/components/ui/IconButton";
 import { postRoute, profileRoute, ROUTES } from "@/src/navigation/routes";
 import type { AppNotification } from "@/src/types/messages";
@@ -96,7 +96,7 @@ export function notificationTarget({ kind, targetType, targetId }: { kind?: stri
     case "profile":
       return profileRoute(targetId) as Href;
     case "listing":
-      return shopRoutes("/artist/shop").listing(targetId);
+      return SHOP_ROUTES.listing(targetId);
     case "order":
       return kind === "sale" ? (ROUTES.payouts as Href) : SHOP_ROUTES.purchases;
     default:

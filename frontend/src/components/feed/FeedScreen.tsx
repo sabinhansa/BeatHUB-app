@@ -24,6 +24,9 @@ import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
 import { useFeedPlayback } from "./useFeedPlayback";
 import { useFeedSwipe } from "./useFeedSwipe";
 
+/** Before the other tabs are built (usePrebuiltTabs), and after the first post has started. */
+const FOLLOWING_AHEAD_MS = 1000;
+
 interface FeedScreenProps {
   focused?: boolean;
   bottomInset?: number;
@@ -89,7 +92,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   );
   const viewerPosts = following ? followingPosts : dropsPosts;
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
-  const { currentActive, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resumeAt } =
+  const { currentActive, pausedId, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resumeAt } =
     useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, following ? "following" : "drops", ({ postId, playedMs, source }) => {
       const seconds = heardPosts.current.get(postId);
       recordSignal({ kind: "play", postId, source, playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
@@ -185,9 +188,15 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     creatorId: onOpenProfile ? creatorId : undefined,
     openCreator: (id, arrived) => (arrived ? onOpenProfile?.(id, true) : onOpenProfile?.(id)),
   });
-  // Following is built when it first comes into view, then kept, so going back and forth is instant.
+  // Following is built once Drops has settled, or by the first drag if that comes earlier, and then kept.
   const [followingBuilt, setFollowingBuilt] = useState(initialLane === "following");
   if (!followingBuilt && (dragging || following)) setFollowingBuilt(true);
+  const settled = focused && drops.status === "ready" && height > 0;
+  useEffect(() => {
+    if (followingBuilt || !settled) return undefined;
+    const timer = setTimeout(() => setFollowingBuilt(true), FOLLOWING_AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [followingBuilt, settled]);
 
   // Post hub ---------------------------------------------------------------------------------
   const hubPost = hub ? byId.get(hub.id) ?? null : null;
@@ -264,7 +273,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         selected={selected}
         posts={posts}
         height={height}
-        extraData={[selected, currentActive, audible, source.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
+        extraData={[selected, currentActive, audible, pausedId, source.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
         onEndReached={source.loadMore}
         onRefresh={source.refresh}
         refreshing={source.refreshing}
@@ -280,6 +289,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             bottomInset={bottom}
             active={selected && post.id === currentActive}
             playing={selected && audible === post.id}
+            paused={pausedId === post.id}
             liveClock={sandboxAuth ? (selected && post.id === currentActive ? livePreview.clock : null) : undefined}
             onPlayed={onPlayed}
             reduceMotion={reduceMotion}

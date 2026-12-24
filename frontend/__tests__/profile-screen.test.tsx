@@ -152,10 +152,10 @@ describe("Profile", () => {
     fireEvent.press(await screen.findByRole("tab", { name: "Shop" }));
     expect(screen.getByRole("tab", { name: "Shop" })).toHaveProp("accessibilityState", { selected: true });
     fireEvent.press(await screen.findByRole("button", { name: "Night Market Sample Pack, in your Shop" }));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/artist/shop/listing/[id]", params: { id: "pack_night_market" } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/shop/listing/[id]", params: { id: "pack_night_market" } });
     expect(screen.getByRole("button", { name: "Custom beat made for you, in your Shop" })).toBeTruthy();
     fireEvent.press(screen.getByTestId("profile-store"));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/artist/shop/store/[producerId]", params: { producerId: "producer_kaiyo" } });
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/shop/store/[producerId]", params: { producerId: "producer_kaiyo" } });
   });
 
   test("an empty Shop leads to Post to Shop; no purchases leads to the Shop", async () => {
@@ -163,7 +163,7 @@ describe("Profile", () => {
     await waitFor(() => expect(screen.getByTestId("profile-posts-empty")).toBeTruthy());
     fireEvent.press(screen.getByRole("tab", { name: "Shop" }));
     fireEvent.press(await screen.findByRole("button", { name: "Post to Shop" }));
-    expect(mockRouter.push).toHaveBeenCalledWith("/artist/shop/new");
+    expect(mockRouter.push).toHaveBeenCalledWith("/shop/new");
     fireEvent.press(screen.getByRole("tab", { name: "Purchases" }));
     expect(screen.getByTestId("profile-purchases-empty")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Browse the Shop" }));
@@ -228,7 +228,7 @@ describe("public profile", () => {
     fireEvent.press(await screen.findByRole("tab", { name: "Shop" }));
     expect(screen.getAllByTestId(/^profile-listing-/).length).toBeGreaterThan(0);
     fireEvent.press(screen.getByTestId("profile-store"));
-    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/artist/shop/store/[producerId]", params: { producerId: "producer_lowfield" } });
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/shop/store/[producerId]", params: { producerId: "producer_lowfield" } });
   });
 
   test("an unknown id shows one recoverable message", async () => {

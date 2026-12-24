@@ -74,5 +74,5 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
     setPausedId(null);
   }, []);
 
-  return { currentActive, audible, livePreview, onPlayed: live ? tracker.tick : undefined, onActiveChange, onTogglePlay, resumeAt };
+  return { currentActive, pausedId, audible, livePreview, onPlayed: live ? tracker.tick : undefined, onActiveChange, onTogglePlay, resumeAt };
 }

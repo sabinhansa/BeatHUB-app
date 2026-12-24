@@ -15,23 +15,17 @@ import { formatPrice, isLimit, termsSummary } from "@/src/data/shopPricing";
 import { easing, useCrossfade, usePulse } from "@/src/motion";
 import { useData } from "@/src/store/DataContext";
 import { codeStyle, color, layout, radius, spacing } from "@/src/theme";
-import type { Href } from "expo-router";
 import type { PurchaseFile } from "@/src/types/shop";
 
 /** One purchase: its files first, then what the license allows. */
 export default function PurchaseDetail() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
   const { commerce, purchases, getListing } = useData();
   const purchase = purchases.find((p) => p.id === String(id));
   useStopPreviewOnBlur();
-  // Opened from Profile > Purchases: Back returns to that tab, not to the Shop stack underneath.
-  const back = () => {
-    if (from === "profile") router.navigate("/artist/profile" as Href);
-    else if (router.canGoBack()) router.back();
-    else router.replace(routes.purchases);
-  };
+  const back = () => (router.canGoBack() ? router.back() : router.replace(routes.purchases));
 
   if (!purchase && commerce && !commerce.purchasesReady) return <LoadingState label="Loading your purchase…" />;
   if (!purchase) {

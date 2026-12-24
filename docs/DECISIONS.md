@@ -151,4 +151,6 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 
 - **Direction carries meaning.** Neighbours slide sideways, deeper pages come from the right, tasks rise from the bottom, and only a change of session fades. [Rules](motion.md#pages-and-sheets)
 - **The system draws screen transitions.** They stay native, so swipe back keeps working. Only the pull from the feed to a profile is drawn by the app, because the navigator can't follow a finger forward.
+- **The app slides the bottom tabs itself.** The navigator's own slide attaches and detaches native screens as it goes, and the Shop could come up blank on iOS. `TabScene` keeps every tab attached and moves it. The blank Shop was seen in the simulator, and its exact cause was not proven.
+- **The Shop has its screens twice.** The tab keeps its own stack, and anything opened from elsewhere sits on top of the app. Pushing into the tab replaced its front page and broke swipe back.
 - **The iPhone's audio session stays on.** Turning it off after each beat silenced the video that followed.

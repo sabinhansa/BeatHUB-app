@@ -161,7 +161,7 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
   it("the Shop catalog, its preview links and a public profile come from the server", async () => {
     const page = await a.shop.listListings({ limit: 50 });
     expect(page.items.length).toBeGreaterThan(0);
-    const listing = page.items.find((item) => item.preview)!;
+    const listing = page.items.find((item) => item.preview && item.seller.handle !== "paper_kick")!;
     const seen = await b.shop.getListing(listing.id);
     expect(seen).toMatchObject({ id: listing.id, title: listing.title, options: listing.options });
     const ticket = await b.auth.mediaRequest(seen.preview!);

@@ -206,7 +206,6 @@ export default function BeatEditor() {
           </>
         )}
 
-        {poster.error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="editor-post-error">{poster.error}</AppText> : null}
         {failed ? (
           <View accessibilityRole="alert" testID="editor-save-error">
             <AppText variant="caption" tone="error">Could not save the draft. Try again.</AppText>
@@ -217,6 +216,7 @@ export default function BeatEditor() {
         {poster.available ? (
           <>
             {poster.progress === null ? null : <UploadBar progress={poster.progress} testID="editor-progress" />}
+            {poster.error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="editor-post-error">{poster.error}</AppText> : null}
             <Button label={poster.error ? "Try again" : "Post beat"} icon="send" fullWidth loading={posting} disabled={Boolean(priceIssue) || saving} onPress={() => void post()} testID="editor-post" />
             <Button label="Save details as a draft" variant="ghost" fullWidth loading={saving} disabled={posting} onPress={() => void save()} testID="editor-save" />
           </>

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CreatorLine, DetailActions, DetailHero, isWidePost, licenseLabel, useStage } from "@/src/components/beat/DetailParts";
 import { DetailState } from "@/src/components/beat/StatePanels";
-import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
+import { BeatCover } from "@/src/components/feed/BeatCover";
 import { ProductChip } from "@/src/components/feed/ProductChip";
 import { DetailPlayer, useDetailPlayer } from "@/src/components/feed/useDetailPlayer";
 import { UploadBar } from "@/src/components/media/UploadBar";
@@ -98,6 +98,8 @@ interface BodyProps extends SharedProps {
   post?: DemoPost;
   product?: Listing | null;
   artist: { name: string; handle?: string; id?: string; photo?: string | null };
+  /** The source beat, once loaded: its uploaded cover. */
+  beat?: Beat | null;
   beatId: string;
   beatTitle: string;
   producerName: string;
@@ -106,7 +108,7 @@ interface BodyProps extends SharedProps {
   children?: React.ReactNode;
 }
 
-function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: string; beatTitle: string; producerName: string; onOpenBeat: (id: string) => void }) {
+function SourceBeat({ beat, beatId, beatTitle, producerName, onOpenBeat }: { beat?: Beat | null; beatId: string; beatTitle: string; producerName: string; onOpenBeat: (id: string) => void }) {
   return (
     <Pressable
       onPress={() => onOpenBeat(beatId)}
@@ -115,7 +117,7 @@ function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: s
       style={({ pressed }) => [styles.source, pressed && styles.pressed]}
       testID="demo-open-beat"
     >
-      <View style={styles.sourceArt}><FeedArtwork id={beatId} /></View>
+      <View style={styles.sourceArt}><BeatCover id={beatId} post={beat} /></View>
       <View style={styles.sourceText}>
         <AppText variant="meta" tone="secondary">Sound</AppText>
         <AppText variant="bodyStrong" numberOfLines={1}>{beatTitle}</AppText>
@@ -126,7 +128,7 @@ function SourceBeat({ beatId, beatTitle, producerName, onOpenBeat }: { beatId: s
   );
 }
 
-function DemoBody({ title, post, product = null, artist, beatId, beatTitle, producerName, player, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
+function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle, producerName, player, headerRight, children, insetBottom, onBack, onOpenBeat, onLicense, onRecord, onOpenProfile }: BodyProps) {
   const { getListing } = useData();
   // License sells the sound. The beat a post links wins over the source beat's own listing.
   const listing = product?.type === "beat" ? product : getListing(beatId) ?? null;
@@ -166,7 +168,7 @@ function DemoBody({ title, post, product = null, artist, beatId, beatTitle, prod
             {chip ? (
               <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
             ) : (
-              <SourceBeat beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
+              <SourceBeat beat={beat} beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
             )}
           </Animated.View>
           {children ? <Animated.View style={[styles.rest, restIn]}>{children}</Animated.View> : null}
@@ -190,6 +192,7 @@ function FromFeed({ post, beat, ...shared }: SharedProps & { post: DemoPost; bea
     <DemoBody
       {...shared}
       post={post}
+      beat={beat}
       product={getPostProduct(post.productId) ?? null}
       title={post.caption?.trim() || post.title}
       artist={{ name: post.author.displayName, handle: post.author.handle, id: post.author.id, photo: sandboxAuth ? post.author.avatar?.url : null }}
@@ -260,6 +263,7 @@ function Local({ demo, saveDemo, ...shared }: SharedProps & { demo: Demo; saveDe
       {...shared}
       title={demo.beatTitle}
       artist={{ name: draft ? "Your draft" : "Your demo" }}
+      beat={load.status === "ready" ? load.beat.post : null}
       beatId={demo.beatId}
       beatTitle={demo.beatTitle}
       producerName={demo.producerName}

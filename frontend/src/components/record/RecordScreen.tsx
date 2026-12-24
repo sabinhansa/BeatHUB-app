@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DetailState } from "@/src/components/beat/StatePanels";
-import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
+import { BeatCover } from "@/src/components/feed/BeatCover";
 import { RecordButton } from "@/src/components/record/RecordButton";
 import { TakeTiming } from "@/src/components/record/TakeTiming";
 import { VideoDemo } from "@/src/components/record/VideoDemo";
@@ -175,7 +175,7 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
     <View style={styles.root} testID="record-screen">
       <Header inset onBack={onBack} backLabel="Close" title="Record" />
       <View style={styles.context}>
-        <View style={styles.thumb} accessible={false}><FeedArtwork id={beat.id} /></View>
+        <View style={styles.thumb} accessible={false}><BeatCover id={beat.id} post={beat.post} /></View>
         <View style={styles.contextText}>
           <ClampedTitle title={beat.title} testID="record-beat-title" />
           <AppText variant="caption" tone="secondary" numberOfLines={1}>{beat.creator}{beat.meta ? ` · ${beat.meta}` : ""}</AppText>

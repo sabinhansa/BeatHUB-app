@@ -56,6 +56,7 @@ export function BeatMediaFields({ value, onChange, disabled, error }: { value: B
       {sound?.track ? (
         <>
           <PreviewWindowEditor
+            key={sound.track.id}
             audio={sound.track}
             startSec={value.previewStartSec}
             lengthSec={value.previewLengthSec}

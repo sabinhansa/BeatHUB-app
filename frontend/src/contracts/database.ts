@@ -624,15 +624,53 @@ export type Database = {
       };
     };
     Functions: {
+      accept_delivery_v1: { Args: { item_id: string }; Returns: Json };
       accept_terms_v1: { Args: { version: string }; Returns: undefined };
       add_comment_v1: { Args: { body: string; comment_id: string; parent_id?: string; post_id: string }; Returns: Json };
+      attach_listing_file_v1: { Args: { kind: string; listing_id: string; master_path: string; name: string }; Returns: Json };
+      cancel_purchase_v1: { Args: { item_id: string }; Returns: Json };
       claim_media_job_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       claim_push_receipts_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_push_v1: { Args: { batch?: number }; Returns: Json };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       clear_conversation_v1: { Args: { conversation_id: string }; Returns: undefined };
+      commerce_claim_work_v1: { Args: { job_limit?: number }; Returns: Json };
+      commerce_close_checkout_v1: { Args: { order_id: string }; Returns: boolean };
+      commerce_dispute_v1: { Args: { dispute: string; outcome: string; payment_intent: string }; Returns: undefined };
+      commerce_finish_work_v1: {
+        Args: { amount?: number; currency?: string; error?: string; item_id: string; kind: string; stripe_id: string };
+        Returns: undefined;
+      };
+      commerce_licence_v1: { Args: { buyer: string; item_id: string }; Returns: Json };
+      commerce_mark_paid_v1: {
+        Args: {
+          charge: string;
+          charged_cents: number;
+          currency: string;
+          goods_cents: number;
+          order_id: string;
+          payment_intent: string;
+          session_id: string;
+        };
+        Returns: string;
+      };
+      commerce_master_in_use_v1: { Args: { master_path: string }; Returns: boolean };
+      commerce_open_checkout_v1: { Args: { order_id: string; session_id: string }; Returns: boolean };
+      commerce_record_event_v1: { Args: { event_id: string; event_type: string }; Returns: undefined };
+      commerce_refund_failed_v1: { Args: { error: string; refund_id: string }; Returns: undefined };
+      commerce_refunded_elsewhere_v1: { Args: { payment_intent: string }; Returns: undefined };
+      commerce_save_licence_v1: { Args: { licence_id: string; path: string; sha256: string }; Returns: string };
+      commerce_save_seller_v1: { Args: { account_id: string; profile_id: string }; Returns: undefined };
+      commerce_seller_ready_v1: { Args: { account_id: string; ready: boolean }; Returns: undefined };
+      commerce_seller_v1: { Args: { profile_id: string }; Returns: string };
+      commerce_session_v1: { Args: { order_id: string }; Returns: string };
+      create_order_v1: {
+        Args: { client_key: string; expected_cents: number; items: Json; licensee: string; platform: string };
+        Returns: Json;
+      };
       delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_comment_v1: { Args: { comment_id: string }; Returns: undefined };
+      deliver_service_v1: { Args: { item_id: string; note: string }; Returns: Json };
       discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       finish_media_job_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       finish_push_receipts_v1: { Args: { checked: string[]; dead: string[] }; Returns: undefined };
@@ -641,6 +679,7 @@ export type Database = {
       follow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_conversation_v1: { Args: { conversation_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
+      get_order_v1: { Args: { order_id: string }; Returns: Json };
       get_person_v1: { Args: { profile_id: string }; Returns: Json };
       get_post_v1: { Args: { post_id: string }; Returns: Json };
       get_profile_v1: { Args: { profile_id: string }; Returns: Json };
@@ -656,6 +695,7 @@ export type Database = {
       list_followed_people_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_followers_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_following_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      list_listing_files_v1: { Args: { listing_id: string }; Returns: Json };
       list_listings_v1: { Args: { cursor?: string; listing_type?: string; page_limit?: number; seller_id?: string }; Returns: Json };
       list_messages_v1: { Args: { after_seq?: number; before_seq?: number; conversation_id: string; page_limit?: number }; Returns: Json };
       list_my_listings_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
@@ -663,7 +703,9 @@ export type Database = {
       list_people_v1: { Args: { page_limit?: number; search?: string }; Returns: Json };
       list_posts_v1: { Args: { cursor?: string; lane: string; page_limit?: number }; Returns: Json };
       list_profile_posts_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
+      list_purchases_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_reports_v1: { Args: { cursor?: string; page_limit?: number; status_filter?: string }; Returns: Json };
+      list_sales_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       list_saved_beats_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
       mark_conversation_v1: { Args: { conversation_id: string; opened?: boolean; up_to: number }; Returns: undefined };
       mark_notifications_read_v1: { Args: { up_to: string }; Returns: undefined };
@@ -680,8 +722,12 @@ export type Database = {
       };
       notification_preferences_v1: { Args: Record<PropertyKey, never>; Returns: Json };
       open_conversation_v1: { Args: { profile_id: string }; Returns: Json };
+      payout_summary_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      purchase_file_v1: { Args: { file_id: string; item_id: string }; Returns: Json };
+      quote_cart_v1: { Args: { items: Json; platform: string }; Returns: Json };
       record_feed_events_v1: { Args: { events: Json }; Returns: number };
       record_share_v1: { Args: { channel: string; post_id: string }; Returns: Json };
+      refund_sale_v1: { Args: { item_id: string }; Returns: Json };
       register_push_token_v1: { Args: { platform: string; token: string }; Returns: undefined };
       report_post_v1: { Args: { note?: string; post_id: string; reason_code: string }; Returns: Json };
       reserve_media_job_v1: {
@@ -745,13 +791,14 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    keyof (DefaultSchema["Tables"] & DefaultSchema["Views"]) | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
@@ -769,11 +816,11 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
@@ -790,11 +837,11 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
@@ -811,11 +858,11 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
@@ -824,11 +871,11 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]

@@ -773,7 +773,11 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   }, [guarded, listPosts, remember, run, social]);
 
   const liveShop = sandboxRepository.shop;
-  const shop = useShopState(user, useMemo(() => (liveShop ? { shop: liveShop, profileId, run } : null), [liveShop, profileId, run]));
+  const liveCommerce = sandboxRepository.commerce;
+  const shop = useShopState(user, useMemo(
+    () => (liveShop ? { shop: liveShop, profileId, run, commerce: liveCommerce ? { commerce: liveCommerce, profileId, run } : null } : null),
+    [liveCommerce, liveShop, profileId, run],
+  ));
   const { loadListing, loadSellerListings } = shop;
 
   // A listing's preview link lasts a minute, so the preview is fetched to this device and played there.

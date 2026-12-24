@@ -1,5 +1,6 @@
 import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
 import { MessagingError, SandboxMessaging } from "@/src/contracts/messages";
+import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, FileKind, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
 import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 import type { CommentRecord, CommentThreadRecord, FeedEvent, FeedName, NewComment, Person, SearchSource, ShareChannel } from "@/src/contracts/social";
@@ -25,8 +26,35 @@ export interface SandboxRepository {
   readonly shop?: SandboxShop;
   /** Conversations, offers and notifications between real accounts (docs/messages.md). Fixtures leave it undefined. */
   readonly messaging?: SandboxMessaging;
+  /** Payments, purchases and payouts (docs/payments.md). Fixtures leave it undefined and simulate them. */
+  readonly commerce?: SandboxCommerce;
   /** Personal feeds, follows, comments, signals and search (docs/feed.md). Fixtures leave it undefined. */
   readonly social?: SandboxSocial;
+}
+
+/** Rejects with `CommerceError` when the server refuses, for example because a beat was just sold. */
+export interface SandboxCommerce {
+  quote(items: CheckoutLine[], platform: SalePlatform): Promise<CartQuote>;
+  /** Places the order. `url` is Stripe's payment page, or null when nothing has to be paid. */
+  checkout(input: CheckoutInput): Promise<{ orderId: string; url: string | null }>;
+  /** Asks the server to check the payment now. `leave` also closes a payment page nobody finished. */
+  confirm(orderId: string, leave: boolean): Promise<OrderRecord>;
+  getOrder(orderId: string): Promise<OrderRecord>;
+  listPurchases(options?: PageOptions): Promise<Page<PurchaseRecord>>;
+  listSales(options?: PageOptions): Promise<Page<SaleRecord>>;
+  /** A link to a bought file, or to the licence, that works for one minute. */
+  download(itemId: string, file: string | "licence"): Promise<string>;
+  cancelPurchase(itemId: string): Promise<PurchaseRecord>;
+  acceptDelivery(itemId: string): Promise<PurchaseRecord>;
+  deliverService(itemId: string, note: string): Promise<SaleRecord>;
+  refundSale(itemId: string): Promise<SaleRecord>;
+  /** The full files behind the seller's own listing. */
+  listFiles(listingId: string): Promise<ListingFile[]>;
+  /** Sets the file buyers get for one format. `path` comes from a `master` upload. */
+  attachFile(listingId: string, kind: FileKind, file: { path: string; name: string }): Promise<ListingFile[]>;
+  payouts(): Promise<PayoutSummary>;
+  /** Stripe's page for the seller's identity and bank details, or their dashboard once that is done. */
+  payoutSetup(returnTo: string): Promise<string>;
 }
 
 export interface SandboxSocial extends SearchSource {
@@ -127,6 +155,14 @@ export class ListingInputError extends Error {
   }
 }
 
+/** Thrown when the server refuses a purchase or a change to one. Not a `RepoError`: the screen explains it. */
+export class CommerceError extends Error {
+  constructor(readonly reason: CommerceProblem) {
+    super(`payment refused: ${reason}`);
+    this.name = "CommerceError";
+  }
+}
+
 /** What the app gets back from the system Sign in with Apple sheet. */
 export interface AppleCredential {
   /** Apple's stable id for this person, used to check that a confirmation comes from the same Apple account. */
@@ -204,7 +240,7 @@ export function toRepoError(cause: unknown): RepoError {
 
 /** The server understood the input and refused it. The caller shows why; retrying never helps. */
 export function isRefusal(cause: unknown): boolean {
-  return cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof ContentRejectedError || cause instanceof MessagingError;
+  return cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || cause instanceof ContentRejectedError || cause instanceof MessagingError;
 }
 
 /** Retries only retryable errors (network). Other codes surface immediately. */

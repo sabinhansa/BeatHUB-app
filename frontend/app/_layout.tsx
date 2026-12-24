@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { FeedbackProvider } from "@/src/components/FeedbackProvider";
 import { LaunchOverlay } from "@/src/components/launch/LaunchOverlay";
+import { PaymentTabDone } from "@/src/components/shop/PaymentTabDone";
 import { ToastProvider } from "@/src/components/ToastProvider";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { EntryProvider } from "@/src/auth/EntryContext";
@@ -19,6 +20,7 @@ import { LiveSessionBridge } from "@/src/auth/LiveSessionBridge";
 import { RetirementGate } from "@/src/auth/RetirementGate";
 import { isColdStart, launchHandoffReady, launchMotion, markLaunchPlayed } from "@/src/launch/launchDecision";
 import { PushBridge } from "@/src/notifications/PushBridge";
+import { paymentTabResult } from "@/src/services/paymentPage";
 import { AppProvider, useApp } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
 import { color } from "@/src/theme";
@@ -60,6 +62,8 @@ function LaunchGate() {
 
 export default function RootLayout() {
   const [iconsLoaded, iconsError] = useIconFonts();
+  // Web only: Stripe's tab has come back, and the app is still open in the tab that started it.
+  const [paymentTab] = useState(paymentTabResult);
   // All copy and the wordmark logotype use the platform system sans (src/theme/tokens.ts), so only
   // the icon fonts need to load.
   const ready = iconsLoaded || iconsError;
@@ -69,6 +73,7 @@ export default function RootLayout() {
   }, [ready]);
 
   if (!ready) return null;
+  if (paymentTab) return <PaymentTabDone result={paymentTab} />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.canvas }}>

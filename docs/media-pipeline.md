@@ -32,7 +32,7 @@ Converted files carry no metadata, so a photo's location is dropped. An upload t
 - A master has its own table, `private.beat_masters`. A post or listing can only reference `private.sandbox_media`, so the database refuses a master as anyone's preview.
 - What people hear is a separate 128 kbps AAC file cut from the chosen window, at most 60 seconds. A beat shorter than its window is therefore heard whole at that quality.
 - `public.media_master_v1(master_path)` gives the payment code the owner, name, type, size and hash. Only the service role can call it. Payments links a listing option to a master, checks the purchase and signs the download. `owner_id` is null after the seller deletes their account.
-- The app keeps `masterPath` on a listing it just published. The server listing contract has no field for it yet. Payments adds that.
+- Payments stores the master behind each format with `attach_listing_file_v1`. The seller uploads one file per format on the listing. [Contract](payments.md)
 
 ## Recording a take
 

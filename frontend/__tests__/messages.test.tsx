@@ -99,8 +99,8 @@ describe("messages repository", () => {
 
   test("an accepted offer goes into the cart at the agreed price", async () => {
     const shop = new ShopRepository(new MemoryStorage());
-    const cart = await shop.addToCart(ME, listing("beat_fx_24"), "premium", new Date(), 3000);
-    expect(cart[0]).toMatchObject({ listingId: "beat_fx_24", optionId: "premium", priceCents: 3000 });
+    const cart = await shop.addToCart(ME, listing("beat_fx_24"), "premium", new Date(), { priceCents: 3000, offerId: "offer_1" });
+    expect(cart[0]).toMatchObject({ listingId: "beat_fx_24", optionId: "premium", priceCents: 3000, offerId: "offer_1" });
   });
 });
 

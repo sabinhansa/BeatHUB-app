@@ -138,7 +138,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         showToast("That listing is no longer in the Shop.", "error");
         return;
       }
-      await addToCart(listing, a.kind === "offer" ? a.tierId : a.packageId, a.priceCents);
+      await addToCart(listing, a.kind === "offer" ? a.tierId : a.packageId, { priceCents: a.priceCents, offerId: a.offerId });
       setCart(true);
     } catch {
       showToast("Couldn't add it to your cart.", "error");

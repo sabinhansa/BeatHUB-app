@@ -7,6 +7,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ListingArt } from "@/src/components/shop/common";
+import { LiveOrderStatus } from "@/src/components/shop/LiveOrderStatus";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, IconButton } from "@/src/components/ui";
 import { formatPrice } from "@/src/data/shopPricing";
@@ -15,14 +16,14 @@ import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
 import type { Purchase } from "@/src/types/shop";
 
-const METHOD_LABEL = { apple_pay: "Apple Pay (demo)", card: "Demo card ending 4242", paypal: "PayPal (demo)", free: "Free" } as const;
+const METHOD_LABEL = { apple_pay: "Apple Pay (demo)", card: "Demo card ending 4242", paypal: "PayPal (demo)", online: "", free: "Free" } as const;
 
 /** Order confirmation: a success pulse, then the details settle in one by one. */
 export default function OrderConfirmation() {
-  const { orderId } = useLocalSearchParams<{ orderId: string }>();
+  const { orderId, payment } = useLocalSearchParams<{ orderId: string; payment?: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { getOrder, getListing } = useData();
+  const { commerce, getOrder, getListing } = useData();
   const order = getOrder(String(orderId));
   const pulse = usePulse(1.18);
   const step = { step: stagger.detail, distance: 12 };
@@ -39,6 +40,7 @@ export default function OrderConfirmation() {
     return () => clearTimeout(t);
   }, [order?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (!order && commerce) return <LiveOrderStatus orderId={String(orderId)} opened={payment === "opened"} />;
   if (!order) {
     return (
       <SafeAreaView style={styles.root}>
@@ -47,6 +49,10 @@ export default function OrderConfirmation() {
     );
   }
 
+  // Paid for, but gone by then: somebody else's exclusive came first. That line is refunded.
+  const missed = order.purchases.filter((p) => p.record && p.record.status !== "paid").length;
+  const none = missed === order.purchases.length;
+  const paid = order.paymentMethod === "online" ? `Paid ${formatPrice(order.totalCents)}.` : `Paid ${formatPrice(order.totalCents)} with ${METHOD_LABEL[order.paymentMethod]}.`;
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="shop-order">
       <View style={styles.header}>
@@ -55,13 +61,14 @@ export default function OrderConfirmation() {
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.badge, pulse.style]} accessibilityElementsHidden>
-          <Ionicons name="checkmark" size={40} color={color.onPrimary} />
+          <Ionicons name={none ? "arrow-undo" : "checkmark"} size={40} color={color.onPrimary} />
         </Animated.View>
         <Animated.View style={[styles.center, s0]}>
-          <AppText variant="title" align="center" accessibilityLiveRegion="polite">You own it</AppText>
+          <AppText variant="title" align="center" accessibilityLiveRegion="polite">{none ? "This order was refunded" : order.purchases.every((p) => p.record?.service) ? "Your order is in" : "You own it"}</AppText>
           <AppText variant="body" tone="secondary" align="center">
-            {order.totalCents > 0 ? `Paid ${formatPrice(order.totalCents)} with ${METHOD_LABEL[order.paymentMethod]}.` : "Free order."}
-            {order.discountCents > 0 ? ` You saved ${formatPrice(order.discountCents)} with a bulk deal.` : ""}
+            {none ? "Your money is on its way back." : order.totalCents > 0 ? paid : "Free order."}
+            {missed > 0 && !none ? " One or more items were already gone, and you get that money back." : ""}
+            {order.discountCents > 0 && !none ? ` You saved ${formatPrice(order.discountCents)} with a bulk deal.` : ""}
           </AppText>
         </Animated.View>
         <Animated.View style={[styles.list, s1]}>
@@ -84,7 +91,7 @@ function OrderLine({ purchase, index, art, onOpen }: { purchase: Purchase; index
         {art ? <ListingArt artwork={art.artwork} type={art.type} size={44} /> : null}
         <View style={styles.flex}>
           <AppText variant="bodyStrong" numberOfLines={1}>{purchase.listingTitle}</AppText>
-          <AppText variant="meta" tone="secondary" numberOfLines={1}>{purchase.optionName}  ·  {purchase.files.length} {purchase.files.length === 1 ? "file" : "files"} ready</AppText>
+          <AppText variant="meta" tone="secondary" numberOfLines={1}>{purchase.optionName}  ·  {purchase.record && purchase.record.status !== "paid" ? "Refunded" : purchase.record?.service ? "In progress" : `${purchase.files.length} ${purchase.files.length === 1 ? "file" : "files"} ready`}</AppText>
         </View>
         <Button label="View" size="sm" variant="secondary" onPress={onOpen} />
       </View>

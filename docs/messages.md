@@ -1,6 +1,6 @@
 # Messages and notifications
 
-Private chats, licence offers and service requests between real accounts, the notifications list, and push. Migration: `20261224170000_messages_v1.sql`. TypeScript shapes: [`messages.ts`](../frontend/src/contracts/messages.ts).
+Private chats, licence offers and service requests between real accounts, the notifications list, and push. Migration: `20261224180000_messages_v1.sql`. TypeScript shapes: [`messages.ts`](../frontend/src/contracts/messages.ts).
 
 Tested on a local Supabase and in two browsers signed in to two accounts. No hosted project has run this yet, and no push has reached a phone: Expo's push service was replaced by a stand-in.
 
@@ -67,7 +67,7 @@ None is executable by client roles or `service_role`.
 
 Notification kinds: `follow`, `comment`, `reply`, `comment_like` (Feed); `sale`, `order_paid`, `order_refunded`, `order_delivered` (Payments); `moderation` (Safety); `like`, `demo`, `offer_received`, `offer_accepted`, `offer_declined`, `service_request` (sent by this lane).
 
-Sales notifications open the Shop and other order notifications open Purchases, because orders have no screen of their own yet.
+A buyer who adds an accepted offer to the cart sends its id to checkout, and the database charges the agreed price. Sales notifications open the Shop and other order notifications open Purchases, because orders have no screen of their own yet.
 
 ## Push
 

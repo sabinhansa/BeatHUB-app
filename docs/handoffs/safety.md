@@ -32,7 +32,7 @@ Content types are found by name at run time: `private.safety_target_<type>_v1(ta
 | Lane | State |
 | --- | --- |
 | Messages | Agreed. Provides both `message` functions and blocks messaging between blocked people. Decisions call `private.notify_v1(recipient, kind, actor, target_type, target_id, preview)` with kind `moderation` and a null actor. Safety adds the Report or block menu to `ConversationScreen` after the Messages PR lands. |
-| Accounts | Agreed. Will provide `private.set_account_suspended_v1(profile_id, suspended, reason)`, which does not check the caller, so the moderator action must. Safety writes the audit entry. Keep the invite fallback until it exists. Accounts stores `LEGAL_VERSION` through `accept_terms_v1(version)`, links the `/legal` routes, asks for 16+ and shows `CONTACT_EMAIL` to suspended people. |
+| Accounts | Merged into `feature/next-level` (PR 28), see `docs/accounts.md` there. `private.set_account_suspended_v1(profile_id, suspended, reason)` exists, so the invite fallback is not needed. It does not check the caller or write an audit entry, so the moderator action does both. Left for Safety: link the terms line in `frontend/src/auth/terms.ts` to the `/legal` pages, use `LEGAL_VERSION` there, and show `CONTACT_EMAIL` to suspended people. |
 | Feed | Agreed. Provides both `comment` functions in `20261224150000_feed_social_v1.sql` and handles blocks. Safety adds the text check trigger on `private.post_comments.body` (inserts only). |
 | Database | Ready. `public.listings` has `removed_at` and `media_revision`. Set both together to take a listing down and void its media tickets. Only an admin can read a removed listing, so sellers see it through our decisions table. |
 

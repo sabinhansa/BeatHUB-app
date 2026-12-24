@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "playground": "node scripts/playground.mjs",
     "db:types": "node scripts/generate-types.mjs",
-    "playground:test": "node --test scripts/playground.test.mjs scripts/apple-revoke.test.mjs"
+    "playground:test": "node --test scripts/playground.test.mjs scripts/apple-revoke.test.mjs scripts/push-dispatch.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

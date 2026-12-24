@@ -195,6 +195,14 @@ The older shared components `EmptyState`, `RepositoryError`, `Logo`, `ActionButt
 
 ## Profile, Beat, Record, Demo and Feedback (issue 34)
 
+**Look refresh (Dec 2026).** Where the older notes below differ, this list wins. The patterns behind it are in [ux-patterns.md](research/ux-patterns.md).
+
+- **Profile:** the handle is the header title and the avatar sits beside the stats, so posts start higher. Drafts shows only when there are drafts; Create holds Post a beat.
+- **Beat and Demo detail:** the footer is Record and License with its starting price (`licenseLabel`). A chip appears only for something else the post links, such as a kit. Landscape clips get a 16:10 hero (`isWidePost`).
+- **Beat listing:** one play control, and **Record over it first** under the player when the recorder can open that beat.
+- **Edit profile:** one line says what stays on the phone.
+
+
 Task 3A v3 rebuilt the artist and shared screens in the TikTok density: content first, one primary pill per screen, bare icon buttons, dividers and space instead of boxes, and no new tokens (every size comes from `textStyles`, `layout` and `spacing`). Each screen has loading, empty and error states and a Back or Home action, so no control is a dead end.
 
 | Screen | What it holds |

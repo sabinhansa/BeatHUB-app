@@ -126,8 +126,7 @@ export default function BeatEditor() {
         <FormField label="Mood" value={form.mood} onChange={(value) => update("mood", value)} placeholder="Dark, energetic" testID="editor-mood" />
         <FormField label="Tags" value={form.tags} onChange={(value) => update("tags", value)} placeholder="808 nightdrive hard" testID="editor-tags" />
 
-        <View style={styles.rule} />
-        <AppText variant="heading">Sound and cover</AppText>
+        <AppText variant="heading" style={styles.sectionHead}>Sound and cover</AppText>
         <View style={styles.group}>
           <AppText variant="meta" tone="secondary">Cover</AppText>
           <FadeScroll contentContainerStyle={styles.covers} accessibilityRole="radiogroup" accessibilityLabel="Cover">
@@ -165,7 +164,6 @@ export default function BeatEditor() {
         </View>
 
         <View style={styles.pricing} testID="editor-pricing">
-          <View style={styles.rule} />
           <AppText variant="heading">Pricing and licenses</AppText>
           <AppText variant="caption" tone="secondary" style={styles.pricingText}>Pick the licenses people can buy when this beat goes on sale in the Shop.</AppText>
           <LicenseEditor tiers={tiers} onChange={setTiers} options={licenseOptions} onOptionsChange={setLicenseOptions} />
@@ -194,8 +192,8 @@ const styles = StyleSheet.create({
   covers: { flexDirection: "row", gap: spacing.sm },
   cover: { padding: 2, borderRadius: 10, borderWidth: 2, borderColor: color.transparent, minWidth: layout.minTouch, minHeight: layout.minTouch },
   coverOn: { borderColor: color.primary },
-  pricing: { gap: spacing.md, marginTop: spacing.sm },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: color.divider },
+  sectionHead: { marginTop: spacing.lg },
+  pricing: { gap: spacing.md, marginTop: spacing.lg },
   pricingSlot: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: color.panel },
   pricingText: { flex: 1 },
   footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm },

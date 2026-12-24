@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Beat, ErrorCode, Lane, Post } from "@/src/contracts/m1";
+import type { FeedName } from "@/src/contracts/social";
 import { toRepoError } from "@/src/repositories/sandboxRepository";
 import { useData } from "@/src/store/DataContext";
 
@@ -19,17 +20,25 @@ export interface FeedLaneState {
   parentBeats: Record<string, Beat>;
   loadMore: () => void;
   retry: () => void;
+  /** Reads the first page again and keeps the current posts on screen until it arrives. */
+  refresh: () => void;
+  refreshing: boolean;
 }
 
 // Reads one lane through the `DataContext` boundary, a page at a time. Nothing here knows which
-// adapter is behind it, so #22 and #23 can reuse it with the live adapter unchanged.
-export function useFeedLane(lane: Lane, pageSize = FEED_PAGE_SIZE): FeedLaneState {
-  const { listPosts, getPost } = useData();
+// adapter is behind it, so #22 and #23 can reuse it with the live adapter unchanged. While `enabled`
+// is false nothing is read; turning it on reads the lane from the top.
+export function useFeedLane(lane: Lane | FeedName, { pageSize = FEED_PAGE_SIZE, enabled = true } = {}): FeedLaneState {
+  const { listPosts, listFeed, getPost } = useData();
+  const read = useCallback(
+    (options: { cursor?: string; limit: number }) => (lane === "drops" || lane === "following" ? listFeed(lane, options) : listPosts(lane, options)),
+    [lane, listFeed, listPosts]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [status, setStatus] = useState<FeedStatus>("loading");
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [parentBeats, setParentBeats] = useState<Record<string, Beat>>({});
   const token = useRef(0);
   const inFlight = useRef(false);
@@ -59,7 +68,9 @@ export function useFeedLane(lane: Lane, pageSize = FEED_PAGE_SIZE): FeedLaneStat
     setPosts([]);
     setCursor(null);
     setParentBeats({});
-    listPosts(lane, { limit: pageSize }).then(
+    setLoadingMore(false);
+    setRefreshing(false);
+    read({ limit: pageSize }).then(
       (page) => {
         if (mine !== token.current) return;
         inFlight.current = false;
@@ -75,19 +86,44 @@ export function useFeedLane(lane: Lane, pageSize = FEED_PAGE_SIZE): FeedLaneStat
         setStatus("error");
       },
     );
-  }, [lane, listPosts, pageSize, resolveParents]);
+  }, [pageSize, read, resolveParents]);
+
+  const refresh = useCallback(() => {
+    if (status !== "ready") return loadFirst();
+    token.current += 1;
+    const mine = token.current;
+    inFlight.current = true;
+    setLoadingMore(false);
+    setRefreshing(true);
+    read({ limit: pageSize }).then(
+      (page) => {
+        if (mine !== token.current) return;
+        inFlight.current = false;
+        setRefreshing(false);
+        setPosts(page.items);
+        setCursor(page.nextCursor);
+        resolveParents(page.items);
+      },
+      () => {
+        if (mine !== token.current) return;
+        // Offline or a hiccup: the posts already here are still good.
+        inFlight.current = false;
+        setRefreshing(false);
+      },
+    );
+  }, [loadFirst, pageSize, read, resolveParents, status]);
 
   useEffect(() => {
-    loadFirst();
+    if (enabled) loadFirst();
     return () => { token.current += 1; };
-  }, [loadFirst]);
+  }, [enabled, loadFirst]);
 
   const loadMore = useCallback(() => {
     if (!cursor || inFlight.current || status !== "ready") return;
     const mine = token.current;
     inFlight.current = true;
     setLoadingMore(true);
-    listPosts(lane, { cursor, limit: pageSize }).then(
+    read({ cursor, limit: pageSize }).then(
       (page) => {
         if (mine !== token.current) return;
         inFlight.current = false;
@@ -106,7 +142,7 @@ export function useFeedLane(lane: Lane, pageSize = FEED_PAGE_SIZE): FeedLaneStat
         setLoadingMore(false);
       },
     );
-  }, [cursor, lane, listPosts, pageSize, resolveParents, status]);
+  }, [cursor, pageSize, read, resolveParents, status]);
 
-  return { posts, status, errorCode, loadingMore, hasMore: cursor !== null, parentBeats, loadMore, retry: loadFirst };
+  return { posts, status, errorCode, loadingMore, hasMore: cursor !== null, parentBeats, loadMore, retry: loadFirst, refresh, refreshing };
 }

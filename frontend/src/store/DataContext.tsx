@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { composeFeed, mockRepository, RepositorySnapshot } from "@/src/repositories/mockRepository";
 import { BETA_STATS, EMPTY_PROFILE } from "@/src/data/mockData";
-import { SEED_FOLLOWING } from "@/src/data/feedContent";
 import { OWNER_LISTINGS } from "@/src/data/ownerListings";
 import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
@@ -14,6 +14,12 @@ import { setPreviewResolver } from "@/src/components/shop/preview";
 import { shopIdentity } from "@/src/repositories/shopRepository";
 import { useApp } from "@/src/store/AppContext";
 import { CommentsState, useCommentsState } from "@/src/store/useCommentsState";
+import { FollowsState, useFollowsState } from "@/src/store/useFollowsState";
+import { useLiveComments } from "@/src/store/useLiveComments";
+import { createEventQueue } from "@/src/feed/listening";
+import { createFixtureSearch } from "@/src/repositories/fixtureSearch";
+import { uuid } from "@/src/utils/uuid";
+import type { FeedEvent, FeedName, SearchSource, ShareChannel } from "@/src/contracts/social";
 import { MessagesState, useMessagesState } from "@/src/store/useMessagesState";
 import { ShopState, useShopState } from "@/src/store/useShopState";
 import {
@@ -40,7 +46,21 @@ interface ProducerProfileView {
   genres: string[];
 }
 
-interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState {
+/** A listening signal as screens report it. DataContext adds the id. */
+export type FeedSignal = FeedEvent extends infer Event ? (Event extends FeedEvent ? Omit<Event, "id"> : never) : never;
+
+interface DataState extends RepositorySnapshot, ShopState, CommentsState, MessagesState, FollowsState, SearchSource {
+  /**
+   * The personal feeds. On a live session `drops` is ranked for this account and `following` comes
+   * from the server. Fixtures answer both with every post, newest first, and `followingOnServer` is
+   * false: the feed screen then filters by `isFollowing`.
+   */
+  listFeed: (feed: FeedName, options?: PageOptions) => Promise<Page<Post>>;
+  followingOnServer: boolean;
+  /** Queues a listening signal. Sent in the background, never blocks and never fails. No-op on fixtures. */
+  recordSignal: (signal: FeedSignal) => void;
+  /** Counts a finished share once per person and channel. No-op on fixtures. */
+  recordShare: (postId: string, channel: ShareChannel) => void;
   ready: boolean;
   /** User id the current snapshot belongs to (null when signed out). `ready` can still describe the previous user for one render after a session change. */
   loadedUserId: string | null;
@@ -116,9 +136,6 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   profileStatus: (id: string) => ProfileStatus;
   /** Published beats and demos by one profile, newest first. */
   profilePosts: (id: string) => ProfilePost[];
-  /** Local follow state (optimistic, in memory until a follow API exists). */
-  isFollowing: (id: string) => boolean;
-  setFollowing: (id: string, following: boolean) => void;
   /**
    * The Shop product attached to a post (`post.productId`), from the Shop catalog or the owner's
    * beat listings (lane S; the lead folds those into the catalog at merge). Undefined when unknown.
@@ -686,6 +703,38 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     return card ? { ...next, links: card.links } : next;
   }, [keepCard, profileRole, profiles, run, sandboxAuth, sandboxSession, user]);
   // Shop (lane D): catalog, cart and purchases from the shop repository.
+  const social = sandboxRepository.social;
+  const liveSocial = useMemo(() => (social ? { social, profileId, run } : null), [profileId, run, social]);
+  const { isFollowing, setFollowing } = useFollowsState(user?.id, liveSocial, keepCard);
+
+  const listFeed = useCallback<DataState["listFeed"]>(
+    (feed, options) => (social
+      ? guarded(() => social.listFeed(feed, options), (page) => remember(page.items))
+      : listPosts("for_you", options)),
+    [guarded, listPosts, remember, social]);
+
+  // Listening signals go out in batches, under the account that made them.
+  const events = useMemo(() => (social && profileId ? createEventQueue((batch) => run(() => social.recordEvents(batch))) : null), [profileId, run, social]);
+  useEffect(() => {
+    if (!events) return;
+    const sub = AppState.addEventListener("change", (state) => { if (state !== "active") events.flush(); });
+    return () => { sub.remove(); events.clear(); };
+  }, [events]);
+  const recordSignal = useCallback((signal: FeedSignal) => events?.push({ ...signal, id: uuid() }), [events]);
+  const recordShare = useCallback((postId: string, channel: ShareChannel) => {
+    // A lost share only costs a signal, so nothing is shown.
+    if (social && profileId) run(() => social.recordShare(postId, channel)).catch(() => undefined);
+  }, [profileId, run, social]);
+
+  const search = useMemo<SearchSource>(() => {
+    if (!social) return createFixtureSearch(listPosts);
+    return {
+      searchPosts: (query, options) => guarded(() => social.searchPosts(query, options), (page) => remember(page.items)),
+      searchPeople: (query, limit) => run(() => social.searchPeople(query, limit)),
+      discover: () => guarded(() => social.discover(), ({ trending }) => remember(trending)),
+    };
+  }, [guarded, listPosts, remember, run, social]);
+
   const liveShop = sandboxRepository.shop;
   const shop = useShopState(user, useMemo(() => (liveShop ? { shop: liveShop, profileId, run } : null), [liveShop, profileId, run]));
   const { loadListing, loadSellerListings } = shop;
@@ -719,7 +768,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     setCardStatus((current) => (current[id] === "ready" ? current : { ...current, [id]: "loading" }));
     try {
       const [card, posts] = await Promise.all([
-        run(() => profiles.getProfile(id)),
+        run(() => (social ? social.getPerson(id) : profiles.getProfile(id))),
         run(() => profiles.listProfilePosts(id, { limit: 50 })),
         loadSellerListings(id),
       ]);
@@ -731,7 +780,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       const missing = toRepoError(cause).code === "not_found";
       setCardStatus((current) => (current[id] === "ready" && !missing ? current : { ...current, [id]: missing ? "missing" : "error" }));
     }
-  }, [keepCard, loadSellerListings, profileId, profiles, remember, run]);
+  }, [keepCard, loadSellerListings, profileId, profiles, remember, run, social]);
   const profileStatus = useCallback((id: string): ProfileStatus => (profiles ? cardStatus[id] ?? "loading" : "ready"), [cardStatus, profiles]);
 
   // The viewer's own header comes from the server too. `loadedUserId` waits for the device's copy.
@@ -739,7 +788,10 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     if (profileId && user?.id === profileId) void loadProfile(profileId);
   }, [loadProfile, profileId, user?.id]);
   // Comments (lane E): seeded per post, additions and likes stored by the mock repository.
-  const comments = useCommentsState(user);
+  const localComments = useCommentsState(user);
+  const serverCommentCount = useCallback((id: string) => knownRef.current[id]?.counts.comments ?? 0, []);
+  const liveComments = useLiveComments(liveSocial, user, serverCommentCount);
+  const comments = social ? liveComments : localComments;
   // Messages (lane M): threads seeded from fixtures, sends and simulated replies stored locally.
   const messages = useMessagesState(user);
 
@@ -761,7 +813,9 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       const card = cardStatus[id] === "missing" ? undefined : cards[id];
       return card ? {
         id, displayName: card.displayName, handle: card.handle, bio: card.bio, links: card.links,
-        followers: card.counts.followers, following: card.counts.following, plays: card.counts.plays,
+        // Screens add the viewer's own follow on top, so it shows the moment they tap.
+        followers: card.counts.followers - Number(card.viewer?.following ?? false),
+        following: card.counts.following, plays: card.counts.plays,
       } : null;
     }
     return findProfile(id, snapshot.beats);
@@ -778,20 +832,6 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     (id: string) => postsBy(id, snapshot.beats, Object.values(knownPosts), sandboxAuth === null),
     [knownPosts, sandboxAuth, snapshot.beats],
   );
-  // The demo user follows a few creators out of the box, so the feed's Following tab has posts.
-  const [followed, setFollowed] = useState<ReadonlySet<string>>(() => new Set(SEED_FOLLOWING));
-  useEffect(() => { setFollowed(new Set(SEED_FOLLOWING)); }, [user?.id]);
-  const isFollowing = useCallback((id: string) => followed.has(id), [followed]);
-  const setFollowing = useCallback((id: string, on: boolean) => {
-    setFollowed((current) => {
-      if (current.has(id) === on) return current;
-      const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
-
   const { getListing } = shop;
   const getPostProduct = useCallback((productId: string | null | undefined) => {
     if (!productId) return undefined;
@@ -802,6 +842,11 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     ...snapshot,
     ...shop,
     ...comments,
+    ...search,
+    listFeed,
+    followingOnServer: !!social,
+    recordSignal,
+    recordShare,
     ...messages,
     ready,
     loadedUserId,
@@ -849,7 +894,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [search, listFeed, social, recordSignal, recordShare, getPostProduct, getShopProducer, getProfile, loadProfile, profileStatus, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

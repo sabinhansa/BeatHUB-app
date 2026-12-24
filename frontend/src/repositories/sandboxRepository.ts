@@ -1,5 +1,6 @@
 import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
+import type { CommentRecord, CommentThreadRecord, FeedEvent, FeedName, NewComment, Person, SearchSource, ShareChannel } from "@/src/contracts/social";
 import type { ListingType } from "@/src/types/shop";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
@@ -18,6 +19,26 @@ export interface SandboxRepository {
   readonly profiles?: SandboxProfiles;
   /** The server's Shop catalog (docs/core-catalog.md). Fixtures leave it undefined. */
   readonly shop?: SandboxShop;
+  /** Personal feeds, follows, comments, signals and search (docs/feed.md). Fixtures leave it undefined. */
+  readonly social?: SandboxSocial;
+}
+
+export interface SandboxSocial extends SearchSource {
+  /** `drops` is ranked for the caller, `following` is newest first. Cursors belong to one account. */
+  listFeed(feed: FeedName, options?: PageOptions): Promise<Page<Post>>;
+  getPerson(id: string): Promise<Person>;
+  /** Idempotent. Resolves to the person as the server now sees them. */
+  setFollowing(id: string, following: boolean): Promise<Person>;
+  /** Everyone the caller follows. */
+  listFollowedIds(): Promise<string[]>;
+  listComments(postId: string, options?: PageOptions): Promise<Page<CommentThreadRecord>>;
+  /** Safe to repeat with the same `id`. */
+  addComment(comment: NewComment): Promise<CommentRecord>;
+  deleteComment(id: string): Promise<void>;
+  setCommentLiked(id: string, liked: boolean): Promise<CommentRecord>;
+  recordShare(postId: string, channel: ShareChannel): Promise<void>;
+  /** At most 50 at a time. Repeating an event id stores it once. */
+  recordEvents(events: FeedEvent[]): Promise<void>;
 }
 
 export interface SandboxProfiles {
@@ -81,6 +102,14 @@ export class ProfileInputError extends Error {
   constructor(readonly reason: "invalid_handle" | "invalid_display_name" | "invalid_avatar" | "handle_taken" | "invalid_details") {
     super(`profile input rejected: ${reason}`);
     this.name = "ProfileInputError";
+  }
+}
+
+/** Thrown when the server's language filter refuses what somebody wrote. Sending it again never helps. */
+export class ContentRejectedError extends Error {
+  constructor() {
+    super("content rejected");
+    this.name = "ContentRejectedError";
   }
 }
 
@@ -175,7 +204,7 @@ export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3):
       return await run();
     } catch (cause) {
       last = cause;
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || !toRepoError(cause).retryable) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof ContentRejectedError || !toRepoError(cause).retryable) throw cause;
     }
   }
   throw last;

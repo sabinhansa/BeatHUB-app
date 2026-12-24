@@ -1,6 +1,5 @@
 // The live side of the comments slice: the same `CommentsState` as the fixtures, read from and
 // written to the server a page at a time (docs/feed.md). Newest threads first, as the server sends them.
-import * as Crypto from "expo-crypto";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CommentRecord, CommentThreadRecord } from "@/src/contracts/social";
@@ -8,6 +7,7 @@ import { SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
 import { cleanCommentText, CommentsState, CommentsStatus } from "@/src/store/useCommentsState";
 import type { LiveSocialSession } from "@/src/store/useFollowsState";
 import type { SessionUser } from "@/src/types";
+import { uuid } from "@/src/utils/uuid";
 import type { CommentView, PostComment } from "@/src/types/comments";
 
 const PAGE = 20;
@@ -122,7 +122,7 @@ export function useLiveComments(live: LiveSocialSession | null, user: SessionUse
     if (!clean) throw new Error("Write something first.");
     if (!live || !user) throw new SandboxRepositoryError("forbidden");
     const mine = session.current;
-    const id = Crypto.randomUUID();
+    const id = uuid();
     const draft: CommentRecord = {
       id, postId, parentId, text: clean, createdAt: new Date().toISOString(), likes: 0,
       author: { id: live.profileId ?? user.id, handle: user.handle.replace(/^@/, ""), displayName: user.name, avatar: null },

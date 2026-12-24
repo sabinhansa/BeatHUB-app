@@ -2,6 +2,10 @@
 
 Record new decisions here with a date, status, rationale and links to the affected contract or PR. Update superseded decisions with their replacement.
 
+## 2026-12-24 Messages and notifications
+
+**Implemented locally.** Live events carry ids only, and the app reads the content through functions that check access again, so a stale connection cannot leak a message. The sending and catching-up logic has no React in it, so the desktop app can reuse it. `SandboxRepository.messaging` is optional: without it the app runs the offline demo, and the two never mix. The server builds offer cards and prices itself. Every feature notifies through `private.notify_v1`. The iPhone push entitlement is left out unless `BEATHUB_PUSH=1`, because a free Apple ID cannot sign it. [Messages and notifications](messages.md)
+
 ## 2026-12-24 Media pipeline
 
 **Implemented locally.** One worker converts every upload. Full beat files sit in a private bucket and table that no post or listing can reference, and people hear a separately encoded preview of at most 60 seconds. The app records the voice alone and the worker mixes it over the beat, so timing can be corrected and the quality does not depend on the phone's speaker. Profile photos are public under unguessable names, everything else needs a short-lived link. [Media pipeline](media-pipeline.md)

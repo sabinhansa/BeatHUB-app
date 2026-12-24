@@ -99,8 +99,8 @@ describe("messages repository", () => {
 
   test("an accepted offer goes into the cart at the agreed price", async () => {
     const shop = new ShopRepository(new MemoryStorage());
-    const cart = await shop.addToCart(ME, listing("beat_fx_24"), "premium", new Date(), 3000);
-    expect(cart[0]).toMatchObject({ listingId: "beat_fx_24", optionId: "premium", priceCents: 3000 });
+    const cart = await shop.addToCart(ME, listing("beat_fx_24"), "premium", new Date(), { priceCents: 3000, offerId: "offer_1" });
+    expect(cart[0]).toMatchObject({ listingId: "beat_fx_24", optionId: "premium", priceCents: 3000, offerId: "offer_1" });
   });
 });
 
@@ -185,7 +185,7 @@ describe("useMessagesState", () => {
     act(() => hook.result.current.markRead(eli.thread.id));
     expect(hook.result.current.unreadCount).toBe(before - eli.unread);
     const bo = hook.result.current.listThreads().find((s) => s.peer.id === "profile_bo")!;
-    act(() => hook.result.current.setThreadMuted(bo.thread.id, true));
+    await act(() => hook.result.current.setThreadMuted(bo.thread.id, true));
     expect(hook.result.current.unreadCount).toBe(before - eli.unread - bo.unread);
   });
 
@@ -193,7 +193,7 @@ describe("useMessagesState", () => {
     const { hook } = await setup();
     const eli = hook.result.current.listThreads().find((s) => s.peer.id === "profile_eli")!;
     const offer = eli.thread.messages.find((m) => m.attachment?.kind === "offer")!;
-    act(() => hook.result.current.respondToOffer(eli.thread.id, offer.id, true));
+    await act(() => hook.result.current.respondToOffer(eli.thread.id, offer.id, "accepted"));
     const after = hook.result.current.getThread(eli.thread.id)!.thread.messages.find((m) => m.id === offer.id)!;
     expect(after.attachment).toMatchObject({ kind: "offer", state: "accepted" });
     await act(async () => { jest.advanceTimersByTime(REPLY_TIMING.replyMin + 10); });
@@ -213,7 +213,7 @@ describe("useMessagesState", () => {
   test("deleteThread removes it from the inbox", async () => {
     const { hook } = await setup();
     const first = hook.result.current.listThreads()[0];
-    act(() => hook.result.current.deleteThread(first.thread.id));
+    await act(() => hook.result.current.deleteThread(first.thread.id));
     expect(hook.result.current.listThreads().some((s) => s.thread.id === first.thread.id)).toBe(false);
   });
 });

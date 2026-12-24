@@ -75,6 +75,9 @@ export function MessageBubble({ message, own, position, animateIn, card, onRetry
     <Animated.View style={[styles.wrap, own ? styles.right : styles.left, last && styles.gapAfter, entrance, { transformOrigin: own ? "100% 100%" : "0% 100%" }]} testID={`bubble-${message.id}`}>
       <View style={[styles.bubble, own ? styles.own : styles.theirs, corners(own, position), a && styles.cardBubble, failed && styles.failed]}>
         {a && card ? <AttachmentCard attachment={a} own={own} {...card} /> : null}
+        {message.removed ? (
+          <Text style={[styles.text, styles.removed, { color: own ? color.onPrimary : color.textSecondary }]}>This message was removed.</Text>
+        ) : null}
         {message.text ? (
           <Text style={[styles.text, { color: own ? color.onPrimary : color.text }, a && styles.textAfterCard, hangingQuote(message.text, styles.text.fontSize ?? 14)]} selectable>
             {message.text}
@@ -139,6 +142,7 @@ const styles = StyleSheet.create({
   cardBubble: { padding: spacing.sm + 2, width: 272 },
   failed: { opacity: 0.6 },
   text: { ...textStyles.body },
+  removed: { fontStyle: "italic" },
   textAfterCard: { marginTop: spacing.sm, paddingHorizontal: 2 },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 3, paddingHorizontal: 4 },
   metaRight: { justifyContent: "flex-end" },

@@ -9,7 +9,7 @@ import { LiveCommerce, LiveCommerceSource, fileKindFor, toLine, toPurchase, useL
 import { LiveShopSource, useLiveShop } from "@/src/store/useLiveShop";
 import type { OrderRecord } from "@/src/contracts/commerce";
 import type { SessionUser } from "@/src/types";
-import type { CartItem, Listing, ListingDraft, Order, PaymentMethod, Purchase, ShopProducer } from "@/src/types/shop";
+import type { AgreedPrice, CartItem, Listing, ListingDraft, Order, PaymentMethod, Purchase, ShopProducer } from "@/src/types/shop";
 import { uuid } from "@/src/utils/uuid";
 
 export interface ShopState {
@@ -29,8 +29,8 @@ export interface ShopState {
   getListing: (id: string) => Listing | undefined;
   getShopProducer: (id: string) => ShopProducer | undefined;
   listingsByProducer: (producerId: string) => Listing[];
-  /** `agreedCents`: a price agreed in Messages (accepted offer) instead of the list price. */
-  addToCart: (listing: Listing, optionId: string, agreedCents?: number) => Promise<void>;
+  /** `agreed`: a price agreed in Messages (accepted offer) instead of the list price. */
+  addToCart: (listing: Listing, optionId: string, agreed?: AgreedPrice) => Promise<void>;
   removeFromCart: (lineId: string) => Promise<void>;
   checkout: (items: CartItem[], method: PaymentMethod) => Promise<Order>;
   /** Real payments (live sessions only). Null on fixtures, where `checkout` simulates one. */
@@ -105,9 +105,9 @@ export function useShopState(user: SessionUser | null, source: (LiveShopSource &
     return undefined;
   }, [listings, live, user]);
 
-  const addToCart = useCallback(async (listing: Listing, optionId: string, agreedCents?: number) => {
+  const addToCart = useCallback(async (listing: Listing, optionId: string, agreed?: AgreedPrice) => {
     if (!userId) throw new Error("Enter the demo to shop.");
-    setCart(await repository.addToCart(userId, listing, optionId, undefined, agreedCents));
+    setCart(await repository.addToCart(userId, listing, optionId, undefined, agreed));
   }, [repository, userId]);
 
   const removeFromCart = useCallback(async (lineId: string) => {

@@ -60,7 +60,7 @@ Shapes are in `frontend/src/contracts/commerce.ts`. A seller needs one uploaded 
 Seams with other features:
 
 - **Media.** `attach_listing_file_v1` links a listing to a master through `media_master_v1`. `commerce_master_in_use_v1(master_path)` says whether a listing or a buyer still needs a file. `private.account_media_retained_v1` keeps bought masters when a seller deletes their account.
-- **Messages.** If `private.accepted_offer_v1(offer_id, buyer)`, `private.mark_offer_used_v1(offer_id, order_id)` and `private.notify_v1` exist they are used. Without them there are no notices and an offer price is refused. Kinds: `sale`, `order_paid`, `order_refunded`, `order_delivered`.
+- **Messages.** `private.accepted_offer_v1(offer_id, buyer)` gives the agreed price, `private.mark_offer_used_v1(offer_id, order_id)` makes an offer work once, and `private.notify_v1` tells both people ([Messages](messages.md)). Kinds: `sale`, `order_paid`, `order_refunded`, `order_delivered`.
 
 ## Edge Function `payments`
 

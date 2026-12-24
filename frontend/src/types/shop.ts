@@ -1,5 +1,6 @@
 // Shop (marketplace) domain types. Lane D owns this file. Money is always integer cents.
 import type { ListingStatus } from "@/src/contracts/catalog";
+import type { PurchaseRecord } from "@/src/contracts/commerce";
 import type { MediaRef } from "@/src/contracts/m1";
 
 export type ListingType =
@@ -130,11 +131,15 @@ export interface CartItem {
   optionName: string;
   priceCents: number;
   addedAt: string;
+  /** Live sessions: the accepted offer behind an agreed price. */
+  offerId?: string;
 }
 
 export type PaymentMethod = "apple_pay" | "card" | "paypal";
 
 export interface PurchaseFile {
+  /** Live purchases only: what to ask the server for. */
+  id?: string;
   name: string;
   format: string;
   sizeMb: number;
@@ -157,8 +162,11 @@ export interface Purchase {
   /** Services: delivery promise. */
   deliveryDays?: number;
   files: PurchaseFile[];
-  paymentMethod: PaymentMethod | "free";
+  /** `online`: paid on the payment page of a live session. */
+  paymentMethod: PaymentMethod | "online" | "free";
   purchasedAt: string;
+  /** Live purchases only: the server's record, with refunds, deliveries and the licence number. */
+  record?: PurchaseRecord;
 }
 
 export interface Order {
@@ -167,7 +175,7 @@ export interface Order {
   subtotalCents: number;
   discountCents: number;
   totalCents: number;
-  paymentMethod: PaymentMethod | "free";
+  paymentMethod: Purchase["paymentMethod"];
   createdAt: string;
 }
 

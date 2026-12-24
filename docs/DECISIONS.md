@@ -127,3 +127,11 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **Private tables, functions only.** No client reads follows, comments or signals directly, so blocks and takedowns are applied in one place.
 - **Losing a signal is fine.** Listening events are sent in the background and never show an error.
 - **An optional repository slice.** `SandboxRepository.social` is live only. Without it the offline demo behaves as before. [Contract](feed.md)
+
+## Payments
+
+- **Stripe Connect, separate charges and transfers.** One charge can cover several sellers, and a payout can wait. BeatHUB carries refunds and disputes. Paddle and Stripe's merchant of record service do not accept marketplaces.
+- **Fee and place of purchase are settings.** The owner has not decided either, so both are database values and need no release.
+- **The database decides, the function carries messages.** Prices, access and state live in SQL. Only the function holds the Stripe key.
+- **A second tab on the web.** Web sessions live in memory, so leaving the page for Stripe would sign the person out.
+- **Fonts inside the function.** The licence PDF embeds its fonts as text, because the edge runtime does not ship extra files. [Contract](payments.md)

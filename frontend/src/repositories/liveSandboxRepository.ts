@@ -1,9 +1,11 @@
 import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
+import type { CartQuote, CommerceProblem, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SaleRecord } from "@/src/contracts/commerce";
 import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
 import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import {
   AppleCredential,
+  CommerceError,
   ContentRejectedError,
   DEFAULT_PAGE_LIMIT,
   ListingInputError,
@@ -13,6 +15,7 @@ import {
   ProfileInputError,
   ReportReason,
   SandboxAuth,
+  SandboxCommerce,
   SandboxModeration,
   SandboxProfiles,
   SandboxReactions,
@@ -70,6 +73,11 @@ const IDENTITY_CODES: readonly ErrorCode[] = ["not_invited", "revoked", "forbidd
 const DENIAL: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden"];
 const PROFILE_COLUMNS = "id,handle,display_name,avatar,role";
 const LISTING_REJECTIONS: readonly ListingRejection[] = ["invalid_listing", "invalid_option", "missing_option", "invalid_price", "invalid_media", "invalid_post", "listing_sold"];
+const COMMERCE_PROBLEMS: readonly CommerceProblem[] = [
+  "listing_sold", "listing_reserved", "own_listing", "option_unavailable", "offer_invalid", "seller_not_ready", "files_missing",
+  "cart_invalid", "price_changed", "checkout_closed", "checkout_expired", "web_only", "not_configured", "email_required",
+  "not_cancelable", "not_refundable", "already_accepted", "invalid_note", "disputed", "invalid_file",
+];
 const LISTING_TYPES: readonly ListingRecord["type"][] = ["beat", "acapella", "loop", "sample_pack", "drum_kit", "midi_kit", "preset", "service"];
 const LISTING_STATUSES: readonly ListingRecord["status"][] = ["draft", "published", "sold", "archived"];
 const HANDLE = /^[a-z0-9_]{3,24}$/;
@@ -109,6 +117,7 @@ export interface LiveSandboxRepository extends SandboxRepository {
   readonly moderation: SandboxModeration;
   readonly profiles: SandboxProfiles;
   readonly shop: SandboxShop;
+  readonly commerce: SandboxCommerce;
   readonly social: SandboxSocial;
 }
 
@@ -129,7 +138,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     try {
       return await run();
     } catch (cause) {
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof ContentRejectedError) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || cause instanceof ContentRejectedError) throw cause;
       throw mapClientError(cause);
     }
   };
@@ -352,7 +361,8 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     });
 
   /** Runs a read RPC. A denial from the server also discards the local session so nothing stays reachable. */
-  const read = async (fn: string, args: Record<string, unknown>): Promise<unknown> => {
+  const read = (fn: string, args: Record<string, unknown>, refusals?: "commerce") => request(() => client.rpc(fn, args), refusals);
+  const request = async (call: () => PromiseLike<Reply<unknown>>, refusals?: "commerce"): Promise<unknown> => {
     const owner = generation;
     const session = await currentSession();
     if (!session) throw new SandboxRepositoryError(denied ?? "forbidden");
@@ -361,8 +371,10 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       const { code } = unconfirmed;
       throw new SandboxRepositoryError(code, !(await retryRetirement(session.user.id)));
     }
-    const reply = await client.rpc(fn, args);
+    const reply = await call();
     if (reply.error) {
+      const problem = refusals === "commerce" ? COMMERCE_PROBLEMS.find((code) => code === reply.error?.message) : undefined;
+      if (problem) throw new CommerceError(problem);
       const rejection = reply.error.code === "22023" ? LISTING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
       if (rejection) throw new ListingInputError(rejection);
       if (reply.error.message === "objectionable_content") throw new ContentRejectedError();
@@ -665,8 +677,52 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     setListingStatus: (id, status) => guard(async () => mapListing(await read("set_listing_status_v1", { listing_id: id, status }))),
   };
 
+  const purchase = (fn: string, args: Json) => read(fn, args, "commerce");
+  /** Calls the payments function, which answers a refusal with `{ code }`. */
+  const payments = (route: string, body: Json) =>
+    request(async () => {
+      const { data, error } = await client.functions.invoke(`payments/${route}`, { body });
+      if (!error) return { data, error };
+      const response = (error as { context?: unknown }).context;
+      if (!(response instanceof Response)) return { data: null, error: { message: "unavailable" } };
+      const { code = "" } = (await response.json().catch(() => ({}))) as { code?: string };
+      // Anything else is an outage or a gateway page. It must not read as a denial, which signs people out.
+      return { data: null, error: { message: /^[a-z_]+$/.test(code) ? code : "unavailable" } };
+    }, "commerce");
+  const urlFrom = (value: unknown): string => {
+    const url = resolveUrl(value);
+    return url ?? reject("network");
+  };
+  const httpsFrom = (value: unknown): string => (typeof value === "string" && value.startsWith("https://") ? value : reject("network"));
+
+  // These shapes are pinned by the database verifier, so they are passed through as they are.
+  const commerce: SandboxCommerce = {
+    quote: (items, platform) => guard(async () => (await purchase("quote_cart_v1", { items, platform })) as CartQuote),
+    checkout: (input) =>
+      guard(async () => {
+        const reply = (await payments("checkout", { ...input })) as { orderId: string; url: string | null };
+        return { orderId: reply.orderId, url: reply.url === null ? null : httpsFrom(reply.url) };
+      }),
+    confirm: (orderId, leave) => guard(async () => (await payments("confirm", { orderId, leave })) as OrderRecord),
+    getOrder: (orderId) => guard(async () => (await purchase("get_order_v1", { order_id: orderId })) as OrderRecord),
+    listPurchases: (options) => guard(async () => pageOf(await purchase("list_purchases_v1", pageArgs(options)), (item) => item as PurchaseRecord)),
+    listSales: (options) => guard(async () => pageOf(await purchase("list_sales_v1", pageArgs(options)), (item) => item as SaleRecord)),
+    download: (itemId, file) =>
+      guard(async () => urlFrom(((await payments("download", { itemId, ...(file === "licence" ? { licence: true } : { fileId: file }) })) as Json).path)),
+    cancelPurchase: (itemId) => guard(async () => (await purchase("cancel_purchase_v1", { item_id: itemId })) as PurchaseRecord),
+    acceptDelivery: (itemId) => guard(async () => (await purchase("accept_delivery_v1", { item_id: itemId })) as PurchaseRecord),
+    deliverService: (itemId, note) => guard(async () => (await purchase("deliver_service_v1", { item_id: itemId, note })) as SaleRecord),
+    refundSale: (itemId) => guard(async () => (await purchase("refund_sale_v1", { item_id: itemId })) as SaleRecord),
+    listFiles: (listingId) => guard(async () => (await purchase("list_listing_files_v1", { listing_id: listingId })) as ListingFile[]),
+    attachFile: (listingId, kind, { path, name }) =>
+      guard(async () => (await purchase("attach_listing_file_v1", { listing_id: listingId, kind, master_path: path, name: name.slice(0, 160) })) as ListingFile[]),
+    payouts: () => guard(async () => (await payments("payout-status", {})) as PayoutSummary),
+    payoutSetup: (returnTo) => guard(async () => httpsFrom(((await payments("payout-setup", { returnTo })) as Json).url)),
+  };
+
   return {
     auth,
+    commerce,
     reactions,
     moderation,
     media,

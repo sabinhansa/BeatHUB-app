@@ -57,7 +57,8 @@ Settings, Account, Delete account. The person confirms with a fresh email code o
 - Demos other people recorded on the person's beats are deleted too. A demo contains the beat and cannot exist without it.
 - Stored files are removed by the ingest worker's sweep within minutes. `private.account_deletions` keeps the random account id for this and nothing else.
 - Reports and the moderation audit keep account ids without a name or an address.
-- `private.account_media_retained_v1(bucket, path)` decides which files survive, such as a beat somebody bought. It returns false until the payments work replaces it.
+- `private.account_media_retained_v1(bucket, path)` decides which files survive, such as a beat somebody bought. The payments migration defines it.
+- Sales stay on record without the account. An order keeps the names, prices, terms and the name the buyer put on the licence. A seller's bought files stay while a buyer holds them. A deleted buyer loses access to their purchases.
 
 **For new tables:** reference `public.profiles(id)` with `on delete cascade`. `verify-accounts.mjs` fails if a deleted person's id or address is left in any `public` or `private` table it knows about. Records that must survive need their own rule, and the delete screen has to say what is kept.
 

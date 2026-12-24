@@ -95,6 +95,7 @@ export function DeleteAccountScreen() {
       <View style={{ gap: spacing.sm }}>
         <AppText variant="body">Your profile, posts, listings, likes, saves and uploaded files are deleted.</AppText>
         <AppText variant="body">Demos other people recorded on your beats are deleted too, because they contain your beat.</AppText>
+        <AppText variant="body">Sales stay on record without your account, and people who bought from you keep their files and licenses. Save your own purchases first: you lose access to them.</AppText>
       </View>
       {error ? <EntryError error={error} onRetry={() => void (useApple ? confirmApple() : sendCode())} testID="delete-error" /> : null}
       <Button

@@ -40,6 +40,7 @@ On a live session, against a local Supabase:
 | Drops, Following, likes, saves, comments       | Disconnecting Sign in with Apple     | Usage analytics                |
 | Shop listings, private files, licence PDF      |                                      |                                |
 | Chats, offers, notifications                   |                                      |                                |
+| Reporting, blocking, removing posts            |                                      |                                |
 
 The offline demo simulates all of it on the device.
 

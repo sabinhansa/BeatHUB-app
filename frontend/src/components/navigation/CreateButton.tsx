@@ -7,8 +7,7 @@ import { CloseGlyph, PlayGlyph } from "@/src/components/navigation/CreateGlyphs"
 import { AnchorRect, Menu, MenuItem, useAnchor } from "@/src/components/ui/Popover";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, useVisibility } from "@/src/motion";
-import { beatEditorRoute, recordRoute, ROUTES } from "@/src/navigation/routes";
-import { useOptionalData } from "@/src/store/DataContext";
+import { beatEditorRoute, ROUTES } from "@/src/navigation/routes";
 import { color, layout, radius } from "@/src/theme";
 
 /** Post a listing (lane D owns the screen). */
@@ -22,7 +21,6 @@ export const SHOP_NEW_ROUTE = "/artist/shop/new";
  */
 export function CreateButton() {
   const router = useRouter();
-  const data = useOptionalData();
   const { ref, measure } = useAnchor();
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
   const [open, setOpen] = useState(false);
@@ -35,16 +33,14 @@ export function CreateButton() {
     setOpen(true);
   };
 
-  // Record a demo on the beat the artist saved last, else the newest published beat.
-  const beatId = data?.savedBeatIds?.[0] ?? data?.publishedBeats?.[0]?.id;
   const items: MenuItem[] = [
     {
       key: "record",
       label: "Record a demo",
-      hint: "Sing or rap over a beat",
+      hint: "Pick a beat, then sing or rap",
       icon: "mic-outline",
       testID: "create-record",
-      onPress: () => router.push((beatId ? recordRoute(beatId) : ROUTES.artistFeed) as Href),
+      onPress: () => router.push(ROUTES.pickBeat as Href),
     },
     {
       key: "beat",

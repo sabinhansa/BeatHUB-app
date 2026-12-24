@@ -4,7 +4,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
+import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
+import { AppText } from "@/src/components/ui";
 import { GlideFill } from "@/src/components/ui/GlideFill";
+import type { Post } from "@/src/contracts/m1";
+import { priceLabel } from "@/src/data/shopPricing";
+import { postAsset } from "@/src/feed/postMedia";
+import { isLandscape } from "@/src/media/catalog";
+import type { Listing } from "@/src/types";
 import { clock, PLAYBACK_TICK_MS } from "@/src/hooks/useSimulatedPlayback";
 import { duration, easing, stagger, useCrossfade, usePressScale } from "@/src/motion";
 import { color, layout, numericStyle, radius, spacing, textStyles, weight } from "@/src/theme";
@@ -28,10 +35,25 @@ export function useStage(index: number) {
   );
 }
 
+/** "License from $19.99", or plain "License" when there is no paid tier to quote. */
+export function licenseLabel(listing: Listing | null | undefined): string {
+  const price = listing ? priceLabel(listing) : "";
+  return price.startsWith("From ") ? `License from ${price.slice(5)}` : "License";
+}
+
+/** A landscape clip gets a wide hero; everything else keeps the square. */
+export function isWidePost(post: Post | null | undefined): boolean {
+  if (post?.video) return post.video.width > post.video.height;
+  const asset = post ? postAsset(post) : null;
+  return asset?.kind === "video" && isLandscape(asset);
+}
+
 interface DetailHeroProps {
   artId: string;
   /** The post's own media (video or beat over artwork). Defaults to the generated artwork. */
   media?: React.ReactNode;
+  /** A landscape clip: a shorter frame that fits it, instead of a square with bars. */
+  wide?: boolean;
   label: string;
   playing: boolean;
   progress: number;
@@ -40,18 +62,20 @@ interface DetailHeroProps {
   playLabel: string;
   pauseLabel: string;
   onToggle: () => void;
+  /** Why the sound could not play. */
+  issue?: string;
   testID?: string;
 }
 
 /** Square artwork with the play control on it, then a thin progress line with the time. */
-export function DetailHero({ artId, media, label, playing, progress, elapsed, total, playLabel, pauseLabel, onToggle, testID }: DetailHeroProps) {
+export function DetailHero({ artId, media, wide = false, label, playing, progress, elapsed, total, playLabel, pauseLabel, onToggle, issue, testID }: DetailHeroProps) {
   const stage = useStage(0);
   const controls = useStage(1);
   const press = usePressScale();
   const fade = useCrossfade(playing);
   return (
     <View style={styles.heroWrap} testID={testID}>
-      <Animated.View style={[styles.art, stage]} accessible accessibilityRole="image" accessibilityLabel={label}>
+      <Animated.View style={[styles.art, wide && styles.artWide, stage]} accessible accessibilityRole="image" accessibilityLabel={label}>
         {media ?? <FeedArtwork id={artId} />}
         <Pressable
           onPress={onToggle}
@@ -84,6 +108,7 @@ export function DetailHero({ artId, media, label, playing, progress, elapsed, to
         </View>
         <Text style={styles.time}>{clock(elapsed)} / {clock(total)}</Text>
       </Animated.View>
+      {issue ? <AppText variant="caption" tone="error" accessibilityRole="alert" style={styles.issue} testID={`${testID ?? "detail"}-issue`}>{issue}</AppText> : null}
     </View>
   );
 }
@@ -99,13 +124,14 @@ export function MetaChips({ parts, testID }: { parts: string[]; testID?: string 
 }
 
 /** The creator: avatar initial, name and handle. With `onPress` it opens their public profile. */
-export function CreatorLine({ name, handle, onPress }: { name: string; handle?: string; kind?: "beat" | "demo"; onPress?: () => void }) {
+export function CreatorLine({ name, handle, photo, onPress }: { name: string; handle?: string; photo?: string | null; kind?: "beat" | "demo"; onPress?: () => void }) {
   const press = usePressScale();
   // One avatar style for everybody: a post is a post, whoever made it.
   const line = (
     <View style={styles.creator}>
       <View style={[styles.avatar, { backgroundColor: color.primary }]}>
         <Text style={[styles.avatarText, { color: color.onPrimary }]}>{Array.from(name.trim())[0]?.toUpperCase() ?? "?"}</Text>
+        <AvatarPhoto uri={photo} />
       </View>
       <Text style={styles.creatorName} numberOfLines={1}>{name}</Text>
       {handle ? <Text style={styles.creatorHandle} numberOfLines={1}>@{handle}</Text> : null}
@@ -148,10 +174,9 @@ function CTAButton({ label, icon, primary, onPress, testID }: { label: string; i
 }
 
 /**
- * The footer: the primary action (48 dp, volt; Shop when the post links a product, else License)
- * with Use sound beside it. Thumb reach, two choices.
+ * The footer: License, with its starting price, and Record beside it. Record says the same as the feed's rail button. Thumb reach, two choices.
  */
-export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, primaryLabel = "License", primaryIcon = "pricetag", secondaryLabel = "Use sound" }: { onLicense: () => void; onRecord: () => void; bottom: number; testIDPrefix: string; primaryLabel?: string; primaryIcon?: keyof typeof Ionicons.glyphMap; secondaryLabel?: string }) {
+export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, primaryLabel = "License", primaryIcon = "pricetag", secondaryLabel = "Record" }: { onLicense: () => void; onRecord: () => void; bottom: number; testIDPrefix: string; primaryLabel?: string; primaryIcon?: keyof typeof Ionicons.glyphMap; secondaryLabel?: string }) {
   const stage = useStage(5);
   return (
     <Animated.View style={[styles.footer, { paddingBottom: bottom }, stage]}>
@@ -168,9 +193,11 @@ export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, prima
 const styles = StyleSheet.create({
   heroWrap: { paddingHorizontal: layout.gutter, gap: spacing.md },
   art: { width: "100%", maxWidth: 420, alignSelf: "center", aspectRatio: 1, borderRadius: radius.lg, overflow: "hidden", backgroundColor: color.panel },
+  artWide: { aspectRatio: 16 / 10 },
   playTarget: { position: "absolute", right: spacing.md, bottom: spacing.md, minWidth: 56, minHeight: 56, alignItems: "center", justifyContent: "center" },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.primary, alignItems: "center", justifyContent: "center" },
   stack: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  issue: { textAlign: "center" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   track: { flex: 1, height: 3, backgroundColor: color.divider, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, backgroundColor: color.text },
@@ -186,7 +213,8 @@ const styles = StyleSheet.create({
   creatorHandle: { ...textStyles.meta, color: color.textSecondary, flexShrink: 1 },
   footer: { flexDirection: "row", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.md, backgroundColor: color.canvas },
   footerSecondary: { flex: 1 },
-  footerPrimary: { flex: 1 },
+  // Wider, so the price fits beside the action.
+  footerPrimary: { flex: 1.7 },
   ctaTarget: { minHeight: 48 },
   cta: { height: 48, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
   ctaPrimary: { backgroundColor: color.primary },

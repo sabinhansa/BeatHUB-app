@@ -1,10 +1,12 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { UploadBar } from "@/src/components/media/UploadBar";
+import { soundDetail, usePickedSound } from "@/src/components/media/usePickedSound";
 import { haptic, ListingArt, PressableScale, TYPE_ICON } from "@/src/components/shop/common";
 import { LicenseEditor, LicenseOptions, PriceInput } from "@/src/components/shop/LicenseEditor";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
@@ -12,14 +14,15 @@ import { PreviewWindowEditor } from "@/src/components/shop/PreviewWindowEditor";
 import { AUDIO, mediaById, type MediaAsset } from "@/src/media/catalog";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, IconButton } from "@/src/components/ui";
+import { AppText, Button, IconButton, FooterBar } from "@/src/components/ui";
 import { artworkFor, SHOP_GENRES, SHOP_MOODS } from "@/src/data/shopFixtures";
-import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
+import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, priceIssue, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
 import { duration, easing, usePulse } from "@/src/motion";
+import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius } from "@/src/theme";
 import type { ListingDraft, ListingType } from "@/src/types/shop";
-import { ChipGroup, Field, FilePick, FILES, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
+import { ChipGroup, Field, FilePick, FILES, isSoundType, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
 import { styles } from "@/src/components/shop/listingFormStyles";
 
 const TYPES: { type: ListingType; hint: string }[] = [
@@ -57,19 +60,26 @@ const blank = (): ListingDraft => ({
 export default function PostToShop() {
   const router = useRouter();
   const routes = useShopRoutes();
-  const { publishListing } = useData();
+  const { media, publishListing } = useData();
   const { showToast } = useToast();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<ListingDraft>(blank);
   const [publishing, setPublishing] = useState(false);
   const success = usePulse(1.06);
   const set = (patch: Partial<ListingDraft>) => setDraft((d) => ({ ...d, ...patch }));
-  const draftAudio = (draft.audioId ? mediaById(draft.audioId) : undefined) ?? FILE_AUDIO[draft.type];
+  // Live sessions pick and upload a real file. Without a preview (a ZIP) there is no window to choose.
+  const picked = usePickedSound(({ file, track }) => {
+    const lengthSec = track ? Math.min(DEFAULT_PREVIEW_LENGTH, Math.floor(track.durationSec)) : DEFAULT_PREVIEW_LENGTH;
+    set({ fileName: file.name, previewLengthSec: lengthSec, previewStart: track ? defaultPreviewStart(track.durationSec, lengthSec) : 0 });
+  });
+  const [progress, setProgress] = useState<number | null>(null);
+  const uploaded = useRef<ListingDraft | null>(null);
+  const draftAudio = media ? picked.sound?.track : (draft.audioId ? mediaById(draft.audioId) : undefined) ?? FILE_AUDIO[draft.type];
   useStopPreviewOnBlur();
 
   const audio = draft.type !== "service" && draft.type !== "midi_kit" && draft.type !== "preset" && draft.type !== "drum_kit" && draft.type !== "sample_pack";
   const detailsOk = draft.title.trim().length > 0 && (draft.fileName !== null || draft.type === "service") && draft.genre !== "";
-  const priceIssues = draft.type === "beat" ? validateTiers(draft.licenses) : draft.type === "service" ? draft.packages.filter((p) => p.priceCents <= 0).map((p) => `Set a price for ${p.name}.`) : !draft.freeDownload && !parsePrice(draft.price) ? ["Set a price or make it a free download."] : [];
+  const priceIssues = draft.type === "beat" ? validateTiers(draft.licenses) : draft.type === "service" ? draft.packages.flatMap((p) => priceIssue(p) ?? []) : draft.freeDownload ? [] : !parsePrice(draft.price) ? ["Set a price or make it a free download."] : [priceIssue({ name: TYPE_LABEL[draft.type], priceCents: parsePrice(draft.price) ?? 0 })].flatMap((issue) => issue ?? []);
   const canContinue = step === 0 || (step === 1 ? detailsOk : step === 2 ? true : priceIssues.length === 0);
 
   const back = () => {
@@ -81,14 +91,26 @@ export default function PostToShop() {
   const publish = async () => {
     setPublishing(true);
     try {
-      const listing = await publishListing(draft);
+      const listing = await publishListing(await withUpload());
       success.pulse();
       showToast("Live in the Shop", "success");
       setTimeout(() => router.replace(routes.listing(listing.id)), duration.pulse);
-    } catch {
+    } catch (cause) {
       setPublishing(false);
-      showToast("Could not publish. Your draft is still here.", "error");
+      setProgress(null);
+      showToast(cause instanceof MediaUploadError ? uploadMessage(cause) : "Could not publish. Your draft is still here.", "error");
     }
+  };
+
+  /** The same object for the same draft and files, so publishing again updates the listing instead of adding one. */
+  const withUpload = async (): Promise<ListingDraft> => {
+    if (!media || !picked.sound) return draft;
+    setProgress(0);
+    const upload = await media.upload("master", picked.sound.file, { previewStartSec: Math.max(0, draft.previewStart), previewLengthSec: draft.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH }, setProgress);
+    const last = uploaded.current;
+    if (last && last.upload === upload) return Object.assign(last, draft, { upload });
+    uploaded.current = { ...draft, upload };
+    return uploaded.current;
   };
 
   const next = () => {
@@ -126,7 +148,7 @@ export default function PostToShop() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: draft.type === type }}
                     accessibilityLabel={`${TYPE_LABEL[type]}. ${hint}`}
-                    onPress={() => { haptic(); set(typeDefaults(type)); setStep(1); }}
+                    onPress={() => { haptic(); set(typeDefaults(type)); picked.clear(); setStep(1); }}
                     style={[styles.typeRow, draft.type === type && styles.typeRowOn]}
                     testID={`post-type-${type}`}
                   >
@@ -141,7 +163,18 @@ export default function PostToShop() {
               </View>
             ) : step === 1 ? (
               <>
-                <FilePick type={draft.type} fileName={draft.fileName} onPick={() => set({ fileName: FILES[draft.type].name })} />
+                {media ? (
+                  <FilePick
+                    type={draft.type}
+                    fileName={draft.fileName}
+                    onPick={() => void picked.pick({ zip: !isSoundType(draft.type) })}
+                    detail={picked.sound ? soundDetail(picked.sound) : draft.type === "service" ? "Optional. WAV, MP3 or M4A" : isSoundType(draft.type) ? "WAV, MP3 or M4A, up to 50 MB" : "Up to 50 MB"}
+                    busy={picked.reading}
+                    error={picked.error}
+                  />
+                ) : (
+                  <FilePick type={draft.type} fileName={draft.fileName} onPick={() => set({ fileName: FILES[draft.type].name })} />
+                )}
                 <Field label="Title" value={draft.title} onChange={(title) => set({ title })} placeholder={draft.type === "service" ? "Mixing and mastering" : "Name it"} testID="post-title" />
                 {audio || draft.type === "beat" ? (
                   <View style={styles.pair}>
@@ -173,7 +206,7 @@ export default function PostToShop() {
                     </View>
                   </View>
                 </View>
-                {draft.type !== "service" ? (
+                {draft.type !== "service" && draftAudio ? (
                   <PreviewWindowEditor
                     audio={draftAudio}
                     startSec={draft.previewStart}
@@ -216,17 +249,20 @@ export default function PostToShop() {
         </ScrollView>
 
         {step > 0 ? (
-          <Animated.View style={[styles.footer, success.style]}>
-            <Button
-              label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
-              icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
-              fullWidth
-              disabled={!canContinue}
-              loading={publishing}
-              onPress={next}
-              testID="post-next"
-            />
-          </Animated.View>
+          <FooterBar style={styles.footer}>
+            {publishing && progress !== null ? <UploadBar progress={progress} testID="post-progress" /> : null}
+            <Animated.View style={success.style}>
+              <Button
+                label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
+                icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
+                fullWidth
+                disabled={!canContinue}
+                loading={publishing}
+                onPress={next}
+                testID="post-next"
+              />
+            </Animated.View>
+          </FooterBar>
         ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>

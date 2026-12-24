@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export const seedProducer = "18000000-0000-4000-8000-000000000001";
 export const seedArtist = "18000000-0000-4000-8000-000000000002";
 export const seedProfiles = [
@@ -58,5 +60,23 @@ export function playgroundIdentities(count) {
     access: "admitted",
     ...profile,
     email: `${profile.handle}@example.com`,
+  }));
+}
+
+/** The people of the seeded demo catalog. Each can sign in like any admitted tester. */
+export function catalogIdentities() {
+  const { profiles } = JSON.parse(
+    readFileSync(
+      new URL("../supabase/seed/catalog.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  return profiles.map(({ id, handle, displayName, role }) => ({
+    id,
+    handle,
+    name: displayName,
+    role,
+    access: "admitted",
+    email: `${handle}@example.com`,
   }));
 }

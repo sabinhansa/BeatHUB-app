@@ -1,4 +1,6 @@
 // Shop (marketplace) domain types. Lane D owns this file. Money is always integer cents.
+import type { ListingStatus } from "@/src/contracts/catalog";
+import type { MediaRef } from "@/src/contracts/m1";
 
 export type ListingType =
   | "beat"
@@ -105,6 +107,14 @@ export interface Listing {
   local?: boolean;
   /** Bundled audio (`AUDIO` in src/media/catalog.ts) that plays for this listing. Services have none. */
   audioId?: string;
+  /** Live listings: the signed preview audio, or null when none was uploaded. Fixtures leave it out. */
+  preview?: MediaRef | null;
+  /** The beat post this listing sells (server listings only). Null when it has none. */
+  postId?: string | null;
+  /** Set while posting: the private full file a buyer gets. The server never sends it back. */
+  masterPath?: string;
+  /** Live listings only. */
+  status?: ListingStatus;
   /** Where the Shop preview window starts in the track, in seconds. */
   previewStartSec?: number;
   /** How long the Shop preview window lasts, in seconds (15, 30, 45 or 60). */
@@ -178,6 +188,10 @@ export interface ListingDraft {
   previewLengthSec?: number;
   /** Bundled audio standing in for the picked file (the picker is simulated). */
   audioId?: string | null;
+  /** Live sessions: the uploaded full file and the preview cut from it. A ZIP has no preview. */
+  upload?: { master: MediaRef; preview?: MediaRef };
+  /** The beat post that this listing sells. */
+  postId?: string;
   licenses: LicenseTier[];
   price: string;
   packages: ServicePackage[];

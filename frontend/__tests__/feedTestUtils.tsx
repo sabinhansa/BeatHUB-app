@@ -26,6 +26,7 @@ interface MountOptions {
   onOpenDetails?: (id: string) => void;
   focused?: boolean;
   onOpenProfile?: (id: string) => void;
+  onRecord?: (beatId: string) => void;
 }
 
 function tree(scenario: FixtureScenario, options: MountOptions, posts?: Post[]) {
@@ -35,7 +36,7 @@ function tree(scenario: FixtureScenario, options: MountOptions, posts?: Post[]) 
       <AppProvider>
         <DataProvider sandbox={sandbox}>
           <ToastProvider>
-            <FeedScreen bottomInset={0} focused={options.focused ?? true} onOpenDetails={options.onOpenDetails} onOpenProfile={options.onOpenProfile} />
+            <FeedScreen bottomInset={0} focused={options.focused ?? true} onOpenDetails={options.onOpenDetails} onOpenProfile={options.onOpenProfile} onRecord={options.onRecord ?? (() => undefined)} />
             <SavedProbe />
           </ToastProvider>
         </DataProvider>

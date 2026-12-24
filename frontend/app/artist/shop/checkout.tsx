@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { haptic, ListingArt, PressableScale } from "@/src/components/shop/common";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, EmptyState, Header } from "@/src/components/ui";
+import { AppText, Button, EmptyState, Header, FooterBar } from "@/src/components/ui";
 import { dealLabel, formatPrice, optionFor, priceCart } from "@/src/data/shopPricing";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -121,7 +121,7 @@ export default function Checkout() {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
+      <FooterBar style={styles.footer}>
         {method === "apple_pay" ? (
           <PressableScale
             onPress={() => void pay()}
@@ -150,7 +150,7 @@ export default function Checkout() {
           />
         )}
         <AppText variant="meta" tone="muted" align="center">Demo payment. No money moves and no card is charged.</AppText>
-      </View>
+      </FooterBar>
     </SafeAreaView>
   );
 }
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.outline, alignItems: "center", justifyContent: "center" },
   radioOn: { borderColor: color.primary },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.primary },
-  footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
+  footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.xs },
   applePay: { height: 48, borderRadius: radius.pill, backgroundColor: color.black, borderWidth: 1, borderColor: color.outline, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
   applePayText: { color: color.white },
 });

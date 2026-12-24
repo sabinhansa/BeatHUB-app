@@ -1,5 +1,7 @@
 # M1 sandbox identity v1
 
+> Sign-up is open by default since the accounts migration. This page describes the `invite` mode and the hosted Auth settings. See [Accounts](accounts.md) for the current rules, Sign in with Apple and account deletion.
+
 Issue #16 extends the dashboard Supabase migrations. The existing `beta_invites` table is the email allowlist. `pending`, `sent`, and `accepted` grant access. `revoked` and `suspended` deny it. Email lookup trims and ignores case, and the database permits one invite per normalized address. In `/admin`, the owner adds a tester with **+ invite** on a waitlist entry, and uses **Revoke access**, **Suspend access**, or **Restore access** in the Invites tab. Restoration requires a fresh sign-in.
 
 The designated dashboard owner holds the existing `user_roles.admin` grant, assigned out of band by the sandbox operator. The owner signs into the dashboard using the existing password login. Owner sessions can manage invites under RLS. Product access requires an invite and a session issued through email OTP, including for the owner. A product profile role is editable by its holder and carries no administrative privileges.

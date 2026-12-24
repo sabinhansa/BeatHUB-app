@@ -1,15 +1,23 @@
-import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
+import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
+import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
+import { sendFile, Transport } from "@/src/media/transport";
+import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import {
+  AppleCredential,
   DEFAULT_PAGE_LIMIT,
+  ListingInputError,
+  DeletionProof,
   MediaRequest,
   ProfileInput,
   ProfileInputError,
   ReportReason,
   SandboxAuth,
   SandboxModeration,
+  SandboxProfiles,
   SandboxReactions,
   SandboxRepository,
   SandboxRepositoryError,
+  SandboxShop,
 } from "@/src/repositories/sandboxRepository";
 
 /** Error shape shared by supabase-js Auth, PostgREST and fetch failures. */
@@ -31,15 +39,19 @@ interface Table {
   insert(row: Record<string, unknown>): Query;
   update(row: Record<string, unknown>): Query;
 }
-export interface LiveSession { access_token: string; user: { id: string } }
+export interface LiveSession {
+  access_token: string;
+  user: { id: string; email?: string; identities?: { provider: string; identity_data?: { sub?: string } }[] };
+}
 
 /** The slice of the supabase-js client this adapter uses, so tests can inject a mock. */
 export interface LiveClient {
   auth: {
     signInWithOtp(args: { email: string }): PromiseLike<{ error: ClientError | null }>;
     verifyOtp(args: { email: string; token: string; type: "email" }): PromiseLike<{ error: ClientError | null }>;
+    signInWithIdToken(args: { provider: "apple"; token: string; nonce: string }): PromiseLike<{ error: ClientError | null }>;
     getSession(): PromiseLike<Reply<{ session: LiveSession | null }>>;
-    signOut(args?: { scope: "local" }): PromiseLike<{ error: ClientError | null }>;
+    signOut(args?: { scope: "local" | "global" }): PromiseLike<{ error: ClientError | null }>;
   };
   /**
    * Removes the persisted session from this device without a network call. The Auth client keeps the
@@ -48,11 +60,15 @@ export interface LiveClient {
   retireSession?(): PromiseLike<void>;
   rpc(fn: string, args?: Record<string, unknown>): PromiseLike<Reply<unknown>>;
   from(table: string): Table;
+  functions: { invoke(name: string, options: { body: Record<string, unknown> }): PromiseLike<Reply<unknown>> };
 }
 
 const IDENTITY_CODES: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden", "not_found"];
 const DENIAL: readonly ErrorCode[] = ["not_invited", "revoked", "forbidden"];
 const PROFILE_COLUMNS = "id,handle,display_name,avatar,role";
+const LISTING_REJECTIONS: readonly ListingRejection[] = ["invalid_listing", "invalid_option", "missing_option", "invalid_price", "invalid_media", "invalid_post", "listing_sold"];
+const LISTING_TYPES: readonly ListingRecord["type"][] = ["beat", "acapella", "loop", "sample_pack", "drum_kit", "midi_kit", "preset", "service"];
+const LISTING_STATUSES: readonly ListingRecord["status"][] = ["draft", "published", "sold", "archived"];
 const HANDLE = /^[a-z0-9_]{3,24}$/;
 
 function reject(code: ErrorCode): never {
@@ -70,7 +86,8 @@ export function mapClientError(error: ClientError | unknown): SandboxRepositoryE
   if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
   if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
   const status = typeof e.status === "number" ? e.status : undefined;
-  if (status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429) return new SandboxRepositoryError("forbidden");
+  if (status === 429) return new SandboxRepositoryError("rate_limited");
+  if (status !== undefined && status >= 400 && status < 500 && status !== 408) return new SandboxRepositoryError("forbidden");
   return new SandboxRepositoryError("network");
 }
 
@@ -78,17 +95,22 @@ export interface LiveOptions {
   client: LiveClient;
   /** Supabase API origin (for example `https://abc.supabase.co`). Relative media URLs resolve against it. */
   apiUrl: string;
+  /** Origin of the ingest service. Leave it out and `media` is undefined. */
+  ingestUrl?: string;
+  send?: Transport;
 }
 
 export interface LiveSandboxRepository extends SandboxRepository {
   readonly auth: SandboxAuth;
   readonly reactions: SandboxReactions;
   readonly moderation: SandboxModeration;
+  readonly profiles: SandboxProfiles;
+  readonly shop: SandboxShop;
 }
 
 type Json = Record<string, any>;
 
-export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): LiveSandboxRepository {
+export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = sendFile }: LiveOptions): LiveSandboxRepository {
   const origin = new URL(apiUrl).origin;
   // The only state held here. Never posts, profiles or tokens: those stay in the client's secure store.
   let denied: ErrorCode | null = null;
@@ -103,7 +125,7 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     try {
       return await run();
     } catch (cause) {
-      if (cause instanceof ProfileInputError) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError) throw cause;
       throw mapClientError(cause);
     }
   };
@@ -175,6 +197,13 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     return { path: m.path, url: resolveUrl(m.url), contentType: m.contentType, bytes: m.bytes, durationSec: m.durationSec };
   };
 
+  /** A video without its size can't be framed, so it is left out and the post plays its audio. */
+  const mapVideo = (value: unknown): VideoRef | null => {
+    const video = mapMedia(value);
+    const { width, height } = (value ?? {}) as Json;
+    return video && typeof width === "number" && typeof height === "number" ? { ...video, width, height } : null;
+  };
+
   const mapPost = (value: unknown): Post => {
     const p = (value ?? {}) as Json;
     const audio = mapMedia(p.audio);
@@ -191,8 +220,10 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
       createdAt: p.createdAt as string,
       audio,
       cover: mapMedia(p.cover),
+      ...(p.video ? { video: mapVideo(p.video), poster: mapMedia(p.poster) } : {}),
       counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0) },
       viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
+      ...(p.productId === undefined ? {} : { productId: typeof p.productId === "string" ? p.productId : null }),
     };
     if (p.kind === "beat") {
       if (typeof p.bpm !== "number" || typeof p.genre !== "string" || typeof p.mood !== "string") return reject("not_found");
@@ -214,10 +245,68 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     return reject("not_found");
   };
 
-  const mapPage = (value: unknown): Page<Post> => {
+  const pageOf = <Item,>(value: unknown, mapItem: (item: unknown) => Item): Page<Item> => {
     const page = (value ?? {}) as Json;
     if (!Array.isArray(page.items)) return reject("not_found");
-    return { items: page.items.map(mapPost), nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null };
+    return { items: page.items.map(mapItem), nextCursor: typeof page.nextCursor === "string" ? page.nextCursor : null };
+  };
+  const mapPage = (value: unknown): Page<Post> => pageOf(value, mapPost);
+
+  const mapCard = (value: unknown): ProfileCard => {
+    const p = (value ?? {}) as Json;
+    if (typeof p.id !== "string" || typeof p.handle !== "string" || typeof p.displayName !== "string") return reject("not_found");
+    if (p.role !== "producer" && p.role !== "artist") return reject("not_found");
+    const counts = (p.counts ?? {}) as Json;
+    return {
+      id: p.id, handle: p.handle, displayName: p.displayName, role: p.role, avatar: mapMedia(p.avatar),
+      bio: typeof p.bio === "string" ? p.bio : "",
+      location: typeof p.location === "string" ? p.location : "",
+      links: (p.links ?? {}) as ProfileCard["links"],
+      createdAt: String(p.createdAt ?? ""),
+      counts: {
+        posts: Number(counts.posts ?? 0), listings: Number(counts.listings ?? 0),
+        followers: Number(counts.followers ?? 0), following: Number(counts.following ?? 0), plays: Number(counts.plays ?? 0),
+      },
+    };
+  };
+
+  const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+
+  const mapOption = (value: unknown): ListingOption => {
+    const o = (value ?? {}) as Json;
+    if (typeof o.id !== "string" || typeof o.name !== "string" || !Number.isInteger(o.priceCents)) return reject("not_found");
+    return {
+      id: o.id as ListingOption["id"], name: o.name, enabled: o.enabled !== false, priceCents: o.priceCents,
+      files: strings(o.files) as ListingOption["files"], terms: (o.terms ?? null) as ListingOption["terms"],
+      deliveryDays: o.deliveryDays ?? null, revisions: o.revisions ?? null, includes: strings(o.includes),
+    };
+  };
+
+  const mapListing = (value: unknown): ListingRecord => {
+    const l = (value ?? {}) as Json;
+    const s = (l.seller ?? {}) as Json;
+    if (typeof l.id !== "string" || typeof l.title !== "string" || typeof l.createdAt !== "string" || !l.artwork) return reject("not_found");
+    if (!LISTING_TYPES.includes(l.type) || !LISTING_STATUSES.includes(l.status) || !Array.isArray(l.options)) return reject("not_found");
+    if (typeof s.id !== "string" || typeof s.handle !== "string" || typeof s.displayName !== "string") return reject("not_found");
+    const counts = (l.counts ?? {}) as Json;
+    return {
+      id: l.id, type: l.type, status: l.status, title: l.title,
+      description: typeof l.description === "string" ? l.description : "",
+      seller: { id: s.id, handle: s.handle, displayName: s.displayName, avatar: mapMedia(s.avatar) },
+      artwork: l.artwork as ListingRecord["artwork"],
+      preview: mapMedia(l.preview), cover: mapMedia(l.cover),
+      previewStartSec: Number(l.previewStartSec ?? 0), previewLengthSec: Number(l.previewLengthSec ?? 30),
+      bpm: typeof l.bpm === "number" ? l.bpm : null,
+      musicalKey: typeof l.musicalKey === "string" ? l.musicalKey : null,
+      genre: typeof l.genre === "string" ? l.genre : "",
+      moods: strings(l.moods), tags: strings(l.tags), contents: strings(l.contents),
+      postId: typeof l.postId === "string" ? l.postId : null,
+      currency: "usd", createdAt: l.createdAt,
+      freeDownload: l.freeDownload === true, offersEnabled: l.offersEnabled === true, exclusiveAvailable: l.exclusiveAvailable === true,
+      bulkDeal: (l.bulkDeal ?? null) as ListingRecord["bulkDeal"],
+      options: l.options.map(mapOption),
+      counts: { plays: Number(counts.plays ?? 0), likes: Number(counts.likes ?? 0) },
+    };
   };
 
   const mapProfile = (value: unknown): Profile => {
@@ -266,6 +355,8 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     }
     const reply = await client.rpc(fn, args);
     if (reply.error) {
+      const rejection = reply.error.code === "22023" ? LISTING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
+      if (rejection) throw new ListingInputError(rejection);
       const failure = mapClientError(reply.error);
       if (DENIAL.includes(failure.code)) {
         const outcome = await denyOwner(session.user.id, owner, failure.code);
@@ -340,6 +431,7 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     const reply = await query.select(PROFILE_COLUMNS).single();
     if (reply.error) {
       if (reply.error.code === "23505") throw new ProfileInputError("handle_taken");
+      if (reply.error.message === "invalid_avatar") throw new ProfileInputError("invalid_avatar");
       if (reply.error.code === "23514") throw new ProfileInputError("invalid_handle");
       // PostgREST reports a write that matched no visible row as PGRST116.
       throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
@@ -355,23 +447,108 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     if (error) throw mapClientError(error);
   };
 
+  /** Runs one Auth sign-in. The new session replaces whatever was on the device. */
+  const startSession = async (redeem: () => PromiseLike<{ error: ClientError | null }>) => {
+    const error = await serial(async () => {
+      generation += 1;
+      // The earlier denial and its pending cleanup stay until the Auth client confirms a new session.
+      const { error: rejected } = await redeem();
+      if (!rejected) { denied = null; unconfirmed = null; }
+      return rejected;
+    });
+    if (!error) return;
+    const failure = mapClientError(error);
+    if (failure.code === "not_invited" || failure.code === "revoked") denied = failure.code;
+    throw failure;
+  };
+  const redeemCode = (email: string, token: string) =>
+    startSession(() => client.auth.verifyOtp({ email: normalize(email), token: token.trim(), type: "email" }));
+  const redeemApple = ({ identityToken, nonce }: AppleCredential) =>
+    startSession(() => client.auth.signInWithIdToken({ provider: "apple", token: identityToken, nonce }));
+
+  const requireSession = async (): Promise<LiveSession> => {
+    const session = await currentSession();
+    if (!session) throw new SandboxRepositoryError(denied ?? "forbidden");
+    return session;
+  };
+  const appleIdOf = (session: LiveSession) => session.user.identities?.find(({ provider }) => provider === "apple")?.identity_data?.sub;
+
+  // The sign-in that confirmed a deletion, so a retry after a lost connection does not need a second code.
+  let confirmedDeletion: number | null = null;
+  const confirmDeletion = async (proof: DeletionProof) => {
+    if (confirmedDeletion === generation) return;
+    const session = await requireSession();
+    if (proof.kind === "apple") {
+      // Another Apple account would sign in as somebody else, and that account would be deleted.
+      if (proof.credential.appleUserId !== appleIdOf(session)) throw new SandboxRepositoryError("wrong_account");
+      await redeemApple(proof.credential);
+    } else {
+      if (!session.user.email) throw new SandboxRepositoryError("forbidden");
+      await redeemCode(session.user.email, proof.code);
+    }
+    const active = await requireSession();
+    if (active.user.id !== session.user.id) throw new SandboxRepositoryError("wrong_account");
+    confirmedDeletion = generation;
+  };
+
   const auth: SandboxAuth = {
     requestCode: (email) => guard(() => requestCode(email)),
-    verifyCode: (email, token) =>
+    verifyCode: (email, token) => guard(async () => { await redeemCode(email, token); return resolveSession(); }),
+    signInWithApple: (credential) => guard(async () => { await redeemApple(credential); return resolveSession(); }),
+    handleAvailable: (handle) =>
       guard(async () => {
-        const error = await serial(async () => {
-          generation += 1;
-          // The earlier denial and its pending cleanup stay until the Auth client confirms a new session.
-          const { error: rejected } = await client.auth.verifyOtp({ email: normalize(email), token: token.trim(), type: "email" });
-          if (!rejected) { denied = null; unconfirmed = null; }
-          return rejected;
-        });
-        if (error) {
-          const failure = mapClientError(error);
-          if (failure.code === "not_invited" || failure.code === "revoked") denied = failure.code;
-          throw failure;
+        const { data, error } = await client.rpc("handle_available_v1", { candidate: handle });
+        if (error) throw mapClientError(error);
+        return data === true;
+      }),
+    acceptTerms: (version) =>
+      guard(async () => {
+        const { error } = await client.rpc("accept_terms_v1", { version });
+        if (error) throw mapClientError(error);
+      }),
+    account: () =>
+      guard(async () => {
+        const session = await currentSession();
+        return session ? { email: session.user.email ?? null, apple: Boolean(appleIdOf(session)) } : null;
+      }),
+    requestDeletionCode: () =>
+      guard(async () => {
+        const { user } = await requireSession();
+        if (!user.email) throw new SandboxRepositoryError("forbidden");
+        const { error } = await client.auth.signInWithOtp({ email: normalize(user.email) });
+        if (error) throw mapClientError(error);
+      }),
+    deleteAccount: (proof) =>
+      guard(async () => {
+        await confirmDeletion(proof);
+        let appleDisconnected: boolean | null = null;
+        if (appleIdOf(await requireSession())) {
+          appleDisconnected = false;
+          if (proof.kind === "apple" && proof.credential.authorizationCode) {
+            // Deletion must not depend on Apple being reachable, so a failure is only reported.
+            try {
+              const { error } = await client.functions.invoke("apple-revoke", { body: { authorizationCode: proof.credential.authorizationCode } });
+              appleDisconnected = !error;
+            } catch {
+              appleDisconnected = false;
+            }
+          }
         }
-        return resolveSession();
+        const { error } = await client.rpc("delete_account_v1");
+        if (error) {
+          if (error.message === "reauth_required") {
+            confirmedDeletion = null;
+            throw new SandboxRepositoryError("code_expired");
+          }
+          throw mapClientError(error);
+        }
+        confirmedDeletion = null;
+        return { appleDisconnected };
+      }),
+    signOutEverywhere: () =>
+      guard(async () => {
+        const { error } = await client.auth.signOut({ scope: "global" });
+        if (error) throw mapClientError(error);
       }),
     needsProfile: () =>
       guard(async () => {
@@ -421,10 +598,71 @@ export function createLiveSandboxRepository({ client, apiUrl }: LiveOptions): Li
     setMute: (targetId, enabled) => guard(async () => { await read("set_mute_v1", { target_id: targetId, enabled }); }),
   };
 
+  /**
+   * Inserts the post, then reads it back with its counts and links. A second insert of the same id
+   * means an earlier answer was lost, so it counts as success.
+   */
+  const createPost = async (table: "beats" | "demos", input: NewBeatPost | NewDemoPost, fields: Record<string, unknown>): Promise<Post> => {
+    await requireSession();
+    const { error } = await client.from(table).insert({
+      id: input.id,
+      title: input.title,
+      caption: input.caption,
+      audio_path: input.audio.path,
+      cover_path: input.cover?.path ?? null,
+      video_path: input.video?.video.path ?? null,
+      poster_path: input.video?.poster.path ?? null,
+      ...fields,
+    });
+    if (error && error.code !== "23505") throw mapClientError(error);
+    return mapPost(await read("get_post_v1", { post_id: input.id }));
+  };
+
+  const media: SandboxMedia | undefined = ingestUrl
+    ? {
+        upload: createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null }),
+        postBeat: (input) =>
+          guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
+        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId })),
+      }
+    : undefined;
+
+  const getCard = async (id: string) => mapCard(await read("get_profile_v1", { profile_id: id }));
+
+  const profiles: SandboxProfiles = {
+    getProfile: (id) => guard(() => getCard(id)),
+    listProfilePosts: (id, options) =>
+      guard(async () => mapPage(await read("list_profile_posts_v1", { profile_id: id, ...pageArgs(options) }))),
+    updateDetails: ({ bio, location, links }) =>
+      guard(async () => {
+        const session = await currentSession();
+        if (!session) throw new SandboxRepositoryError("forbidden");
+        const fields = Object.fromEntries(Object.entries({ bio, location, links }).filter(([, value]) => value !== undefined));
+        if (Object.keys(fields).length) {
+          const reply = await client.from("profiles").update(fields).eq("id", session.user.id).select("id").single();
+          if (reply.error?.code === "23514") throw new ProfileInputError("invalid_details");
+          if (reply.error) throw reply.error.code === "PGRST116" ? new SandboxRepositoryError("not_found") : mapClientError(reply.error);
+        }
+        return getCard(session.user.id);
+      }),
+  };
+
+  const shop: SandboxShop = {
+    listListings: ({ sellerId = null, type = null, ...options } = {}) =>
+      guard(async () => pageOf(await read("list_listings_v1", { seller_id: sellerId, listing_type: type, ...pageArgs(options) }), mapListing)),
+    listMyListings: (options) => guard(async () => pageOf(await read("list_my_listings_v1", pageArgs(options)), mapListing)),
+    getListing: (id) => guard(async () => mapListing(await read("get_listing_v1", { listing_id: id }))),
+    saveListing: (listing, publish) => guard(async () => mapListing(await read("save_listing_v1", { listing, publish }))),
+    setListingStatus: (id, status) => guard(async () => mapListing(await read("set_listing_status_v1", { listing_id: id, status }))),
+  };
+
   return {
     auth,
     reactions,
     moderation,
+    media,
+    profiles,
+    shop,
     getSession: () => guard(resolveSession),
     listPosts: (lane: Lane, options) =>
       guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),

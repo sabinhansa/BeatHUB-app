@@ -17,6 +17,7 @@ import * as focus from "@/src/feed/focus";
 import { shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
 import { useFeedPlayback } from "./useFeedPlayback";
@@ -31,6 +32,8 @@ interface FeedScreenProps {
   onOpenDemo?: (postId: string) => void;
   onOpenProduct?: (listingId: string) => void;
   onShareInChat?: (post: Post) => void;
+  /** Opens the recorder on a beat (a demo records over its source beat). */
+  onRecord?: (beatId: string) => void;
 }
 
 interface HubState {
@@ -45,10 +48,11 @@ function announce(message: string) {
 }
 
 /** Home plays only the focused, visible post while the app is in the foreground. */
-export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat }: FeedScreenProps) {
+export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, getPostProduct } = useData();
+  const { withViewerState, setPostLiked, saveFromPost, unsavePost, reportPost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct } = useData();
+  const { user } = useApp();
   const [lane, setLane] = useState<FeedTab>(initialLane);
   const [height, setHeight] = useState(0);
   const [width, setWidth] = useState(0);
@@ -119,6 +123,13 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     if (post.kind === "demo" && onOpenDemo) onOpenDemo(post.id);
     else onOpenDetails?.(post.id);
   }, [onOpenDemo, onOpenDetails]);
+
+  const recordOver = useCallback((post: Post) => onRecord?.(post.kind === "demo" ? post.beatId : post.id), [onRecord]);
+
+  const onFollow = useCallback((profileId: string, next: boolean) => {
+    setFollowing(profileId, next);
+    announce(next ? "Following" : "Unfollowed");
+  }, [setFollowing]);
 
   const registerSurface = useCallback((id: string, node: View | null) => {
     if (node) surfaces.current.set(id, node);
@@ -205,7 +216,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         listKey={lane}
         posts={viewerPosts}
         height={height}
-        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct]}
+        extraData={[audible, feed.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
         onEndReached={feed.loadMore}
         onActiveChange={onActiveChange}
         renderPost={(post, info) => (
@@ -216,6 +227,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             bottomInset={bottom}
             active={post.id === currentActive}
             playing={audible === post.id}
+            liveClock={sandboxAuth ? (post.id === currentActive ? livePreview.clock : null) : undefined}
             reduceMotion={reduceMotion}
             saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
             onTogglePlay={onTogglePlay}
@@ -225,6 +237,9 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             commentTotal={commentCountFor(post.id)}
             onToggleSave={onToggleSave}
             onShare={onSharePost}
+            onRecord={onRecord ? recordOver : undefined}
+            following={post.author.id === user?.id ? undefined : isFollowing(post.author.id)}
+            onFollow={onFollow}
             onOpenProduct={onOpenProduct}
             onOpenDetails={openPostDetails}
             onOpenProfile={onOpenProfile}

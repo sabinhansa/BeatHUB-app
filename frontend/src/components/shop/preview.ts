@@ -60,13 +60,24 @@ let player: Player | null = null;
 let loadedId: string | null = null;
 let lastNudge = 0;
 
-function ensurePlayer(audio: MediaAsset): Player | null {
+type PreviewSource = { uri: string };
+let resolver: ((listingId: string) => Promise<PreviewSource | null>) | null = null;
+let resolvedAt = 0;
+/** Server links last 60 seconds. An older one is replaced before the player asks for more of the file. */
+const LINK_MS = 45_000;
+
+/** Tells the player how to get a playable link for a listing on the server. Set by DataProvider. */
+export function setPreviewResolver(next: typeof resolver) {
+  resolver = next;
+}
+
+function ensurePlayer(audio: MediaAsset, source: MediaAsset["source"] = audio.source, reload = false): Player | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     audioModule ??= require("expo-audio") as AudioModule;
     if (!player) {
       void audioModule.setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
-      player = audioModule.createAudioPlayer(audio.source, { updateInterval: 250 });
+      player = audioModule.createAudioPlayer(source, { updateInterval: 250 });
       player.addListener("playbackStatusUpdate", (status) => {
         // Follow the clock: if the native position drifts (slow load, late seek), nudge it back.
         if (!state.playing || !status.isLoaded || !status.playing) return;
@@ -77,8 +88,8 @@ function ensurePlayer(audio: MediaAsset): Player | null {
           void player?.seekTo(want).catch(() => undefined);
         }
       });
-    } else if (loadedId !== audio.id) {
-      player.replace(audio.source);
+    } else if (reload || loadedId !== audio.id) {
+      player.replace(source);
     }
     loadedId = audio.id;
     return player;
@@ -87,9 +98,35 @@ function ensurePlayer(audio: MediaAsset): Player | null {
   }
 }
 
+/** Gets a link first, then starts sound and clock together. Dropped if anything else happened meanwhile. */
+async function playRemote(clip: Clip, id: string, at: number) {
+  const started = state;
+  nativePause();
+  const source = await Promise.resolve(resolver?.(id) ?? null).catch(() => null);
+  if (state !== started) return;
+  if (!source) {
+    emit({ clip: null, playing: false, offset: 0, startedAt: 0 });
+    schedule();
+    return;
+  }
+  const p = ensurePlayer(clip.audio, source, true);
+  resolvedAt = Date.now();
+  emit({ ...state, offset: at, startedAt: Date.now() });
+  schedule();
+  if (p) startPlayer(p, at);
+}
+
 function nativePlay(clip: Clip, at: number) {
+  const { remoteId } = clip.audio;
+  if (remoteId && (loadedId !== clip.audio.id || Date.now() - resolvedAt > LINK_MS)) {
+    void playRemote(clip, remoteId, at);
+    return;
+  }
   const p = ensurePlayer(clip.audio);
-  if (!p) return;
+  if (p) startPlayer(p, at);
+}
+
+function startPlayer(p: Player, at: number) {
   try {
     p.loop = false;
     void p.seekTo(at).catch(() => undefined);

@@ -1,0 +1,34 @@
+# Hosts the media worker on Fly.io. Steps: docs/media-pipeline.md#hosting
+app = "beathub-media"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  SUPABASE_API = "https://ffbjxynsnmditjnhnzrt.supabase.co"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Sleeps when nobody uploads, so an idle worker costs almost nothing.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 4
+    hard_limit = 20
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-4x"
+  memory = "1gb"

@@ -305,21 +305,16 @@ returns table(bucket text, path text) language sql security definer set search_p
   order by d.deleted_at, o.name limit 100);
 $$;
 
-create function private.set_user_suspended_v1(user_id uuid, suspended boolean, reason text)
+-- Called by the moderation action, which checks the moderator and writes the audit entry. Nobody
+-- is granted this function directly.
+create function private.set_account_suspended_v1(profile_id uuid, suspended boolean, reason text)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
-  perform private.sandbox_require_owner_v1();
-  reason := private.sandbox_moderation_reason_v1(reason);
-  if suspended is null or user_id = auth.uid() then
-    raise insufficient_privilege using message = 'forbidden';
-  end if;
-  insert into private.accounts as a (user_id, status, access_since)
-  values (set_user_suspended_v1.user_id, case when suspended then 'suspended' else 'active' end, null)
-  on conflict on constraint accounts_pkey do update set status = excluded.status,
+  if suspended is null then raise insufficient_privilege using message = 'forbidden'; end if;
+  insert into private.accounts as a (user_id, status)
+  values (profile_id, case when suspended then 'suspended' else 'active' end)
+  on conflict (user_id) do update set status = excluded.status,
     access_since = case when a.status = 'suspended' and not suspended then statement_timestamp() else a.access_since end;
-  insert into private.sandbox_moderation_audit (actor_id, action, target_id, reason)
-  values (auth.uid(), case when suspended then 'suspend_account' else 'unsuspend_account' end,
-    set_user_suspended_v1.user_id, set_user_suspended_v1.reason);
 exception when foreign_key_violation then
   raise no_data_found using message = 'not_found';
 end;
@@ -334,21 +329,15 @@ return private.accept_terms_v1(version);
 create function public.delete_account_v1()
 returns void language sql volatile security invoker set search_path = ''
 return private.delete_account_v1();
-create function public.set_user_suspended_v1(user_id uuid, suspended boolean, reason text)
-returns void language sql volatile security invoker set search_path = ''
-return private.set_user_suspended_v1(user_id, suspended, reason);
 
 revoke all on function private.account_session_error_v1(uuid, uuid, uuid, boolean),
   private.handle_reserved_v1(text), private.check_profile_handle_v1(),
   private.account_media_retained_v1(text, text),
   private.handle_available_v1(text), private.accept_terms_v1(text), private.delete_account_v1(),
-  private.set_user_suspended_v1(uuid, boolean, text),
-  public.handle_available_v1(text), public.accept_terms_v1(text), public.delete_account_v1(),
-  public.set_user_suspended_v1(uuid, boolean, text)
+  private.set_account_suspended_v1(uuid, boolean, text),
+  public.handle_available_v1(text), public.accept_terms_v1(text), public.delete_account_v1()
   from public, anon, authenticated, service_role;
 grant execute on function
   private.handle_available_v1(text), private.accept_terms_v1(text), private.delete_account_v1(),
-  private.set_user_suspended_v1(uuid, boolean, text),
-  public.handle_available_v1(text), public.accept_terms_v1(text), public.delete_account_v1(),
-  public.set_user_suspended_v1(uuid, boolean, text)
+  public.handle_available_v1(text), public.accept_terms_v1(text), public.delete_account_v1()
   to authenticated;

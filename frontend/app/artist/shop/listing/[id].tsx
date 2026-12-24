@@ -10,6 +10,7 @@ import { CartSheet } from "@/src/components/shop/CartSheet";
 import { CartButton, ListingArt } from "@/src/components/shop/common";
 import { ListingTile } from "@/src/components/shop/ListingCards";
 import { CompareSheet, LicensePicker, PackagePicker } from "@/src/components/shop/LicensePicker";
+import { ListingFiles } from "@/src/components/shop/ListingFiles";
 import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
@@ -29,7 +30,7 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { getListing, listingsByProducer, cart, commerce, addToCart, claimFree, loadListing } = useData();
+  const { getListing, listingsByProducer, cart, commerce, media, addToCart, claimFree, loadListing } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const listing = getListing(String(id));
@@ -173,6 +174,8 @@ export default function ListingScreen() {
             </>
           ) : null}
         </View>
+
+        {own && commerce && media ? <ListingFiles listing={listing} /> : null}
 
         {listing.freeDownload ? (
           <View style={styles.freeRow}>

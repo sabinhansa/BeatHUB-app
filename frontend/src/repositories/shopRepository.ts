@@ -173,9 +173,12 @@ export class ShopRepository {
       local: true,
       ...(isService ? {} : {
         audioId: draft.audioId ?? undefined,
-        previewStartSec: Math.max(0, draft.previewStart),
+        // An uploaded preview is already cut to the chosen window.
+        previewStartSec: draft.upload ? 0 : Math.max(0, draft.previewStart),
         previewLengthSec: draft.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH,
       }),
+      ...(draft.upload ? { preview: draft.upload.preview ?? null, masterPath: draft.upload.master.path } : {}),
+      ...(draft.postId ? { postId: draft.postId } : {}),
     };
   }
 

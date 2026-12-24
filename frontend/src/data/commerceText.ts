@@ -23,8 +23,7 @@ const PROBLEMS: Record<CommerceProblem | "not_found", string> = {
   already_accepted: "The buyer already accepted this.",
   invalid_note: "Write a short message for the buyer.",
   disputed: "The buyer's bank is reviewing this payment, so it can't be refunded here.",
-  invalid_file: "That file can't be used here.",
-  uploads_unavailable: "Uploads aren't available yet.",
+  invalid_file: "That file has the wrong format for this.",
 };
 
 export const problemText = (problem: NonNullable<QuoteLine["problem"]>) => PROBLEMS[problem];

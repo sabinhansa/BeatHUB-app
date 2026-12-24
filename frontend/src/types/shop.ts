@@ -112,6 +112,8 @@ export interface Listing {
   preview?: MediaRef | null;
   /** The beat post this listing sells (server listings only). Null when it has none. */
   postId?: string | null;
+  /** Set while posting: the private full file a buyer gets. The server never sends it back. */
+  masterPath?: string;
   /** Live listings only. */
   status?: ListingStatus;
   /** Where the Shop preview window starts in the track, in seconds. */
@@ -194,6 +196,10 @@ export interface ListingDraft {
   previewLengthSec?: number;
   /** Bundled audio standing in for the picked file (the picker is simulated). */
   audioId?: string | null;
+  /** Live sessions: the uploaded full file and the preview cut from it. A ZIP has no preview. */
+  upload?: { master: MediaRef; preview?: MediaRef };
+  /** The beat post that this listing sells. */
+  postId?: string;
   licenses: LicenseTier[];
   price: string;
   packages: ServicePackage[];

@@ -183,7 +183,7 @@ function Sale({ sale, open, onToggle, onChange }: { sale: SaleRecord; open: bool
                 maxLength={2000}
                 accessibilityLabel="Message and link for the buyer"
                 placeholder="Message and link to the finished work"
-                placeholderTextColor={color.textTertiary}
+                placeholderTextColor={color.outline}
                 style={styles.input}
                 testID="sale-note"
               />

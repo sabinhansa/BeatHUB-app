@@ -227,6 +227,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             bottomInset={bottom}
             active={post.id === currentActive}
             playing={audible === post.id}
+            liveClock={sandboxAuth ? (post.id === currentActive ? livePreview.clock : null) : undefined}
             reduceMotion={reduceMotion}
             saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
             onTogglePlay={onTogglePlay}

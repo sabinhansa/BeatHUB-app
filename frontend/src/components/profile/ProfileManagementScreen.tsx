@@ -16,6 +16,7 @@ import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, Header, ModalSheet, SheetRow, FooterBar } from "@/src/components/ui";
 import { usePressScale } from "@/src/motion";
 import { ROUTES } from "@/src/navigation/routes";
+import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads";
 import { ProfileInputError } from "@/src/repositories/sandboxRepository";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
@@ -167,6 +168,8 @@ export function ProfileManagementScreen() {
         setErrors({ handle: profileInputMessage(cause.reason) });
       } else if (cause instanceof ProfileInputError && cause.reason === "invalid_display_name") {
         setErrors({ displayName: profileInputMessage(cause.reason) });
+      } else if (cause instanceof MediaUploadError) {
+        setPhotoError(uploadMessage(cause));
       } else {
         setFailed("Couldn't save your profile. Try again.");
       }
@@ -236,7 +239,7 @@ export function ProfileManagementScreen() {
         </View>
 
         <AppText variant="meta" tone="muted" testID="profile-device-note">
-          {live ? "Your photo and bio stay on this phone for now." : "Saved on this phone. Other people don't see your photo or bio yet."}
+          {live ? "Your bio stays on this phone for now." : "Saved on this phone. Other people don't see your photo or bio yet."}
         </AppText>
 
         {failed ? (

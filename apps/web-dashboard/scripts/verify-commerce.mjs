@@ -18,13 +18,11 @@ assert.ok(secretKey, "Set the disposable stack's secret key");
 const one = (query) => sql(query).trim();
 const signedOut = client();
 
-// Messages and media arrive with other migrations. Where one is missing, a stand-in takes its place.
+// Messages arrive with another migration. Where a function is missing, a stand-in takes its place.
 sql(`
   create table if not exists private.verify_notices (recipient uuid, kind text, order_id uuid);
   create table if not exists private.verify_offers (id uuid primary key, buyer uuid, listing_id uuid,
     option_key text, price_cents integer, used_by uuid);
-  create table if not exists private.verify_masters (path text primary key, owner_id uuid, bytes integer);
-  insert into storage.buckets (id, name) values ('beat-masters', 'beat-masters') on conflict do nothing;
   do $do$ begin
     if to_regprocedure('private.notify_v1(uuid,text,uuid,text,uuid,text)') is null then
       create function private.notify_v1(recipient uuid, kind text, actor uuid, target_type text, target_id uuid, preview text)
@@ -38,12 +36,6 @@ sql(`
       create function private.mark_offer_used_v1(offer uuid, by_order uuid) returns boolean language sql as
       'with used as (update private.verify_offers o set used_by = by_order where o.id = offer
         and (o.used_by is null or o.used_by = by_order) returning 1) select exists (select from used)';
-    end if;
-    if to_regprocedure('public.media_master_v1(text)') is null then
-      create function public.media_master_v1(master_path text)
-      returns table(owner_id uuid, filename text, content_type text, bytes integer) stable security definer
-      language sql as 'select m.owner_id, ''file'', ''audio/wav'', m.bytes from private.verify_masters m where m.path = master_path';
-      revoke all on function public.media_master_v1(text) from public, anon, authenticated;
     end if;
   end $do$;
   notify pgrst, 'reload schema';
@@ -126,6 +118,18 @@ assert.deepEqual(
   [],
 );
 
+const upload = (path, contentType = "audio/wav") =>
+  fetch(`${url}/storage/v1/object/beat-masters/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: secretKey,
+      authorization: `Bearer ${secretKey}`,
+      "content-type": contentType,
+      "x-upsert": "true",
+    },
+    body: Buffer.alloc(2048, 7),
+  });
+
 // 2. Listings with files. Only the owner of a master can attach it.
 const terms = {
   streams: 50000,
@@ -184,36 +188,39 @@ async function sell(who, prices, rest = {}) {
   return id;
 }
 const beat = await sell(seller, { basic: 2999, exclusive: 79999 });
-if (standIn("media_master_v1")) {
-  sql(
-    `insert into private.verify_masters values ('${seller.id}/new.wav', '${seller.id}', 4096), ('${seller2.id}/x.wav', '${seller2.id}', 1);`,
-  );
-  const attach = (who, listing, kind, path) =>
-    who.sb.rpc("attach_listing_file_v1", {
-      listing_id: listing,
-      kind,
-      master_path: path,
-      name: "New.wav",
-    });
-  const files = ok(await attach(seller, beat, "WAV", `${seller.id}/new.wav`));
-  assert.deepEqual(
-    files.find(({ kind }) => kind === "WAV"),
-    {
-      kind: "WAV",
-      name: "New.wav",
-      bytes: 4096,
-    },
-  );
-  await fails(
-    attach(seller, beat, "WAV", `${seller2.id}/x.wav`),
-    "invalid_file",
-  );
-  await fails(
-    attach(seller, beat, "Package", `${seller.id}/new.wav`),
-    "invalid_file",
-  );
-  await fails(attach(ana, beat, "WAV", `${seller.id}/new.wav`), "not_found");
+/** Stores a full file the way the ingest service does. */
+async function master(who, contentType) {
+  const path = `${who.id}/${randomUUID()}.${contentType.slice(-3)}`;
+  const response = await upload(path, contentType);
+  assert.ok(response.ok, await response.text());
+  sql(`insert into private.beat_masters (path, owner_id, filename, content_type, bytes, sha256, object_id, object_version)
+    select name, '${who.id}', 'full', '${contentType}', 2048, repeat('a', 64), id, version
+    from storage.objects where bucket_id = 'beat-masters' and name = '${path}';`);
+  return path;
 }
+const attach = (who, listing, kind, path) =>
+  who.sb.rpc("attach_listing_file_v1", {
+    listing_id: listing,
+    kind,
+    master_path: path,
+    name: "New.wav",
+  });
+const wav = await master(seller, "audio/wav");
+const files = ok(await attach(seller, beat, "WAV", wav));
+assert.deepEqual(
+  files.find(({ kind }) => kind === "WAV"),
+  { kind: "WAV", name: "New.wav", bytes: 2048 },
+);
+const foreign = await master(seller2, "audio/wav");
+for (const [kind, path] of [
+  ["WAV", foreign],
+  ["MP3", wav],
+  ["Stems", wav],
+  ["Package", wav],
+  ["WAV", "nowhere.wav"],
+])
+  await fails(attach(seller, beat, kind, path), "invalid_file");
+await fails(attach(ana, beat, "WAV", wav), "not_found");
 await fails(
   ana.sb.rpc("list_listing_files_v1", { listing_id: beat }),
   "not_found",
@@ -421,17 +428,6 @@ if (standIn("notify_v1"))
     "order_paid,sale",
   );
 
-const upload = (path) =>
-  fetch(`${url}/storage/v1/object/beat-masters/${path}`, {
-    method: "POST",
-    headers: {
-      apikey: secretKey,
-      authorization: `Bearer ${secretKey}`,
-      "content-type": "audio/wav",
-      "x-upsert": "true",
-    },
-    body: Buffer.alloc(2048, 7),
-  });
 const uploaded = await upload(`${seller.id}/${beat}-MP3.wav`);
 assert.ok(uploaded.ok, await uploaded.text());
 const licence = { itemId: purchase.id, licence: true };

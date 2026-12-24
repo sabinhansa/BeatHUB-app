@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
 
-import type { CartQuote, CheckoutInput, CheckoutLine, OrderRecord, PayoutSummary, PurchaseRecord, SaleRecord, SalePlatform } from "@/src/contracts/commerce";
+import type { CartQuote, CheckoutInput, CheckoutLine, FileKind, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SaleRecord, SalePlatform } from "@/src/contracts/commerce";
 import type { Page, PageOptions } from "@/src/contracts/m1";
+import { enabledTiers } from "@/src/data/shopPricing";
 import { SandboxCommerce, toRepoError } from "@/src/repositories/sandboxRepository";
-import type { CartItem, Purchase } from "@/src/types/shop";
+import type { CartItem, Listing, Purchase } from "@/src/types/shop";
 
 const PAGE = 50;
 const MAX_PAGES = 10;
@@ -34,6 +35,8 @@ export interface LiveCommerce {
   listSales: (options?: PageOptions) => Promise<Page<SaleRecord>>;
   deliverService: (itemId: string, note: string) => Promise<SaleRecord>;
   refundSale: (itemId: string) => Promise<SaleRecord>;
+  listFiles: (listingId: string) => Promise<ListingFile[]>;
+  attachFile: (listingId: string, kind: FileKind, file: { path: string; name: string }) => Promise<ListingFile[]>;
   payouts: () => Promise<PayoutSummary>;
   payoutSetup: (returnTo: string) => Promise<string>;
 }
@@ -43,6 +46,21 @@ export const toLine = (item: CartItem): CheckoutLine => ({
 });
 
 const FORMAT = { MP3: "MP3", WAV: "WAV", Stems: "ZIP (stems)", Tagged: "MP3 (tagged)", Package: "ZIP" } as const;
+
+/** The files a listing needs before anybody can buy every option it offers. */
+export function neededFiles(listing: Listing): FileKind[] {
+  if (listing.type === "service") return [];
+  if (listing.type !== "beat") return ["Package"];
+  const sold = new Set(enabledTiers(listing).flatMap((tier) => tier.files));
+  return [...(["MP3", "WAV", "Stems"] as const).filter((kind) => sold.has(kind)), ...(listing.freeDownload ? ["Tagged" as const] : [])];
+}
+
+/** Which of a listing's files an upload can be. Null when it fits none. */
+export function fileKindFor(listing: Pick<Listing, "type">, contentType: string): FileKind | null {
+  if (listing.type === "service") return null;
+  if (listing.type !== "beat") return "Package";
+  return contentType === "audio/mpeg" ? "MP3" : contentType === "audio/wav" ? "WAV" : contentType === "application/zip" ? "Stems" : null;
+}
 
 export function toPurchase(record: PurchaseRecord): Purchase {
   return {
@@ -100,14 +118,15 @@ export function useLiveCommerce(source: LiveCommerceSource | null): LiveCommerce
 
   const purchases = useMemo(() => Object.values(byId).sort(newestFirst), [byId]);
 
-  return useMemo(() => {
+  // Stable while purchases change: screens list these in effect dependencies.
+  const actions = useMemo(() => {
     if (!commerce || !run) return null;
     const change = async (task: () => Promise<PurchaseRecord>) => {
       const started = generation.current;
       keep(started, [await run(task)]);
     };
-    return {
-      purchases, purchasesReady: ready, purchasesFailed: failed, refreshPurchases,
+    const calls: Omit<LiveCommerce, "purchases" | "purchasesReady" | "purchasesFailed"> = {
+      refreshPurchases,
       quote: (items) => run(() => commerce.quote(items, SALE_PLATFORM)),
       checkout: (input) => run(() => commerce.checkout({ ...input, platform: SALE_PLATFORM })),
       confirm: async (orderId, leave = false) => {
@@ -127,8 +146,13 @@ export function useLiveCommerce(source: LiveCommerceSource | null): LiveCommerce
       listSales: (options) => run(() => commerce.listSales(options)),
       deliverService: (itemId, note) => run(() => commerce.deliverService(itemId, note)),
       refundSale: (itemId) => run(() => commerce.refundSale(itemId)),
+      listFiles: (listingId) => run(() => commerce.listFiles(listingId)),
+      attachFile: (listingId, kind, file) => run(() => commerce.attachFile(listingId, kind, file)),
       payouts: () => run(() => commerce.payouts()),
       payoutSetup: (returnTo) => run(() => commerce.payoutSetup(returnTo)),
     };
-  }, [commerce, failed, keep, purchases, ready, refreshPurchases, run]);
+    return calls;
+  }, [commerce, keep, refreshPurchases, run]);
+
+  return useMemo(() => actions && { ...actions, purchases, purchasesReady: ready, purchasesFailed: failed }, [actions, failed, purchases, ready]);
 }

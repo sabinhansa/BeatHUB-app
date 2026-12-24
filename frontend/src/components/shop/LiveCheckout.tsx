@@ -139,7 +139,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
                 autoComplete="name"
                 accessibilityLabel="Name on the license"
                 placeholder="Your legal or artist name"
-                placeholderTextColor={color.textTertiary}
+                placeholderTextColor={color.outline}
                 style={styles.input}
                 editable={!paying}
                 testID="checkout-licensee"

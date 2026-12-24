@@ -1,5 +1,6 @@
 import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
-import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
+import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, FileKind, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
+import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 import type { ListingType } from "@/src/types/shop";
 
@@ -15,6 +16,8 @@ export interface SandboxRepository {
   readonly reactions?: SandboxReactions;
   /** Server-side reports, blocks and mutes (docs/sandbox-moderation.md). Fixtures leave it undefined. */
   readonly moderation?: SandboxModeration;
+  /** Uploads and posting (docs/media-pipeline.md). Undefined on fixtures and when no ingest service is configured. */
+  readonly media?: SandboxMedia;
   /** Public profiles from the server (docs/core-catalog.md). Fixtures leave it undefined. */
   readonly profiles?: SandboxProfiles;
   /** The server's Shop catalog (docs/core-catalog.md). Fixtures leave it undefined. */
@@ -39,6 +42,10 @@ export interface SandboxCommerce {
   acceptDelivery(itemId: string): Promise<PurchaseRecord>;
   deliverService(itemId: string, note: string): Promise<SaleRecord>;
   refundSale(itemId: string): Promise<SaleRecord>;
+  /** The full files behind the seller's own listing. */
+  listFiles(listingId: string): Promise<ListingFile[]>;
+  /** Sets the file buyers get for one format. `path` comes from a `master` upload. */
+  attachFile(listingId: string, kind: FileKind, file: { path: string; name: string }): Promise<ListingFile[]>;
   payouts(): Promise<PayoutSummary>;
   /** Stripe's page for the seller's identity and bank details, or their dashboard once that is done. */
   payoutSetup(returnTo: string): Promise<string>;

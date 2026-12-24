@@ -24,7 +24,7 @@ const STOP = 30;
  * rounded stop square (ease-in-out) and a soft ring pulses outward until it stops. Reduce Motion
  * keeps the shapes and drops the wind-up and the pulse.
  */
-export function RecordButton({ recording, onPress, testID }: { recording: boolean; onPress: () => void; testID?: string }) {
+export function RecordButton({ recording, disabled = false, onPress, testID }: { recording: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
   const reduce = useReducedMotion();
   const wind = useSharedValue(1);
   const morph = useSharedValue(recording ? 1 : 0);
@@ -72,7 +72,9 @@ export function RecordButton({ recording, onPress, testID }: { recording: boolea
       onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityLabel={recording ? "Stop" : "Start recording"}
-      style={styles.target}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      style={[styles.target, disabled && styles.off]}
       testID={testID}
     >
       <Animated.View pointerEvents="none" style={[styles.pulse, pulse]} />
@@ -88,4 +90,5 @@ const styles = StyleSheet.create({
   ring: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 3, borderColor: color.text, alignItems: "center", justifyContent: "center" },
   pulse: { position: "absolute", width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: color.error },
   core: {},
+  off: { opacity: 0.4 },
 });

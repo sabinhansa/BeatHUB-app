@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SHOP_LISTINGS, SHOP_PRODUCERS } from "@/src/data/shopFixtures";
 import { shopIdentity, ShopRepository, shopRepository } from "@/src/repositories/shopRepository";
 import { appReturnUrl } from "@/src/services/paymentPage";
-import { LiveCommerce, LiveCommerceSource, toLine, toPurchase, useLiveCommerce } from "@/src/store/useLiveCommerce";
+import { LiveCommerce, LiveCommerceSource, fileKindFor, toLine, toPurchase, useLiveCommerce } from "@/src/store/useLiveCommerce";
 import { LiveShopSource, useLiveShop } from "@/src/store/useLiveShop";
 import type { OrderRecord } from "@/src/contracts/commerce";
 import type { SessionUser } from "@/src/types";
@@ -50,6 +50,7 @@ const NONE: Purchase[] = [];
 export function useShopState(user: SessionUser | null, source: (LiveShopSource & { commerce?: LiveCommerceSource | null }) | null = null, repository: ShopRepository = shopRepository): ShopState {
   const live = useLiveShop(source);
   const commerce = useLiveCommerce(source?.commerce ?? null);
+  const { checkout: checkoutLive, confirm: confirmLive, attachFile } = commerce ?? {};
   // One id per draft: publishing the same draft again after a lost reply updates it, never copies it.
   const draftIds = useRef(new WeakMap<ListingDraft, string>());
   const userId = user?.id ?? null;
@@ -126,20 +127,20 @@ export function useShopState(user: SessionUser | null, source: (LiveShopSource &
   }, [live, repository, userId]);
 
   const startCheckout = useCallback(async (items: CartItem[], order: { licensee: string; expectedCents: number; clientKey: string }) => {
-    if (!commerce) throw new Error("Payments are not available yet.");
-    return commerce.checkout({ ...order, items: items.map(toLine), returnTo: appReturnUrl() });
-  }, [commerce]);
+    if (!checkoutLive) throw new Error("Payments are not available yet.");
+    return checkoutLive({ ...order, items: items.map(toLine), returnTo: appReturnUrl() });
+  }, [checkoutLive]);
 
   const confirmOrder = useCallback(async (orderId: string, leave?: boolean) => {
-    if (!commerce || !userId) throw new Error("Payments are not available yet.");
-    const order = await commerce.confirm(orderId, leave);
+    if (!confirmLive || !userId) throw new Error("Payments are not available yet.");
+    const order = await confirmLive(orderId, leave);
     if (order.status === "paid") {
       let left: CartItem[] | null = null;
       for (const item of order.items) left = await repository.removeFromCart(userId, `${item.listingId}:${item.optionId}`);
       if (left) setCart(left);
     }
     return order;
-  }, [commerce, repository, userId]);
+  }, [confirmLive, repository, userId]);
 
   const getOrder = useCallback((orderId: string): Order | undefined => {
     const lines = purchases.filter((p) => p.orderId === orderId);
@@ -152,17 +153,17 @@ export function useShopState(user: SessionUser | null, source: (LiveShopSource &
   const claimFree = useCallback(async (listing: Listing) => {
     if (!userId) throw new Error("Enter the demo to download.");
     if (live) {
-      if (!commerce) throw new Error("Downloads are not available yet.");
-      const { orderId } = await commerce.checkout({
+      if (!checkoutLive || !confirmLive) throw new Error("Downloads are not available yet.");
+      const { orderId } = await checkoutLive({
         items: [{ listingId: listing.id, optionId: listing.type === "beat" ? "free" : "standard" }],
         clientKey: uuid(), licensee: user?.name ?? "", expectedCents: 0, returnTo: appReturnUrl(),
       });
-      return toPurchase((await commerce.confirm(orderId)).items[0]);
+      return toPurchase((await confirmLive(orderId)).items[0]);
     }
     const purchase = await repository.claimFree(userId, listing);
     setPurchases((current) => [purchase, ...current]);
     return purchase;
-  }, [commerce, live, repository, user?.name, userId]);
+  }, [checkoutLive, confirmLive, live, repository, user?.name, userId]);
 
   const publishListing = useCallback(async (draft: ListingDraft) => {
     if (!user) throw new Error("Enter the demo to post.");
@@ -170,7 +171,12 @@ export function useShopState(user: SessionUser | null, source: (LiveShopSource &
     if (live) {
       const id = draftIds.current.get(draft) ?? uuid();
       draftIds.current.set(draft, id);
-      return live.publish(listing, id);
+      const saved = await live.publish(listing, id);
+      const upload = draft.upload?.master;
+      const kind = upload && fileKindFor(listing, upload.contentType);
+      // The listing is up already. Its page shows any file that is still missing and takes it there.
+      if (attachFile && kind) await attachFile(id, kind, { path: upload.path, name: draft.fileName ?? listing.title }).catch(() => undefined);
+      return saved;
     }
     setListings((current) => [listing, ...current]);
     try {
@@ -180,7 +186,7 @@ export function useShopState(user: SessionUser | null, source: (LiveShopSource &
       throw cause;
     }
     return listing;
-  }, [live, repository, user]);
+  }, [attachFile, live, repository, user]);
 
   return useMemo(() => ({
     shopReady, shopFailed: live?.failed ?? false, refreshShop, loadListing, loadSellerListings, listings, cart, purchases, getListing, getShopProducer, listingsByProducer,

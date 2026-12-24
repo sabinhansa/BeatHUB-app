@@ -33,8 +33,7 @@ export type CommerceProblem =
   | "already_accepted"
   | "invalid_note"
   | "disputed"
-  | "invalid_file"
-  | "uploads_unavailable";
+  | "invalid_file";
 
 export interface QuoteLine extends CheckoutLine {
   listCents: number;
@@ -105,9 +104,19 @@ interface OrderItem {
   service: ServiceProgress | null;
 }
 
+/** Beats sell MP3, WAV and Stems, and give away Tagged. Everything else is one Package. */
+export type FileKind = DeliveryFormat | "Tagged" | "Package";
+
+/** A full file behind the seller's own listing. */
+export interface ListingFile {
+  kind: FileKind;
+  name: string;
+  bytes: number;
+}
+
 export interface PurchasedFile {
   id: string;
-  kind: DeliveryFormat | "Tagged" | "Package";
+  kind: FileKind;
   name: string;
   bytes: number;
 }

@@ -182,8 +182,8 @@ values ('licence-documents', 'licence-documents', false, 2097152, array['applica
 on conflict (id) do update set public = excluded.public,
   file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
--- 3. Seams to messages and media --------------------------------------------------------------
--- Those migrations can land before or after this one, so they are looked up when they are needed.
+-- 3. Seams to messages ------------------------------------------------------------------------
+-- That migration can land before or after this one, so its functions are looked up when needed.
 
 create function private.commerce_notify_v1(recipient uuid, kind text, actor uuid, order_id uuid, preview text)
 returns void language plpgsql volatile security definer set search_path = '' as $$
@@ -751,7 +751,7 @@ begin
 end;
 $$;
 
--- Attaches an uploaded master to a listing. The media lane's function vouches for the file.
+-- Attaches an uploaded master to a listing, as the file a buyer gets for that format.
 create function private.attach_listing_file_v1(target uuid, kind text, master_path text, name text)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -766,11 +766,11 @@ begin
     or (listing.type = 'beat') <> (kind in ('MP3', 'WAV', 'Stems', 'Tagged')) then
     raise invalid_parameter_value using message = 'invalid_file';
   end if;
-  if to_regprocedure('public.media_master_v1(text)') is null then
-    raise invalid_parameter_value using message = 'uploads_unavailable';
+  select m.owner_id, m.content_type, m.bytes into master from public.media_master_v1(master_path) m;
+  if master.owner_id is distinct from auth.uid() or (kind in ('MP3', 'Tagged') and master.content_type <> 'audio/mpeg')
+    or (kind = 'WAV' and master.content_type <> 'audio/wav') or (kind = 'Stems' and master.content_type <> 'application/zip') then
+    raise invalid_parameter_value using message = 'invalid_file';
   end if;
-  execute 'select m.owner_id, m.content_type, m.bytes from public.media_master_v1($1) m' into master using master_path;
-  if master.owner_id is distinct from auth.uid() then raise invalid_parameter_value using message = 'invalid_file'; end if;
   insert into private.listing_files as f (listing_id, kind, master_path, name, content_type, bytes)
   values (target, attach_listing_file_v1.kind, attach_listing_file_v1.master_path, btrim(attach_listing_file_v1.name), master.content_type, master.bytes)
   on conflict on constraint listing_files_pkey do update set master_path = excluded.master_path, name = excluded.name,

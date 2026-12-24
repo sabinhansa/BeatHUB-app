@@ -34,7 +34,7 @@ Content types are found by name at run time: `private.safety_target_<type>_v1(ta
 | Messages | Agreed. Provides both `message` functions and blocks messaging between blocked people. Decisions call `private.notify_v1(recipient, kind, actor, target_type, target_id, preview)` with kind `moderation` and a null actor. Safety adds the Report or block menu to `ConversationScreen` after the Messages PR lands. |
 | Accounts | Asked for `private.set_account_suspended_v1(profile_id, suspended, reason)`. Accounts stores terms acceptance and owns deletion. No reply yet. |
 | Feed | Asked for both `comment` functions and block handling. No reply yet. |
-| Database | Asked for `listings.removed_at`. No reply yet. |
+| Database | Ready. `public.listings` has `removed_at` and `media_revision`. Set both together to take a listing down and void its media tickets. Only an admin can read a removed listing, so sellers see it through our decisions table. |
 
 ## Local setup in the cloud container
 

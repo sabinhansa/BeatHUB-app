@@ -75,7 +75,7 @@ describe("error mapping to one short line", () => {
     ["revoked", "Access for this email was removed.", null],
     ["code_expired", "That code expired or was already used.", null],
     ["network", "Can't reach BeatHUB.", "retry"],
-    ["forbidden", "This session can't be used.", "back"],
+    ["forbidden", "Please sign in again.", "back"],
     ["invalid_email", "Enter a valid email.", null],
     ["invalid_code", "Enter the 6 digit code.", null],
   ];

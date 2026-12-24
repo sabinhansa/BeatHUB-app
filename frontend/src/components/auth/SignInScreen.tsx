@@ -59,7 +59,6 @@ export function SignInScreen() {
           error={error}
           // An Apple attempt has no email to resend to: the Apple button is the retry.
           onRetry={state.error && !state.email ? undefined : state.error ? () => void submit() : () => void restoreSession()}
-          onBack={() => router.replace(ROUTES.welcome)}
           testID="sign-in-error"
         />
       ) : null}

@@ -148,8 +148,8 @@ export class Phone {
       if (!code) await this.page.waitForTimeout(250);
     }
     assert.ok(code, `no sign-in code for ${email}`);
+    // The sixth digit signs in by itself.
     await this.fill("code-input", code);
-    await this.tap("code-verify");
     await this.see("create-profile");
     await this.fill("profile-handle", handle);
     await this.fill("profile-name", displayName);

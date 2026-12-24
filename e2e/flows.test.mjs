@@ -209,17 +209,14 @@ step("the artist buys a licence and the payment confirms it", async () => {
   await stripe.waitForURL(/result=paid/);
   await stripe.close();
   await artist.page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await artist.see("order-purchases");
+  await artist.see("order-open");
   await artist.shot("order");
 });
 
 step(
   "the artist receives exactly the files the producer uploaded",
   async () => {
-    await artist.page
-      .getByText("View", { exact: true })
-      .filter({ visible: true })
-      .click();
+    await artist.tap("order-open");
     await artist.see("shop-purchase");
     await artist.shot("purchase");
     for (const [name, bytes] of [
@@ -289,8 +286,18 @@ step(
     assert.ok(file.equals(MP3));
     await artist.tap("tab-home");
     await artist.tap("feed-search");
-    await artist.fill("search-field", TITLE);
-    await artist.see("search-none");
+    // Search also finds similar titles, so posts from earlier runs may show.
+    const [found] = await Promise.all([
+      artist.page.waitForResponse(
+        (response) =>
+          /\/rpc\/search/.test(response.url()) &&
+          (response.request().postData() ?? "").includes(TITLE),
+      ),
+      artist.fill("search-field", TITLE),
+    ]);
+    assert.equal(found.status(), 200);
+    assert.ok(!(await found.text()).includes(TITLE), "a blocker's post shows");
+    await artist.at("search-count").waitFor({ state: "attached" });
     await artist.shot("blocked");
   },
 );

@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { Href, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -7,13 +8,24 @@ import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button } from "@/src/components/ui";
 import type { PurchaseRecord } from "@/src/contracts/commerce";
 import { paymentError, refundText, shortDate } from "@/src/data/commerceText";
+import { messagesWithPath } from "@/src/navigation/routes";
 import { openDownload } from "@/src/services/paymentPage";
 import { useData } from "@/src/store/DataContext";
 import { codeStyle, color, layout, radius, spacing } from "@/src/theme";
 import type { Purchase } from "@/src/types/shop";
 
+interface LivePurchaseProps {
+  purchase: Purchase;
+  record: PurchaseRecord;
+  /** What to do next with it, such as recording over the beat. */
+  action?: React.ReactNode;
+  /** What was bought and what the license allows. */
+  children: React.ReactNode;
+}
+
 /** What the buyer can do with one purchase on a live session: files, license, delivery and canceling. */
-export function LivePurchase({ purchase, record }: { purchase: Purchase; record: PurchaseRecord }) {
+export function LivePurchase({ purchase, record, action, children }: LivePurchaseProps) {
+  const router = useRouter();
   const { commerce } = useData();
   const { showToast } = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,23 +64,28 @@ export function LivePurchase({ purchase, record }: { purchase: Purchase; record:
             {service.acceptedAt ? "Delivered and accepted" : service.deliveredAt ? `Delivered ${shortDate(service.deliveredAt)}` : `Due ${service.dueAt ? shortDate(service.dueAt) : "soon"}`}
           </AppText>
           <AppText variant="meta" tone="secondary" selectable>
-            {service.note ?? (record.canCancel ? "The creator is late. You can cancel and get your money back." : `Message ${purchase.producerName} to agree on the details.`)}
+            {service.note ?? (record.canCancel ? "The creator is late. You can cancel and get your money back." : "Agree on the details in a message.")}
           </AppText>
           {service.deliveredAt && !service.acceptedAt ? (
             <Button label="Accept delivery" loading={busy === "accept"} onPress={() => void act("accept", () => commerce!.acceptDelivery(record.id), "Accepted. The creator gets paid.")} testID="purchase-accept" />
           ) : null}
+          {!service.acceptedAt && purchase.producerId ? (
+            <Button label={`Message ${purchase.producerName}`} icon="chatbubble-outline" variant="secondary" onPress={() => router.push(messagesWithPath(purchase.producerId) as Href)} testID="purchase-message" />
+          ) : null}
         </View>
       ) : null}
 
-      {!gone && record.files.length > 0 ? (
+      {(!gone && record.files.length > 0) || licence ? (
         <View style={styles.group}>
           <AppText variant="heading">Files</AppText>
-          {purchase.files.map((file) => (
+          {(gone ? [] : purchase.files).map((file) => (
             <FileRow key={file.id} name={file.name} detail={`${file.format}  ·  ${file.sizeMb} MB`} busy={busy === file.id} onPress={() => void save(file.id!)} />
           ))}
+          {licence ? <FileRow name="License agreement" detail={`PDF${licence.voided ? "  ·  Ended" : ""}`} busy={busy === "licence"} onPress={() => void save("licence")} testID="purchase-licence" /> : null}
         </View>
       ) : null}
-      {licence ? <FileRow name="License agreement" detail={`PDF${licence.voided ? "  ·  Ended" : ""}`} busy={busy === "licence"} onPress={() => void save("licence")} testID="purchase-licence" /> : null}
+      {gone ? null : action}
+      {children}
 
       {record.canCancel ? (
         asking ? (
@@ -83,7 +100,7 @@ export function LivePurchase({ purchase, record }: { purchase: Purchase; record:
         ) : (
           <View style={styles.group}>
             {!service ? <AppText variant="meta" tone="muted">You can cancel until you download a file.</AppText> : null}
-            <Button label="Cancel purchase" variant="secondary" onPress={() => setAsking(true)} testID="purchase-cancel" />
+            <Button label="Cancel purchase" variant="danger" onPress={() => setAsking(true)} testID="purchase-cancel" />
           </View>
         )
       ) : null}

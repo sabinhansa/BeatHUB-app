@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { AccessibilityInfo, SectionList, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
-import { AppText, Button, Chip, EmptyState, ErrorState, Header, LoadingState, PressableScale, SearchField } from "@/src/components/ui";
+import { AppText, Button, Chip, EmptyState, ErrorState, IconButton, LoadingState, PressableScale, SearchField } from "@/src/components/ui";
 import type { Post } from "@/src/contracts/m1";
 import type { Genre, Person } from "@/src/contracts/social";
 import { formatCount, pluralize } from "@/src/feed/format";
@@ -64,9 +65,10 @@ function PersonRow({ person, own, following, onOpen, onFollow }: { person: Perso
 
 /**
  * Search (docs/feed.md): people and posts for what is typed, or trending posts, creators and genres
- * to browse while the field is empty. Tapping a genre searches for it.
+ * to browse while the field is empty. Tapping a genre searches for it. The field sits in the header.
  */
 export function SearchScreen({ onBack, onOpenPost, onOpenProfile }: SearchScreenProps) {
+  const insets = useSafeAreaInsets();
   const { user } = useApp();
   const { isFollowing, setFollowing } = useData();
   const [text, setText] = useState("");
@@ -123,8 +125,10 @@ export function SearchScreen({ onBack, onOpenPost, onOpenProfile }: SearchScreen
 
   return (
     <View style={styles.root} testID="search">
-      <Header inset onBack={onBack} title="Search" />
-      <SearchField value={text} onChange={setText} placeholder="Beats, creators, genres" label="Search posts and people" style={styles.field} testID="search-field" />
+      <View style={[styles.bar, { paddingTop: insets.top + spacing.xs }]}>
+        <IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={onBack} testID="search-back" />
+        <SearchField value={text} onChange={setText} placeholder="Beats, creators, genres" label="Search posts and people" style={styles.field} testID="search-field" />
+      </View>
       {searching && results.status === "ready" ? (
         <AppText variant="meta" accessibilityLiveRegion="polite" style={styles.count} testID="search-count">
           {`${pluralize(results.posts.length, "post")}, ${results.people.length} ${results.people.length === 1 ? "person" : "people"}`}
@@ -150,7 +154,8 @@ export function SearchScreen({ onBack, onOpenPost, onOpenProfile }: SearchScreen
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.canvas },
-  field: { marginHorizontal: layout.gutter, marginTop: spacing.xs },
+  bar: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.xs, paddingRight: layout.gutter },
+  field: { flex: 1 },
   // Read out by screen readers; the results themselves show the same thing.
   count: { position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0 },
   list: { paddingBottom: layout.scrollEnd },

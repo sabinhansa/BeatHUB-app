@@ -13,14 +13,14 @@ import { CompareSheet, LicensePicker, PackagePicker } from "@/src/components/sho
 import { ListingFiles } from "@/src/components/shop/ListingFiles";
 import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
+import { RecordOver } from "@/src/components/shop/RecordOver";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, IconButton, LoadingState, ModalSheet, FooterBar } from "@/src/components/ui";
 import { paymentError } from "@/src/data/commerceText";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
-import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { usePulse } from "@/src/motion";
-import { profileRoute, recordRoute, ROUTES } from "@/src/navigation/routes";
+import { profileRoute, ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
@@ -66,8 +66,6 @@ export default function ListingScreen() {
   }
 
   const win = previewWindowFor(listing);
-  // Offline listings share their id with the beat. The server names the beat post, or none.
-  const beatId = listing.postId === undefined ? listing.id : listing.postId;
   const picked = optionFor(listing, option);
   const tiers = enabledTiers(listing);
   const more = listingsByProducer(listing.producerId).filter((l) => l.id !== listing.id).slice(0, 8);
@@ -133,7 +131,7 @@ export default function ListingScreen() {
           </View>
         ) : null}
 
-        {listing.type === "beat" && !own && beatId ? <RecordOver beatId={beatId} /> : null}
+        {own ? null : <RecordOver listing={listing} label="Record over it first" style={styles.gutter} />}
 
         {listing.bulkDeal ? (
           <View style={styles.deal}>
@@ -249,17 +247,6 @@ export default function ListingScreen() {
 }
 
 /** Try the beat before paying for it: shown when the recorder can open this listing's beat. */
-function RecordOver({ beatId }: { beatId: string }) {
-  const router = useRouter();
-  const { load } = useBeatInfo(beatId);
-  if (load.status !== "ready") return null;
-  return (
-    <View style={styles.gutter}>
-      <Button label="Record over it first" variant="secondary" icon="mic" fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID="listing-record" />
-    </View>
-  );
-}
-
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 /** One quiet spec line under the title: type, then tempo and key where they apply. */

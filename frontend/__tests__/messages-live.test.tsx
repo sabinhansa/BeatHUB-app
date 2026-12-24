@@ -130,9 +130,21 @@ test("notifications show who and what, open their target, and clear the badge", 
   const row = await screen.findByLabelText(/^New\. Bo and 2 others liked Night Drive/);
   expect(screen.getByLabelText(/^New\. You made a sale: \$40 for Night Drive/)).toBeTruthy();
   await waitFor(() => expect(data.notifications.unread).toBe(0));
-  expect(screen.getAllByTestId(/^notification-new-/)).toHaveLength(2); // still marked while you look
+  expect(screen.getByText("New")).toBeTruthy(); // still marked while you look
+  expect(screen.queryByText("Earlier")).toBeNull();
   fireEvent.press(row);
   expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/post/[id]", params: { id: "post_1" } });
+});
+
+test("a new follower can be followed back from the list", async () => {
+  const { server, start } = open(<NotificationsScreen />);
+  server.notify("profile_cy", { kind: "follow", actor: { id: "profile_new", handle: "new", displayName: "New", avatar: null }, targetType: "profile", targetId: "profile_new", preview: null });
+  start();
+  await screen.findByLabelText(/started following you/);
+  const button = screen.getByTestId(/^notification-follow-/);
+  await act(async () => { fireEvent.press(button); });
+  expect(screen.queryByTestId(/^notification-follow-/)).toBeNull();
+  expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
 test("signing out drops every conversation", async () => {

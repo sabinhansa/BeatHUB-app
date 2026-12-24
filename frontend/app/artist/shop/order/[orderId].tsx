@@ -6,8 +6,9 @@ import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ListingArt } from "@/src/components/shop/common";
+import { ListingArt, PressableScale } from "@/src/components/shop/common";
 import { LiveOrderStatus } from "@/src/components/shop/LiveOrderStatus";
+import { RecordOver } from "@/src/components/shop/RecordOver";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { AppText, Button, EmptyState, IconButton } from "@/src/components/ui";
 import { formatPrice } from "@/src/data/shopPricing";
@@ -52,6 +53,9 @@ export default function OrderConfirmation() {
   // Paid for, but gone by then: somebody else's exclusive came first. That line is refunded.
   const missed = order.purchases.filter((p) => p.record && p.record.status !== "paid").length;
   const none = missed === order.purchases.length;
+  // One thing bought: go straight to it. Several: the library has them all.
+  const only = order.purchases.length === 1 && !none ? order.purchases[0] : null;
+  const onlyListing = only ? getListing(only.listingId) : undefined;
   const paid = order.paymentMethod === "online" ? `Paid ${formatPrice(order.totalCents)}.` : `Paid ${formatPrice(order.totalCents)} with ${METHOD_LABEL[order.paymentMethod]}.`;
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="shop-order">
@@ -75,7 +79,12 @@ export default function OrderConfirmation() {
           {order.purchases.map((p, i) => <OrderLine key={p.id} purchase={p} index={i} art={getListing(p.listingId)} onOpen={() => router.push(routes.purchase(p.id))} />)}
         </Animated.View>
         <Animated.View style={[styles.actions, s2]}>
-          <Button label="Open purchases" fullWidth icon="library-outline" onPress={() => router.replace(routes.purchases)} testID="order-purchases" />
+          {only ? (
+            <Button label={only.record?.service || !only.files.length ? "See your order" : "Get your files"} fullWidth icon={only.record?.service || !only.files.length ? "receipt-outline" : "download-outline"} onPress={() => router.replace(routes.purchase(only.id))} testID="order-open" />
+          ) : (
+            <Button label="Open purchases" fullWidth icon="library-outline" onPress={() => router.replace(routes.purchases)} testID="order-purchases" />
+          )}
+          {onlyListing ? <RecordOver listing={onlyListing} testID="order-record" /> : null}
           <Button label="Keep shopping" variant="ghost" fullWidth onPress={() => router.replace(routes.home)} />
         </Animated.View>
       </ScrollView>
@@ -87,14 +96,14 @@ function OrderLine({ purchase, index, art, onOpen }: { purchase: Purchase; index
   const enter = useStaggeredEntrance(index + 5, { step: stagger.detail });
   return (
     <Animated.View style={enter}>
-      <View style={styles.line}>
+      <PressableScale onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Open ${purchase.listingTitle}, ${purchase.optionName}`} style={styles.line} testID={`order-line-${purchase.id}`}>
         {art ? <ListingArt artwork={art.artwork} type={art.type} size={44} /> : null}
         <View style={styles.flex}>
           <AppText variant="bodyStrong" numberOfLines={1}>{purchase.listingTitle}</AppText>
           <AppText variant="meta" tone="secondary" numberOfLines={1}>{purchase.optionName}  ·  {purchase.record && purchase.record.status !== "paid" ? "Refunded" : purchase.record?.service ? "In progress" : `${purchase.files.length} ${purchase.files.length === 1 ? "file" : "files"} ready`}</AppText>
         </View>
-        <Button label="View" size="sm" variant="secondary" onPress={onOpen} />
-      </View>
+        <Ionicons name="chevron-forward" size={16} color={color.outline} />
+      </PressableScale>
     </Animated.View>
   );
 }
@@ -108,5 +117,5 @@ const styles = StyleSheet.create({
   center: { gap: spacing.xs, alignItems: "center" },
   list: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   line: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52 },
-  actions: { gap: spacing.xs },
+  actions: { gap: spacing.sm },
 });

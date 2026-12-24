@@ -110,7 +110,7 @@ export function entryMessage(error: NonNullable<EntryState["error"]>): EntryMess
     case "network": return { line: "Can't reach BeatHUB.", action: "retry" };
     case "rate_limited": return { line: "Too many tries. Wait a minute, then try again.", action: null };
     case "wrong_account": return { line: "That's a different Apple account.", action: null };
-    case "forbidden": return { line: "This session can't be used.", action: "back" };
+    case "forbidden": return { line: "Please sign in again.", action: "back" };
     case "not_found": return { line: "Something went wrong.", action: "retry" };
     case "invalid_email": return { line: "Enter a valid email.", action: null };
     case "invalid_code": return { line: "Enter the 6 digit code.", action: null };

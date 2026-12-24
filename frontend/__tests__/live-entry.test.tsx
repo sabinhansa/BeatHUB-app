@@ -157,13 +157,14 @@ describe("sign-in and code screens", () => {
     return sign;
   }
 
-  test("verify needs six digits, then signs in and leaves for role home", async () => {
+  test("the sixth digit verifies by itself, then leaves for role home", async () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     expect(screen.getByTestId("code-verify")).toBeDisabled();
-    type("code-input", "12-34 56");
+    await act(async () => { type("code-input", "12-34"); });
+    expect(fake.calls.verifyCode).toEqual([]);
+    await act(async () => { type("code-input", "12-34 56"); });
     expect(screen.getByTestId("code-input").props.value).toBe(GOOD_CODE);
-    await press("code-verify");
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
     expect(fake.calls.verifyCode).toEqual(["cy@example.com"]);
     expect(screen.getByTestId("who").props.children).toBe("profile_cy|artist");
@@ -171,8 +172,7 @@ describe("sign-in and code screens", () => {
 
   test("a wrong, expired or used code shows one line and keeps the screen", async () => {
     await onCodeScreen(createFakeLive(ACCOUNTS));
-    type("code-input", "000000");
-    await press("code-verify");
+    await act(async () => { type("code-input", "000000"); });
     expect(within(screen.getByTestId("code-error")).getByText("That code expired or was already used.")).toBeTruthy();
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
   });
@@ -181,8 +181,7 @@ describe("sign-in and code screens", () => {
     const accounts: Record<string, { profileId: string | null; verdict?: "revoked" }> = { "cy@example.com": { profileId: "profile_cy" } };
     await onCodeScreen(createFakeLive(accounts));
     accounts["cy@example.com"].verdict = "revoked";
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     expect(within(screen.getByTestId("code-error")).getByText("Access for this email was removed.")).toBeTruthy();
     expect(screen.queryByTestId("who")).toBeNull();
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
@@ -192,8 +191,7 @@ describe("sign-in and code screens", () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     fake.failNext("verifyCode", "network");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     expect(within(screen.getByTestId("code-error")).getByText("Can't reach BeatHUB.")).toBeTruthy();
     await press("code-error-retry");
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/artist/feed"));
@@ -203,9 +201,8 @@ describe("sign-in and code screens", () => {
     const fake = createFakeLive(ACCOUNTS);
     await onCodeScreen(fake);
     fake.failNext("verifyCode", "forbidden");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
-    expect(within(screen.getByTestId("code-error")).getByText("This session can't be used.")).toBeTruthy();
+    await act(async () => { type("code-input", GOOD_CODE); });
+    expect(within(screen.getByTestId("code-error")).getByText("Please sign in again.")).toBeTruthy();
     await press("code-error-back");
     expect(mockRouter.replace).toHaveBeenCalledWith("/sign-in");
   });
@@ -242,8 +239,7 @@ describe("first-time profile", () => {
     await mount(<><SignInScreen /><CodeScreen /></>, fake);
     type("sign-in-email", "new@example.com");
     await press("sign-in-send");
-    type("code-input", GOOD_CODE);
-    await press("code-verify");
+    await act(async () => { type("code-input", GOOD_CODE); });
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith("/create-profile"));
     expect(mockRouter.replace).not.toHaveBeenCalledWith("/artist/feed");
   });

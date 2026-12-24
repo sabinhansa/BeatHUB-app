@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { FlatList, StyleSheet, TextInput, View } from "react-native";
@@ -106,14 +107,20 @@ export function PayoutsScreen() {
           onEndReached={() => void more()}
           ListHeaderComponent={
             <View style={styles.top}>
-              <View style={styles.card}>
-                <AppText variant="bodyStrong">{card.title}</AppText>
-                <AppText variant="meta" tone="secondary">{card.line}</AppText>
-                <Button label={card.action} icon="open-outline" variant={summary.state === "ready" ? "secondary" : "primary"} loading={setting} onPress={() => void setup()} testID="payouts-setup" />
-              </View>
-              <View style={styles.sums}>
-                <Sum label="On its way" cents={summary.pendingCents} />
-                <Sum label="Paid out" cents={summary.sentCents} />
+              {summary.state === "ready" ? null : (
+                <View style={styles.card} testID="payouts-card">
+                  <AppText variant="bodyStrong">{card.title}</AppText>
+                  <AppText variant="meta" tone="secondary">{card.line}</AppText>
+                  <Button label={card.action} icon="open-outline" loading={setting} onPress={() => void setup()} testID="payouts-setup" />
+                </View>
+              )}
+              <View style={styles.balance}>
+                <View style={styles.flex} accessible accessibilityLabel={`On its way: ${money(summary.pendingCents)}. Paid out so far: ${money(summary.sentCents)}`}>
+                  <AppText variant="meta" tone="secondary">On its way to you</AppText>
+                  <AppText variant="title">{money(summary.pendingCents)}</AppText>
+                  <AppText variant="meta" tone="secondary">{money(summary.sentCents)} paid out so far</AppText>
+                </View>
+                {summary.state === "ready" ? <Button label={card.action} icon="open-outline" size="sm" variant="secondary" loading={setting} accessibilityHint={card.line} onPress={() => void setup()} testID="payouts-setup" /> : null}
               </View>
               <AppText variant="meta" tone="muted">
                 BeatHUB keeps {summary.feeBps / 100}% of each sale. Files pay out 7 days after the sale, services once the buyer accepts.
@@ -126,15 +133,6 @@ export function PayoutsScreen() {
         />
       )}
     </Screen>
-  );
-}
-
-function Sum({ label, cents }: { label: string; cents: number }) {
-  return (
-    <View style={[styles.card, styles.flex]} accessible accessibilityLabel={`${label}: ${money(cents)}`}>
-      <AppText variant="meta" tone="secondary">{label}</AppText>
-      <AppText variant="title">{money(cents)}</AppText>
-    </View>
   );
 }
 
@@ -175,6 +173,7 @@ function Sale({ sale, open, onToggle, onChange }: { sale: SaleRecord; open: bool
           <AppText variant="meta" tone={toDeliver && !sale.service?.deliveredAt ? "primary" : "muted"} numberOfLines={1}>{payoutText(sale)}</AppText>
         </View>
         <AppText variant="bodyStrong">{money(sale.shareCents)}</AppText>
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={color.outline} />
       </PressableScale>
       {open ? (
         <View style={styles.card}>
@@ -212,9 +211,9 @@ function Sale({ sale, open, onToggle, onChange }: { sale: SaleRecord; open: bool
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: layout.scrollEnd, gap: spacing.sm },
-  top: { gap: spacing.md, paddingBottom: spacing.xs },
+  top: { gap: spacing.lg, paddingBottom: spacing.xs },
   card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
-  sums: { flexDirection: "row", gap: spacing.sm },
+  balance: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   sale: { gap: spacing.xs },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 72 },
   actions: { flexDirection: "row", gap: spacing.sm },

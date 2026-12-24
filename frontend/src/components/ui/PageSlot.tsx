@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet, ViewStyle } from "react-native";
 import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 export interface PageSlotProps {
@@ -18,9 +18,16 @@ export interface PageSlotProps {
   testID?: string;
 }
 
+const WEB = Platform.OS === "web";
+
 /** One page in a row of pages that sit side by side and slide together. */
 export function PageSlot({ index, position, width, selected, span = 1, fill = false, children, testID }: PageSlotProps) {
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: ((index - position.value) * width) / span }] }), [index, span, width]);
+  const slide = useAnimatedStyle(() => {
+    const away = (index - position.value) / span;
+    const transform = [{ translateX: away * width }];
+    // A browser still lets the keyboard into a page that is only moved off screen, so there it is hidden once it has left.
+    return WEB ? ({ transform, visibility: Math.abs(away) < 1 ? "visible" : "hidden" } as ViewStyle) : { transform };
+  }, [index, span, width]);
   return (
     <Animated.View
       style={[fill ? StyleSheet.absoluteFill : selected ? null : styles.beside, slide]}

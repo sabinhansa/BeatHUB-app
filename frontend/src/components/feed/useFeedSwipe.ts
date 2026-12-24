@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import { cancelAnimation, runOnJS, useSharedValue } from "react-native-reanimated";
@@ -113,7 +113,9 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
   /** What the drag has shown so far, so each page is asked for once. */
   const pulling = useSharedValue<"profile" | "lanes" | null>(null);
 
-  const hasProfile = creatorId !== undefined;
+  // A shared value, so moving to a post with or without a profile never rebuilds the gesture.
+  const hasProfile = useSharedValue(creatorId !== undefined);
+  useLayoutEffect(() => { hasProfile.value = creatorId !== undefined; }, [creatorId, hasProfile]);
   const swipe = useMemo(() => {
     const restLanes = (to: number, velocity: number) => {
       "worklet";
@@ -142,7 +144,7 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
       .onUpdate((event) => {
         if (reduceMotion) return;
         const dragged = (event.translationX - origin.value) / Math.max(width, 1);
-        const target = swipeTarget(startX.value, width, event.translationX, lane, hasProfile);
+        const target = swipeTarget(startX.value, width, event.translationX, lane, hasProfile.value);
         if (target === "profile" && progress) {
           if (pulling.value !== "profile") {
             pulling.value = "profile";
@@ -161,7 +163,7 @@ export function useFeedSwipe({ lane, width, focused, reduceMotion, sheetOpen, cr
         position.value = dragPage(from.value, index, FEED_LANES.length - 1, dragged);
       })
       .onEnd((event) => {
-        const outcome = feedSwipeOutcome({ startX: startX.value, width, translationX: event.translationX, velocityX: event.velocityX, lane, profileEnabled: hasProfile });
+        const outcome = feedSwipeOutcome({ startX: startX.value, width, translationX: event.translationX, velocityX: event.velocityX, lane, profileEnabled: hasProfile.value });
         const velocity = -event.velocityX / Math.max(width, 1);
         if (outcome === "profile") {
           if (reduceMotion || !progress || pulling.value !== "profile") {

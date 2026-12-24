@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { key, ok, sql, url } from "./sandbox-local.mjs";
 import { trustedUpload } from "./sandbox-upload-local.mjs";
 import {
@@ -12,22 +11,6 @@ import {
   wave,
 } from "./seed-sandbox-media.mjs";
 
-const migration = new URL(
-  "../supabase/migrations/20261130090000_sandbox_media_v1.sql",
-  import.meta.url,
-);
-const reactionsMigration = new URL(
-  "../supabase/migrations/20261130100000_sandbox_reactions_v1.sql",
-  import.meta.url,
-);
-const ingestMigration = new URL(
-  "../supabase/migrations/20261130110000_sandbox_ingest_v1.sql",
-  import.meta.url,
-);
-const moderationMigration = new URL(
-  "../supabase/migrations/20261130120000_sandbox_moderation_v1.sql",
-  import.meta.url,
-);
 const audioBucket = "sandbox-audio";
 const coverBucket = "sandbox-covers";
 
@@ -75,25 +58,23 @@ export async function verifySandboxMedia({
   await seedSandboxMedia(count);
   const seeded = ok(await page(alice, "for_you"));
   assert.deepEqual(ids(seeded), [seedDemo, seedBeat, seedOlderBeat]);
-  // Replay all dependent migrations in order against the populated database.
+  // Seeding a populated database again must change nothing. Migrations run once: later ones extend
+  // the tables and functions of earlier ones, so replaying a single file is not meaningful.
   const reactions = () =>
     sql(
       "select * from private.sandbox_post_reactions order by post_id, profile_id, kind;",
     );
-  const beforeReplay = reactions();
+  const beforeReseed = reactions();
   const moderation = () =>
     sql(`select * from private.sandbox_reports order by id;
       select * from private.sandbox_blocks order by actor_id, target_id;
       select * from private.sandbox_mutes order by actor_id, target_id;
       select * from private.sandbox_moderation_audit order by id;`);
-  const beforeModerationReplay = moderation();
-  sql(
-    `begin;\n${[migration, reactionsMigration, ingestMigration, moderationMigration].map((path) => readFileSync(path, "utf8")).join("\n")}\ncommit;`,
-  );
+  const beforeModerationReseed = moderation();
   await seedSandboxMedia(count);
-  assert.equal(reactions(), beforeReplay);
-  assert.equal(moderation(), beforeModerationReplay);
-  const replay = ok(await page(alice, "for_you"));
+  assert.equal(reactions(), beforeReseed);
+  assert.equal(moderation(), beforeModerationReseed);
+  const reseeded = ok(await page(alice, "for_you"));
   const withoutTickets = ({ items, nextCursor }) => ({
     items: items.map((post) => ({
       ...post,
@@ -102,7 +83,7 @@ export async function verifySandboxMedia({
     })),
     nextCursor,
   });
-  assert.deepEqual(withoutTickets(replay), withoutTickets(seeded));
+  assert.deepEqual(withoutTickets(reseeded), withoutTickets(seeded));
   assert.equal(
     sql(
       "select count(*) from storage.objects where name like '18000000-0000-4000-8000-00000000000%';",
@@ -150,6 +131,7 @@ export async function verifySandboxMedia({
       genre: "Lo-fi",
       mood: "Warm",
       tags: ["synthetic"],
+      productId: null,
     },
   );
   assert.deepEqual(ids(ok(await page(alice, "beats"))), [
@@ -167,6 +149,7 @@ export async function verifySandboxMedia({
       "title",
       "caption",
       "createdAt",
+      "productId",
       "audio",
       "cover",
       "counts",

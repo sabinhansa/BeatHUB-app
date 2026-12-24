@@ -68,6 +68,7 @@ async function verify(stack) {
       "Checking separate OTP sessions, signed playback and moderation...",
     );
     const fingerprint = stack.runFixture("./verify-playground.mjs", key, count);
+    console.log(stack.runFixture("./verify-core-catalog.mjs", key, count));
     console.log(
       "Running the sandbox identity, media and reaction verifiers...",
     );

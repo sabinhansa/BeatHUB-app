@@ -1,5 +1,6 @@
 // Messages (lane M): one-to-one chat between profiles. Everyone has the same profile type, so a
 // thread never assumes artist or producer roles. Money is integer cents, times are ISO strings.
+import type { OfferAnswer, OfferStatus } from "@/src/contracts/messages";
 import type { LicenseTierId, ListingArtwork, ListingType, ServicePackageId } from "@/src/types/shop";
 
 /** Anyone you can message: a feed profile or a Shop storefront, one directory for both. */
@@ -10,9 +11,18 @@ export interface ChatProfile {
   handle: string;
   /** Flat avatar fill. */
   color: string;
+  /** Profile photo (live accounts). Without one the initials show. */
+  avatarUri?: string;
 }
 
-export type OfferState = "pending" | "accepted" | "declined";
+export type OfferState = OfferStatus;
+export type { OfferAnswer };
+
+/** Set on offers and requests between real accounts. The fixture demo leaves it out. */
+interface OfferParties {
+  offerId?: string;
+  buyerId?: string;
+}
 
 /** A rich item shared in a bubble. Titles and prices are snapshots so a thread reads the same later. */
 export type MessageAttachment =
@@ -28,7 +38,7 @@ export type MessageAttachment =
       priceLabel: string;
     }
   | { kind: "demo"; demoId: string; title: string; beatTitle: string; byline: string; artwork: ListingArtwork }
-  | {
+  | OfferParties & {
       kind: "offer";
       listingId: string;
       title: string;
@@ -40,7 +50,7 @@ export type MessageAttachment =
       listCents: number;
       state: OfferState;
     }
-  | {
+  | OfferParties & {
       kind: "service_request";
       listingId: string;
       title: string;
@@ -49,6 +59,8 @@ export type MessageAttachment =
       packageName: string;
       priceCents: number;
       deliveryDays: number;
+      /** Only a real request can be answered. */
+      state?: OfferState;
     };
 
 export type AttachmentKind = MessageAttachment["kind"];
@@ -64,6 +76,8 @@ export interface ChatMessage {
   attachment?: MessageAttachment;
   createdAt: string;
   status: MessageStatus;
+  /** Taken down by moderation: the bubble says so instead of showing text. */
+  removed?: boolean;
 }
 
 export interface ChatThread {
@@ -91,4 +105,23 @@ export interface ThreadSummary {
 export interface MessagePayload {
   text?: string;
   attachment?: MessageAttachment;
+}
+
+/** Whether a conversation's messages are here yet. `missing` means it can't be opened any more. */
+export type ThreadStatus = "loading" | "ready" | "error" | "missing";
+
+/** One row of the notifications list. */
+export interface AppNotification {
+  id: string;
+  kind: string;
+  /** Who did it, or null for news from BeatHUB and the Shop. */
+  actor: ChatProfile | null;
+  /** How many people did this. `actor` is the latest. */
+  actorCount: number;
+  targetType: string | null;
+  targetId: string | null;
+  /** The title, price or first words of what it is about. */
+  preview: string | null;
+  createdAt: string;
+  read: boolean;
 }

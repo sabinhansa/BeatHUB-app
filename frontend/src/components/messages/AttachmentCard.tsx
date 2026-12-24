@@ -7,7 +7,7 @@ import { Button, PressableScale } from "@/src/components/ui";
 import { serviceShortName } from "@/src/data/messageFixtures";
 import { formatPrice, TYPE_LABEL } from "@/src/data/shopPricing";
 import { color, radius, spacing, textStyles, weight } from "@/src/theme";
-import type { MessageAttachment } from "@/src/types/messages";
+import type { MessageAttachment, OfferState } from "@/src/types/messages";
 import type { ListingType } from "@/src/types/shop";
 
 export interface AttachmentCardProps {
@@ -15,9 +15,13 @@ export interface AttachmentCardProps {
   /** Own cards sit on the cyan bubble and use onPrimary ink. */
   own: boolean;
   onOpen: () => void;
-  /** Offers you received and have not answered yet. */
+  /** Offers and requests you received and have not answered yet. */
   onAccept?: () => void;
   onDecline?: () => void;
+  /** Your own offer or request, while nobody has answered it. */
+  onWithdraw?: () => void;
+  /** An answer is on its way: the buttons wait. */
+  busy?: boolean;
   /** An accepted offer you are buying: adds it to the cart. */
   onAddToCart?: () => void;
   testID?: string;
@@ -51,18 +55,24 @@ function lines(a: MessageAttachment): { kicker: string; title: string; meta: str
   }
 }
 
-const OFFER_STATE = { pending: "Waiting for a reply", accepted: "Accepted", declined: "Declined" } as const;
+const OFFER_STATE: Record<OfferState, string> = {
+  pending: "Waiting for a reply", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn", expired: "Expired", paid: "Paid",
+};
+
+const STATE_ICON: Record<OfferState, keyof typeof Ionicons.glyphMap> = {
+  pending: "time-outline", accepted: "checkmark-circle", declined: "close-circle-outline", withdrawn: "arrow-undo-outline", expired: "hourglass-outline", paid: "bag-check-outline",
+};
 
 /**
  * A shared item inside a bubble: artwork, type, title and price or tier. Tapping opens the beat,
- * listing or demo. Offers add the price (with the list price struck through) and, for the
- * recipient, Accept and Decline.
+ * listing or demo. Offers and real service requests add the price (offers with the list price struck
+ * through), where they stand, and Accept and Decline or Withdraw while they are open.
  */
-export function AttachmentCard({ attachment: a, own, onOpen, onAccept, onDecline, onAddToCart, testID }: AttachmentCardProps) {
+export function AttachmentCard({ attachment: a, own, onOpen, onAccept, onDecline, onWithdraw, busy = false, onAddToCart, testID }: AttachmentCardProps) {
   const { kicker, title, meta } = lines(a);
   const ink = own ? color.onPrimary : color.text;
   const sub = own ? color.onPrimary : color.textSecondary;
-  const offer = a.kind === "offer" ? a : null;
+  const offer = a.kind === "offer" || (a.kind === "service_request" && a.state) ? { priceCents: a.priceCents, listCents: a.kind === "offer" ? a.listCents : a.priceCents, state: a.state ?? "pending" } : null;
   return (
     <View style={styles.wrap} testID={testID}>
       <PressableScale onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${kicker}: ${title}. ${meta}`} accessibilityHint="Opens it" style={styles.row}>
@@ -82,16 +92,21 @@ export function AttachmentCard({ attachment: a, own, onOpen, onAccept, onDecline
             <View style={styles.flex} />
             {offer.state !== "pending" || !onAccept ? (
               <View style={styles.state} testID={`${testID}-state`}>
-                <Ionicons name={offer.state === "accepted" ? "checkmark-circle" : offer.state === "declined" ? "close-circle-outline" : "time-outline"} size={15} color={offer.state === "accepted" && !own ? color.primary : sub} />
+                <Ionicons name={STATE_ICON[offer.state]} size={15} color={offer.state === "accepted" && !own ? color.primary : sub} />
                 <Text style={[styles.stateText, { color: sub }]}>{OFFER_STATE[offer.state]}</Text>
               </View>
             ) : null}
           </View>
           {offer.state === "pending" && onAccept && onDecline ? (
             <View style={styles.actions}>
-              <Button label="Decline" variant="secondary" size="sm" onPress={onDecline} style={styles.flex} testID={`${testID}-decline`} />
-              <Button label="Accept" size="sm" icon="checkmark" onPress={onAccept} style={styles.flex} testID={`${testID}-accept`} />
+              <Button label="Decline" variant="secondary" size="sm" onPress={onDecline} disabled={busy} style={styles.flex} testID={`${testID}-decline`} />
+              <Button label="Accept" size="sm" icon="checkmark" onPress={onAccept} disabled={busy} style={styles.flex} testID={`${testID}-accept`} />
             </View>
+          ) : null}
+          {offer.state === "pending" && onWithdraw ? (
+            <PressableScale onPress={onWithdraw} disabled={busy} haptics="light" accessibilityRole="button" accessibilityLabel="Withdraw" accessibilityState={{ disabled: busy }} style={styles.inkButton} testID={`${testID}-withdraw`}>
+              <Text style={styles.inkLabel}>Withdraw</Text>
+            </PressableScale>
           ) : null}
           {offer.state === "accepted" && onAddToCart ? (
             own ? (

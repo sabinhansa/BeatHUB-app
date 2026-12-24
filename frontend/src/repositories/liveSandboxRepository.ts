@@ -1,12 +1,15 @@
 import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
+import { MessagingError, MessagingRejection, SandboxMessaging } from "@/src/contracts/messages";
 import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
 import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
+import { createLiveMessaging, RealtimeClient } from "@/src/repositories/liveMessaging";
 import {
   AppleCredential,
   DEFAULT_PAGE_LIMIT,
-  ListingInputError,
   DeletionProof,
+  isRefusal,
+  ListingInputError,
   MediaRequest,
   ProfileInput,
   ProfileInputError,
@@ -45,7 +48,7 @@ export interface LiveSession {
 }
 
 /** The slice of the supabase-js client this adapter uses, so tests can inject a mock. */
-export interface LiveClient {
+export interface LiveClient extends RealtimeClient {
   auth: {
     signInWithOtp(args: { email: string }): PromiseLike<{ error: ClientError | null }>;
     verifyOtp(args: { email: string; token: string; type: "email" }): PromiseLike<{ error: ClientError | null }>;
@@ -69,6 +72,7 @@ const PROFILE_COLUMNS = "id,handle,display_name,avatar,role";
 const LISTING_REJECTIONS: readonly ListingRejection[] = ["invalid_listing", "invalid_option", "missing_option", "invalid_price", "invalid_media", "invalid_post", "listing_sold"];
 const LISTING_TYPES: readonly ListingRecord["type"][] = ["beat", "acapella", "loop", "sample_pack", "drum_kit", "midi_kit", "preset", "service"];
 const LISTING_STATUSES: readonly ListingRecord["status"][] = ["draft", "published", "sold", "archived"];
+const MESSAGING_REJECTIONS: readonly MessagingRejection[] = ["invalid_message", "message_too_long", "invalid_attachment", "invalid_offer", "invalid_answer", "offer_closed", "invalid_token"];
 const HANDLE = /^[a-z0-9_]{3,24}$/;
 
 function reject(code: ErrorCode): never {
@@ -86,7 +90,7 @@ export function mapClientError(error: ClientError | unknown): SandboxRepositoryE
   if (e.code === "P0002" || e.code === "22P02") return new SandboxRepositoryError("not_found");
   if (e.code === "42501" || e.code === "PGRST301" || e.code === "PGRST303" || /jwt/i.test(message)) return new SandboxRepositoryError("forbidden");
   const status = typeof e.status === "number" ? e.status : undefined;
-  if (status === 429) return new SandboxRepositoryError("rate_limited");
+  if (status === 429 || e.code === "PT429") return new SandboxRepositoryError("rate_limited");
   if (status !== undefined && status >= 400 && status < 500 && status !== 408) return new SandboxRepositoryError("forbidden");
   return new SandboxRepositoryError("network");
 }
@@ -106,6 +110,7 @@ export interface LiveSandboxRepository extends SandboxRepository {
   readonly moderation: SandboxModeration;
   readonly profiles: SandboxProfiles;
   readonly shop: SandboxShop;
+  readonly messaging: SandboxMessaging;
 }
 
 type Json = Record<string, any>;
@@ -125,7 +130,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     try {
       return await run();
     } catch (cause) {
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError) throw cause;
+      if (isRefusal(cause)) throw cause;
       throw mapClientError(cause);
     }
   };
@@ -357,6 +362,8 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     if (reply.error) {
       const rejection = reply.error.code === "22023" ? LISTING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
       if (rejection) throw new ListingInputError(rejection);
+      const refusal = reply.error.code === "22023" ? MESSAGING_REJECTIONS.find((code) => code === reply.error?.message) : undefined;
+      if (refusal) throw new MessagingError(refusal);
       const failure = mapClientError(reply.error);
       if (DENIAL.includes(failure.code)) {
         const outcome = await denyOwner(session.user.id, owner, failure.code);
@@ -663,6 +670,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     media,
     profiles,
     shop,
+    messaging: createLiveMessaging({ client, call: (fn, args) => guard(() => read(fn, args)), mapMedia }),
     getSession: () => guard(resolveSession),
     listPosts: (lane: Lane, options) =>
       guard(async () => mapPage(await read("list_posts_v1", { lane, ...pageArgs(options) }))),

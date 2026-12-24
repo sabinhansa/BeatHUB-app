@@ -56,7 +56,7 @@ export function NotificationsScreen() {
           ListHeaderComponent={<View style={styles.prompt}><PushPrompt /></View>}
           ListEmptyComponent={<EmptyState fill icon="notifications-outline" title="Nothing yet" message="Likes, comments, offers and sales show up here." />}
           ListFooterComponent={hasMore ? <LoadingState fill={false} label="Loading more…" /> : null}
-          renderItem={({ item }) => <Row item={item} fresh={fresh.current.has(item.id)} onOpen={(target) => router.push(target)} />}
+          renderItem={({ item }) => <Row item={item} fresh={fresh.current.has(item.id)} onOpen={(target) => router.push(target, { withAnchor: true })} />}
           testID="notifications-list"
         />
       )}

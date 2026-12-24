@@ -817,7 +817,16 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const liveInbox = useLiveInbox(useMemo(() => (messaging ? { messaging, profileId, run } : null), [messaging, profileId, run]));
   const localMessages = useMessagesState(messaging ? null : user);
   const localNotifications = useNotificationsState(messaging ? null : user);
-  const messages = liveInbox?.messages ?? localMessages;
+  const inbox = liveInbox?.messages ?? localMessages;
+  // Blocking hides the chat at once. The server hides it from both people when the inbox is next read.
+  const messages = useMemo<typeof inbox>(() => ({
+    ...inbox,
+    listThreads: (query) => inbox.listThreads(query).filter(({ peer }) => !isBlocked(peer.id)),
+    getThread: (threadId) => {
+      const summary = inbox.getThread(threadId);
+      return summary && isBlocked(summary.peer.id) ? undefined : summary;
+    },
+  }), [inbox, isBlocked]);
   const notifications = liveInbox?.notifications ?? localNotifications;
 
   const getProfile = useCallback((id: string): PublicProfile | null => {

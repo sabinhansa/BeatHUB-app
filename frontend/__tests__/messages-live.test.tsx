@@ -132,7 +132,7 @@ test("notifications show who and what, open their target, and clear the badge", 
   await waitFor(() => expect(data.notifications.unread).toBe(0));
   expect(screen.getAllByTestId(/^notification-new-/)).toHaveLength(2); // still marked while you look
   fireEvent.press(row);
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/post/[id]", params: { id: "post_1" } });
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/post/[id]", params: { id: "post_1" } }, { withAnchor: true });
 });
 
 test("signing out drops every conversation", async () => {

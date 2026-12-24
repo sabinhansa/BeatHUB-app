@@ -103,6 +103,7 @@ step("the producer posts a beat and puts it in the Shop", async () => {
   await producer.tap("license-editor-trackout-toggle");
   await producer.tap("license-editor-unlimited-toggle");
   await producer.tap("editor-rights");
+  await producer.tap("editor-rights-none");
   await producer.shot("editor-filled");
   await producer.tap("editor-post");
   await producer.see("beat-detail", { timeout: 60_000 });
@@ -244,6 +245,55 @@ step("the producer sees the sale", async () => {
   await producer.read(TITLE);
   await producer.shot("sale");
 });
+
+step(
+  "the producer reports and blocks the artist, who keeps what they bought",
+  async () => {
+    await artist.tap("tab-messages");
+    await artist.tapText(`Thank you ${run}`);
+    await artist.see("conversation");
+
+    await producer.tap("app-header-back");
+    await producer.tap("app-header-back");
+    await producer.tapText(`Thank you ${run}`);
+    await producer.tap("conversation-menu");
+    await producer.tap("person-report");
+    await producer.tap("report-spam");
+    await producer.see("report-done");
+    await producer.shot("reported");
+    await producer.tap("report-block");
+    await producer.read(/You blocked/);
+    await producer.read("This conversation is gone");
+
+    // Writing in the chat the artist still has open must not reach the producer.
+    await artist.fill("composer-input", `Still there ${run}`);
+    await artist.tap("composer-send");
+    await artist.page.waitForTimeout(3000);
+    await artist.shot("blocked-chat");
+    assert.equal(
+      sql(
+        `select count(*) from private.messages where body = 'Still there ${run}';`,
+      ).trim(),
+      "0",
+    );
+    // The server answers "not found", which PostgREST sends as a 500.
+    const refused = artist.problems.splice(0);
+    assert.equal(refused.length, 1, refused.join("\n"));
+    assert.match(refused[0], /^500 .*\/rpc\/send_message_v1$/);
+    await artist.tap("conversation-back");
+    await artist.see("messages-inbox");
+
+    // The purchase stays, the producer's posts are gone.
+    await artist.tap("tab-shop");
+    const file = await artist.download("Download full.mp3");
+    assert.ok(file.equals(MP3));
+    await artist.tap("tab-home");
+    await artist.tap("feed-search");
+    await artist.fill("search-field", TITLE);
+    await artist.see("search-none");
+    await artist.shot("blocked");
+  },
+);
 
 step("a stranger gets none of it, not even with the right ids", async () => {
   const one = (query) => sql(query).trim();

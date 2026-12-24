@@ -19,27 +19,27 @@ Docker must be running, with the [pinned toolchain](engineering-workflow.md#pinn
 
 `.github/workflows/checks.yml` runs on every pull request:
 
-| Check | Covers |
-| --- | --- |
-| Mobile app | Lint, types, unit tests |
-| Web dashboard | Lint, types, build, function tests |
+| Check                    | Covers                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| Mobile app               | Lint, types, unit tests                                                                             |
+| Web dashboard            | Lint, types, build, function tests                                                                  |
 | Database and permissions | `playground verify`: every migration from an empty database, twice, and who can read or change what |
-| Two people in the app | The live adapter tests and the flow above. Screenshots are kept for a week. |
+| Two people in the app    | The live adapter tests and the flow above. Screenshots are kept for a week.                         |
 
-`scripts/verify-access.mjs` checks the whole database rather than one feature. It fails when a table has no row security, a signed-out visitor can run a function, or clients can write to a table that is not on its list. Add a table to that list only when the app must write to it directly.
+`scripts/verify-access.mjs` checks the whole database rather than one feature. It fails when a table has no row security, a signed-out visitor can run a function that is not on its list, or clients can write to a table that is not on its list. Add a table to that list only when the app must write to it directly.
 
 ## What is real and what is not (2026-12-24)
 
 On a live session, against a local Supabase:
 
-| Works between real accounts | Tested with a stand-in | Only on the device |
-| --- | --- | --- |
+| Works between real accounts                    | Tested with a stand-in               | Only on the device             |
+| ---------------------------------------------- | ------------------------------------ | ------------------------------ |
 | Email code sign-up, sessions, account deletion | Stripe payments, refunds and payouts | Beat drafts and unposted takes |
-| Profiles, photos, follows, search | Push delivery | The cart |
-| Posting beats, demos, videos and covers | Sign-in email (a local mailbox) | Feedback from testers |
-| Drops, Following, likes, saves, comments | Disconnecting Sign in with Apple | Usage analytics |
-| Shop listings, private files, licence PDF | | |
-| Chats, offers, notifications | | |
+| Profiles, photos, follows, search              | Push delivery                        | The cart                       |
+| Posting beats, demos, videos and covers        | Sign-in email (a local mailbox)      | Feedback from testers          |
+| Drops, Following, likes, saves, comments       | Disconnecting Sign in with Apple     | Usage analytics                |
+| Shop listings, private files, licence PDF      |                                      |                                |
+| Chats, offers, notifications                   |                                      |                                |
 
 The offline demo simulates all of it on the device.
 

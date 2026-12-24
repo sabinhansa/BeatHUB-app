@@ -220,7 +220,7 @@ describe("public profile", () => {
     expect(screen.getByRole("button", { name: "Follow" })).toBeTruthy();
     expect(screen.getByTestId("profile-followers")).toHaveProp("accessibilityLabel", "3,100 followers");
     fireEvent.press(screen.getByRole("button", { name: "Message" }));
-    expect(mockRouter.push).toHaveBeenCalledWith("/artist/messages/with/profile_ada");
+    expect(mockRouter.push).toHaveBeenCalledWith("/artist/messages/with/profile_ada", { withAnchor: true });
   });
 
   test("a creator's Shop tab lists what they sell and opens their store", async () => {

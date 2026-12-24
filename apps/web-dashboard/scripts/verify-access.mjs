@@ -15,10 +15,10 @@ assert.deepEqual(
 );
 assert.deepEqual(
   rows(
-    `select p.oid::regprocedure from ${FUNCTIONS} and has_function_privilege('anon', p.oid, 'execute');`,
+    `select p.oid::regprocedure::text from ${FUNCTIONS} and has_function_privilege('anon', p.oid, 'execute') order by 1;`,
   ),
-  [],
-  "signed-out visitors may run no function",
+  ["submit_takedown_notice_v1(jsonb)", "takedown_notice_status_v1(uuid,text)"],
+  "signed-out visitors may only send a takedown notice and check it",
 );
 assert.deepEqual(
   rows(`select p.oid::regprocedure from ${FUNCTIONS} and p.prosecdef

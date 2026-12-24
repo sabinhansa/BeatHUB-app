@@ -60,7 +60,7 @@ test("asks after a tap, registers, sets the badge, opens a tapped push, and lets
   expect(mockRouter.push).not.toHaveBeenCalled();
   mockData = { ...mockData, loadedUserId: "me" };
   view.rerender(<App />);
-  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/artist/messages/[threadId]", params: { threadId: "c1" } });
+  expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/artist/messages/[threadId]", params: { threadId: "c1" } }, { withAnchor: true });
   expect(mockRouter.push).toHaveBeenCalledTimes(1);
 
   mockUser = null;

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import React from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ToastProvider } from "@/src/components/ToastProvider";
 import { FeedScreen } from "@/src/components/feed/FeedScreen";
 import { feedPlayer } from "@/src/feed/playback";
 import { clearMediaCache } from "@/src/media/mediaCache";
@@ -33,7 +34,7 @@ async function mount(fake: FakeLive) {
     <SafeAreaProvider initialMetrics={metrics}>
       <AppProvider>
         <DataProvider sandbox={fake.repository}>
-          <FeedScreen bottomInset={0} />
+          <ToastProvider><FeedScreen bottomInset={0} /></ToastProvider>
         </DataProvider>
       </AppProvider>
     </SafeAreaProvider>,

@@ -72,8 +72,7 @@ describe("Beat detail", () => {
 
   test("a sound with no other posts says so in one line", async () => {
     mount("beat_fx_22");
-    await waitFor(() => expect(screen.getByTestId("beat-demos-empty")).toBeTruthy());
-    expect(screen.getByText("No posts with this sound yet. Be the first.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("beat-demos-empty")).toHaveTextContent("No posts with this sound yet. Be the first."));
   });
 
   test("a demos failure keeps the beat and offers Try again", async () => {

@@ -10,8 +10,9 @@ import { toRepoError } from "@/src/repositories/sandboxRepository";
 import { createMemorySessionStorage } from "@/src/services/secureSessionStorage";
 import { createLiveClient } from "@/src/services/supabaseClient";
 
-const API = "http://127.0.0.1:54621";
-const MAILPIT = "http://127.0.0.1:54624";
+// The playground when its address is set, else the plain local stack.
+const API = process.env.BEATHUB_PLAYGROUND_URL ?? "http://127.0.0.1:54621";
+const MAILPIT = process.env.BEATHUB_PLAYGROUND_URL ? "http://127.0.0.1:54724" : "http://127.0.0.1:54624";
 const KEY = process.env.BEATHUB_LOCAL_PUBLISHABLE_KEY ?? "";
 const suffix = Date.now().toString(36);
 const EMAIL = `life.${suffix}@example.com`;
@@ -33,7 +34,7 @@ async function nextCode() {
   throw new Error("no code arrived");
 }
 const skipResendLimit = () =>
-  execFileSync("docker", ["exec", "-i", "supabase_db_beathub-m1-local", "psql", "-U", "postgres", "-d", "postgres", "-Atq"], {
+  execFileSync("docker", ["exec", "-i", process.env.BEATHUB_PLAYGROUND_URL ? "supabase_db_beathub-playground" : "supabase_db_beathub-m1-local", "psql", "-U", "postgres", "-d", "postgres", "-Atq"], {
     input: `update auth.users set recovery_sent_at = now() - interval '61 seconds', confirmation_sent_at = now() - interval '61 seconds' where email = '${EMAIL}';`,
   });
 const device = () => createLiveSandboxRepository({ client: createLiveClient({ url: API, publishableKey: KEY }, createMemorySessionStorage()), apiUrl: API });

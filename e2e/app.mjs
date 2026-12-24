@@ -2,7 +2,7 @@
 // phone. Elements are found by the test ids the components already carry.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { mailboxCode } from "../apps/web-dashboard/scripts/sandbox-local.mjs";
 import { playground } from "../apps/web-dashboard/scripts/playground-targets.mjs";
@@ -59,7 +59,11 @@ export class Phone {
     this.name = name;
     this.context = context;
     this.page = page;
-    page.on("pageerror", (error) => this.problems.push(error.message));
+    page.on("pageerror", (error) => {
+      // Chrome reports a sound that is stopped while it is still starting. Nothing went wrong.
+      if (!/interrupted by a call to pause/.test(error.message))
+        this.problems.push(error.message);
+    });
     page.on("response", (response) => {
       if (response.status() >= 500)
         this.problems.push(`${response.status()} ${response.url()}`);
@@ -99,6 +103,26 @@ export class Phone {
       .filter({ visible: true })
       .first()
       .waitFor();
+  }
+
+  tapText(text) {
+    return this.page.getByText(text).filter({ visible: true }).first().click();
+  }
+  /** The first visible element whose test id starts like this, such as the post on screen. */
+  tapStart(prefix) {
+    return this.page
+      .locator(`[data-testid^="${prefix}"]:visible`)
+      .first()
+      .click();
+  }
+
+  /** Presses a download and returns the file's bytes. */
+  async download(label) {
+    const [file] = await Promise.all([
+      this.page.waitForEvent("download"),
+      this.page.getByLabel(label, { exact: true }).last().click(),
+    ]);
+    return readFileSync(await file.path());
   }
 
   async pickFile(id, file) {

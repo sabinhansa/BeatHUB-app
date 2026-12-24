@@ -10,8 +10,9 @@ import { createMemorySessionStorage } from "@/src/services/secureSessionStorage"
 import { createLiveClient } from "@/src/services/supabaseClient";
 import { uuid } from "@/src/utils/uuid";
 
-const API = "http://127.0.0.1:54621";
-const MAILPIT = "http://127.0.0.1:54624";
+// The playground when its address is set, else the plain local stack.
+const API = process.env.BEATHUB_PLAYGROUND_URL ?? "http://127.0.0.1:54621";
+const MAILPIT = process.env.BEATHUB_PLAYGROUND_URL ? "http://127.0.0.1:54724" : "http://127.0.0.1:54624";
 const KEY = process.env.BEATHUB_LOCAL_PUBLISHABLE_KEY ?? "";
 const suffix = Date.now().toString(36);
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

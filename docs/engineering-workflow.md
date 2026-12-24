@@ -12,6 +12,7 @@
 | --- | --- |
 | Mobile | In `frontend/`, run `corepack yarn run verify` for lint, type checking and Jest. Run an Expo build or export for the affected target. |
 | Dashboard | In `apps/web-dashboard/`, install from the Bun lockfile and run `bun run lint`, `bunx tsc --noEmit` and `bun run build`. Smoke-test the affected route and workflow. |
+| Whole app | Run the [end-to-end tests](end-to-end-tests.md). Pull requests run every check automatically. |
 | Data and auth | Apply migrations to a local or approved non-production Supabase environment and verify the affected permissions and storage access. |
 
 ## Pinned client toolchain

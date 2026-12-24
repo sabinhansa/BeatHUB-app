@@ -1,8 +1,15 @@
 // Two brand-new people use the real app side by side, from sign-up to receiving bought files.
 // See docs/end-to-end-tests.md for how to run it.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
+import {
+  client,
+  key,
+  ok,
+  redeem,
+  requestCode,
+  sql,
+} from "../apps/web-dashboard/scripts/sandbox-local.mjs";
 import { launch, Phone, toMp3, toneWav } from "./app.mjs";
 import { startServers } from "./server.mjs";
 
@@ -34,7 +41,8 @@ before(async () => {
       const next = servers.stub.sessions.has(session)
         ? await servers.pay(session)
         : null;
-      if (next) await route.fulfill({ status: 303, headers: { location: next } });
+      if (next)
+        await route.fulfill({ status: 303, headers: { location: next } });
       else await route.fulfill({ contentType: "text/html", body: "Stripe" });
     });
 });
@@ -128,15 +136,185 @@ step("the producer sets up payouts", async () => {
   await producer.shot("payouts");
 });
 
-step("the artist finds the producer, follows them and comments", async () => {
-  await artist.tap("feed-search");
-  await artist.fill("search-field", TITLE);
+step(
+  "the artist finds the beat by searching and follows its producer",
+  async () => {
+    await artist.tap("feed-search");
+    await artist.fill("search-field", TITLE);
+    await artist.shot("search");
+    await artist.tapText(TITLE);
+    await artist.see("beat-detail");
+    await artist.tap("detail-creator");
+    await artist.see("public-profile");
+    await artist.read(`@${producer.handle}`);
+    await artist.tap("profile-follow");
+    await artist.read("Following");
+    await artist.shot("profile");
+  },
+);
+
+step("they message each other and both see it live", async () => {
+  await artist.tap("profile-message");
+  await artist.fill("composer-input", `Love this one ${run}`);
+  await artist.tap("composer-send");
+  await artist.read(`Love this one ${run}`);
+
+  await producer.tap("app-header-back");
+  await producer.tap("tab-messages");
+  await producer.tapText(`Love this one ${run}`);
+  await producer.see("conversation");
+  await producer.fill("composer-input", `Thank you ${run}`);
+  await producer.tap("composer-send");
+  await artist.read(`Thank you ${run}`);
+  await artist.shot("chat");
+  await producer.tap("conversation-back");
+});
+
+step("the artist likes and comments, and the producer is told", async () => {
+  await artist.tap("conversation-back");
+  await artist.tap("tab-home");
+  await artist.tap("feed-lane-following");
   await artist.read(TITLE);
-  await artist.shot("search");
-  await artist.page.getByText(TITLE).filter({ visible: true }).first().click();
-  await artist.see("beat-detail");
-  await artist.shot("beat");
-  await artist.tap("detail-creator");
-  await artist.tap("profile-follow");
-  await artist.shot("profile");
+  await artist.shot("following");
+  await artist.tapStart("feed-like-");
+  await artist.tapStart("feed-comments-");
+  await artist.fill("comments-input", `Hard drums ${run}`);
+  await artist.tap("comments-send");
+  await artist.page.locator('[data-testid^="comment-like-"]').first().waitFor();
+  await artist.shot("comments");
+  await artist.tap("comments-close");
+
+  await producer.page
+    .getByLabel(/^Notifications/)
+    .last()
+    .click();
+  await producer.see("notifications");
+  await producer.read(/Test Artist.*follow/i);
+  await producer.read(/Test Artist.*like/i);
+  await producer.read(/Test Artist.*comment/i);
+  await producer.shot("notifications");
+});
+
+step("the artist buys a licence and the payment confirms it", async () => {
+  await artist.tapStart("feed-product-");
+  await artist.tap("tier-premium");
+  await artist.tap("listing-buy");
+  await artist.fill("checkout-licensee", "Test Artist");
+  await artist.shot("checkout");
+  const [stripe] = await Promise.all([
+    artist.context.waitForEvent("page"),
+    artist.tap("checkout-pay"),
+  ]);
+  await stripe.waitForURL(/result=paid/);
+  await stripe.close();
+  await artist.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await artist.see("order-purchases");
+  await artist.shot("order");
+});
+
+step(
+  "the artist receives exactly the files the producer uploaded",
+  async () => {
+    await artist.page
+      .getByText("View", { exact: true })
+      .filter({ visible: true })
+      .click();
+    await artist.see("shop-purchase");
+    await artist.shot("purchase");
+    for (const [name, bytes] of [
+      ["full.mp3", MP3],
+      ["full.wav", MASTER],
+    ]) {
+      const file = await artist.download(`Download ${name}`);
+      assert.ok(file.equals(bytes), `${name} differs from the upload`);
+    }
+    const licence = await artist.download("Download License agreement");
+    assert.equal(licence.subarray(0, 5).toString(), "%PDF-");
+  },
+);
+
+step("the producer sees the sale", async () => {
+  await producer.read(/bought|sold|sale/i);
+  await producer.page
+    .getByText(/bought|sold|sale/i)
+    .filter({ visible: true })
+    .first()
+    .click();
+  await producer.see("payouts");
+  await producer.read(TITLE);
+  await producer.shot("sale");
+});
+
+step("a stranger gets none of it, not even with the right ids", async () => {
+  const one = (query) => sql(query).trim();
+  const [buyer, item, file, message, chat, master] = [
+    `select id from public.profiles where handle = '${artist.handle}'`,
+    `select id from private.commerce_items where listing_title = '${TITLE}'`,
+    `select f.id from private.commerce_item_files f join private.commerce_items i on i.id = f.item_id where i.listing_title = '${TITLE}' limit 1`,
+    `select id from private.messages where body = 'Love this one ${run}'`,
+    `select conversation_id from private.messages where body = 'Love this one ${run}'`,
+    `select master_path from private.listing_files f join public.listings l on l.id = f.listing_id where l.title = '${TITLE}' limit 1`,
+  ].map((query) => one(`${query};`));
+  for (const id of [buyer, item, file, message, chat, master]) assert.ok(id);
+
+  const email = `stranger.${run}@example.com`;
+  const stranger = client();
+  const { token } = await requestCode(stranger, email);
+  const { session } = ok(await redeem(stranger, email, token));
+  ok(
+    await stranger.from("profiles").insert({
+      handle: `str_${run}`,
+      display_name: "Stranger",
+      role: "artist",
+    }),
+  );
+
+  for (const [who, sb] of [
+    ["a stranger", stranger],
+    ["a signed-out visitor", client()],
+  ]) {
+    for (const [name, args] of [
+      ["list_messages_v1", { conversation_id: chat }],
+      ["get_conversation_v1", { conversation_id: chat }],
+      ["purchase_file_v1", { item_id: item, file_id: file }],
+      ["cancel_purchase_v1", { item_id: item }],
+      ["refund_sale_v1", { item_id: item }],
+    ]) {
+      const { data, error } = await sb.rpc(name, args);
+      assert.ok(error, `${who} got ${JSON.stringify(data)} from ${name}`);
+      assert.notEqual(error.code, "PGRST202", `${name} was called wrongly`);
+    }
+    assert.ok(
+      (await sb.storage.from("beat-masters").download(master)).error,
+      `${who} downloaded the paid file`,
+    );
+    assert.ok(
+      (await sb.storage.from("beat-masters").createSignedUrl(master, 60)).error,
+    );
+    const renamed = await sb
+      .from("profiles")
+      .update({ display_name: "Taken over" })
+      .eq("id", buyer)
+      .select();
+    assert.deepEqual(renamed.data ?? [], []);
+  }
+  for (const wanted of [{ fileId: file }, { licence: true }]) {
+    const { status, body } = await servers.payments.post(
+      "download",
+      { itemId: item, ...wanted },
+      { authorization: `Bearer ${session.access_token}`, apikey: key },
+    );
+    assert.ok(status >= 400 && status < 500, `download: ${status}`);
+    assert.equal(body.url, undefined);
+  }
+  // Nobody can claim a payment without Stripe's signature.
+  const forged = await servers.payments.event(
+    {
+      object: "event",
+      type: "checkout.session.completed",
+      data: { object: {} },
+    },
+    "whsec_forged",
+  );
+  assert.equal(forged.body.code, "invalid_signature");
 });

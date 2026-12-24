@@ -39,7 +39,7 @@ type Others = { status: "loading" } | { status: "ready"; items: Post[] } | { sta
 export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: BeatDetailScreenProps) {
   const insets = useSafeAreaInsets();
   const { load, retry } = useBeatInfo(id);
-  const { demos, listDemosForBeat, savedPosts, saveFromPost, unsavePost, getPostProduct, getListing } = useData();
+  const { demos, listDemosForBeat, savedPosts, saveFromPost, unsavePost, getPostProduct, getListing, commerce } = useData();
   const [others, setOthers] = useState<Others>({ status: "loading" });
   const [demoAttempt, setDemoAttempt] = useState(0);
   const beatId = load.status === "ready" ? load.beat.id : null;
@@ -82,7 +82,9 @@ export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, 
       onBack={onBack}
       onRecord={onRecord}
       onOpenDemo={onOpenDemo}
-      onLicense={onLicense}
+      // Offline every beat has a sample listing. On a live session a beat may simply not be for sale.
+      onLicense={listing || !commerce ? onLicense : undefined}
+      onOpenProduct={onLicense}
       onOpenProfile={onOpenProfile}
     />
   );
@@ -104,6 +106,7 @@ interface LoadedProps {
   onRecord: (beatId: string) => void;
   onOpenDemo: (demoId: string) => void;
   onLicense?: (beatId: string) => void;
+  onOpenProduct?: (listingId: string) => void;
   onOpenProfile?: (profileId: string) => void;
 }
 
@@ -123,7 +126,7 @@ function DemoRow({ index, title, subtitle, artId, label, onPress, testID }: { in
   );
 }
 
-function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onRetryDemos, insetBottom, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: LoadedProps) {
+function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onRetryDemos, insetBottom, onBack, onRecord, onOpenDemo, onLicense, onOpenProduct, onOpenProfile }: LoadedProps) {
   const player = useDetailPlayer(beat.post, beat.durationSec, beat.id);
   const titleIn = useStage(1);
   const creatorIn = useStage(2);
@@ -183,7 +186,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
           </Animated.View>
           {product ? (
             <Animated.View style={[styles.product, metaIn]}>
-              <ProductChip listing={product} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="beat-product" />
+              <ProductChip listing={product} tone="panel" onPress={(listingId) => { player.stop(); onOpenProduct?.(listingId); }} testID="beat-product" />
             </Animated.View>
           ) : null}
         </View>
@@ -233,7 +236,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
       </ScrollView>
       <DetailActions
         bottom={insetBottom + spacing.md}
-        onLicense={() => { player.stop(); onLicense?.(listing?.id ?? beat.id); }}
+        onLicense={onLicense && (() => { player.stop(); onLicense(listing?.id ?? beat.id); })}
         onRecord={() => { player.stop(); onRecord(beat.id); }}
         primaryLabel={licenseLabel(listing)}
         testIDPrefix="beat"

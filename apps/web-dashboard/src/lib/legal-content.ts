@@ -171,6 +171,7 @@ export const LEGAL_PAGES: Record<LegalPageName, LegalPage> = {
               "What you buy and sell: the listing, the price, the name on the licence and when files were downloaded.",
               "Safety records: people you block or mute, reports you send, decisions about your content and your appeals.",
               "What you confirm about your rights when you upload, including the samples you declare.",
+              "Feedback you send us from the app, with your app version.",
             ],
           },
           {

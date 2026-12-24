@@ -235,8 +235,8 @@ export class MockRepository {
   }
 
   async submitFeedback(userId: string, entry: FeedbackEntry): Promise<void> {
-    const feedback = await this.store.getItem<(FeedbackEntry & { id: string; userId: string; createdAt: string })[]>(GLOBAL_KEYS.feedback, []);
-    await this.store.setItem(GLOBAL_KEYS.feedback, [{ ...entry, id: createLocalId("feedback"), userId, createdAt: new Date().toISOString() }, ...feedback]);
+    const feedback = await this.store.getItem<(FeedbackEntry & { userId: string; createdAt: string })[]>(GLOBAL_KEYS.feedback, []);
+    await this.store.setItem(GLOBAL_KEYS.feedback, [{ ...entry, userId, createdAt: new Date().toISOString() }, ...feedback]);
   }
 
   async track(userId: string, event: AnalyticsEvent, props: Record<string, unknown>): Promise<void> {

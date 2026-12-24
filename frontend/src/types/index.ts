@@ -123,12 +123,9 @@ export interface Submission {
 export type BetaSubmission = Submission;
 
 export interface FeedbackEntry {
-  tried: string;
-  confusing: string;
-  wouldFindBeats: boolean | null;
-  wouldRecord: boolean | null;
-  missingFeature: string;
-  rating: number;
+  /** Chosen by the device and kept for a retry, so one message is never stored twice. */
+  id: string;
+  message: string;
 }
 
 // Analytics event names prepared for later wiring to Supabase / PostHog.

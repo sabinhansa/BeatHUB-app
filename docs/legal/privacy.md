@@ -17,6 +17,7 @@ This page explains what BeatHUB stores about you, why, and what you can do about
 - What you buy and sell: the listing, the price, the name on the licence and when files were downloaded.
 - Safety records: people you block or mute, reports you send, decisions about your content and your appeals.
 - What you confirm about your rights when you upload, including the samples you declare.
+- Feedback you send us from the app, with your app version.
 
 We do not store your password, because there is none. We do not ask for your phone number, contacts or exact location.
 

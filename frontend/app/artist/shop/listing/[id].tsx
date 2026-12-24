@@ -14,7 +14,7 @@ import { FullPlayer } from "@/src/components/shop/FullPlayer";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, EmptyState, FadeScroll, IconButton, ModalSheet } from "@/src/components/ui";
+import { AppText, Button, EmptyState, FadeScroll, IconButton, ModalSheet, FooterBar } from "@/src/components/ui";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { usePulse } from "@/src/motion";
 import { profileRoute } from "@/src/navigation/routes";
@@ -202,15 +202,15 @@ export default function ListingScreen() {
       </ScrollView>
 
       {own ? (
-        <View style={styles.footer}>
+        <FooterBar style={styles.footer}>
           <View style={styles.footerPrice}>
             <AppText variant="meta" tone="secondary" numberOfLines={1}>Your listing</AppText>
             <AppText variant="title">{picked ? formatPrice(picked.priceCents) : ""}</AppText>
           </View>
           <Button label="View your store" icon="storefront-outline" onPress={() => router.push(routes.store(listing.producerId))} testID="listing-own-store" />
-        </View>
+        </FooterBar>
       ) : picked ? (
-        <View style={styles.footer}>
+        <FooterBar style={styles.footer}>
           <View style={styles.footerPrice}>
             <AppText variant="meta" tone="secondary" numberOfLines={1}>{picked.name}</AppText>
             <AppText variant="title">{formatPrice(picked.priceCents)}</AppText>
@@ -223,7 +223,7 @@ export default function ListingScreen() {
           ) : (
             <Button label="Get it free now" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
           )}
-        </View>
+        </FooterBar>
       ) : null}
 
       <CompareSheet visible={compare} tiers={tiers} onClose={() => setCompare(false)} onPick={setOption} />
@@ -291,9 +291,9 @@ const styles = StyleSheet.create({
   tag: { paddingVertical: 2 },
   moreBlock: { gap: spacing.xs },
   shelf: { gap: spacing.md, paddingHorizontal: layout.gutter },
-  footer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider, backgroundColor: color.canvas },
+  footer: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingVertical: spacing.sm },
   footerPrice: { flex: 1 },
   offer: { paddingHorizontal: layout.gutter, gap: spacing.md, paddingBottom: spacing.md },
-  offerInput: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 52, paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: layout.controlBorder, borderColor: color.outline },
+  offerInput: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 52, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   offerText: { ...textStyles.title, flex: 1, color: color.text, paddingVertical: 0 },
 });

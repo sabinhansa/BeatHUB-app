@@ -17,6 +17,7 @@ The app uses expo-router, so each file under `app/` is a route. To navigate, cal
 | `/profile/[id]` | `app/profile/[id].tsx` → `ProfileScreen` (`profileId`) | Anyone's public Profile, read-only: Posts and Shop tabs, Follow (optimistic, pulse) and Message (`/artist/messages/with/<id>`). Opened from creator names in the feed, Beat and Demo detail, the listing producer line and the storefront header. | Lane U |
 | `/response/[id]` | `app/response/[id].tsx` | One response on one of your beats (moved from `/producer/response/[id]`). | Lane U |
 | `/beat/[id]` | `app/beat/[id].tsx` → `BeatDetailScreen` | Beat detail | Task 3A (done, issue 34) |
+| `/record` | `app/record/index.tsx` → `PickBeatScreen` | Pick a beat: the first step of Create > Record a demo. Saved beats first, then new ones, with search and a preview on each row. Picking replaces the route with `/record/[id]`. | Look |
 | `/record/[id]` | `app/record/[id].tsx` → `RecordScreen` | Record on this beat | Task 3A (done, issue 34) |
 | `/demo/[id]` | `app/demo/[id].tsx` → `DemoDetailScreen` | Demo detail | Task 3A (done, issue 34) |
 | `/admin` | `app/admin.tsx` | Beta Review: tester-flagged local queue, producer only | Task 3B |
@@ -49,7 +50,7 @@ Feedback is a short bottom sheet (`FeedbackProvider`), not a route. It opens fro
 | `/saved`, `/create` | the role's Profile (Welcome when signed out) | none |
 | `/responses`, `/producer/responses` | `/artist/profile` | none |
 | `/profile`, `/home` | the role's Profile or home (Welcome when signed out) | none |
-| `/beat`, `/record`, `/demo`, `/post` without an id | the role's home | none |
+| `/beat`, `/demo`, `/post` without an id | the role's home | none |
 
 Matching ignores letter case, trailing slashes, doubled slashes and query strings.
 
@@ -74,6 +75,12 @@ Welcome replaces the old Login, Role Select and onboarding slideshow. Since issu
 - one 40 dp volt pill, **Enter demo**, 240 dp wide. It enters the local demo identity (`DEMO_USER`, or the stored user if a session has lost its role), which its accessibility hint names. It calls `loginAs(identity, role)`, marks onboarding as seen and replaces the route with `roleHome(role)`: Home for a fresh demo, so Home is one tap after the splash. The role is `?role=` when a legacy link carries one, else the stored role, else artist. The role picker lives in Profile > Settings.
 
 A returning demo still opens its role home with no tap (`launchDestination`).
+
+### Tapping the active tab
+
+`useScrollToTopOnTabPress(toTop)` (`src/navigation/`) runs when the tab you are already on is tapped. Home, Shop, Messages and Profile use it to go back to the top. On a pushed screen the same tap goes back to the tab's first screen, which the stack does itself.
+
+Form fields are filled with `color.panel` and have no outline; the border shows only for an error. Fields inside a panel card use `color.canvas`.
 
 ## State management
 `AppContext` holds only the mock session, the role and short-lived playback and navigation state. `DataContext` exposes the repository-backed beats, saved state, demos, submissions, feedback and analytics. It also exposes `ready`, `error` and `loadedUserId`, the user the loaded data belongs to. `MockRepository` is the current adapter. A Supabase adapter can replace it without changing screens.
@@ -168,10 +175,12 @@ Primitives (`src/components/ui`; import them from the folder's index):
 | `Header` | Slim 44 dp row: optional back chevron (`onBack`), a 17 sp one-line title and a `right` slot (icon buttons or a small text button). No border. `inset` pads the top safe area. The legacy `AppHeader` renders through it, and its `showBeta` and `showLogo` are now no-ops. |
 | `AppText` | Takes a `variant` (a `textStyles` key) and a `tone` (`default`, `secondary`, `muted`, `primary`, `onPrimary`, `error`, `art`, `artSecondary`). Screen readers announce `title` and `heading` as headers. |
 | `ClampedTitle` | Sizes with `fitTitle` (15 then 14 sp), clamps to two lines and uses the full title as the accessibility label. |
-| `Button` | A compact pill. Variants: `primary` (volt fill, dark 14 sp semibold label; one per screen), `secondary` (ghost pill with a 1 dp outline), `ghost` (plain white text), `link` (plain volt text, for a lone text action), `danger` (plain error text). Sizes: `md` 40 dp, `sm` 32 dp with a 13 sp label, and `lg`, a legacy alias of `md`. Vertical `hitSlop` lifts each to 44 dp. Options: `icon` (16 dp), `iconAfter`, `loading`, `disabled`, `fullWidth`, `accessibilityHint`. Gives a light haptic on native. `ActionButton` is the old name, where `fullWidth` means `flex: 1`. |
+| `Button` | A compact pill. Variants: `primary` (volt fill, dark 14 sp semibold label; one per screen), `secondary` (quiet pill filled with `color.raised`, no outline), `ghost` (plain white text), `link` (plain volt text, for a lone text action), `danger` (plain error text). Sizes: `md` 40 dp, `sm` 32 dp with a 13 sp label, and `lg`, a legacy alias of `md`. Vertical `hitSlop` lifts each to 44 dp. Options: `icon` (16 dp), `iconAfter`, `loading`, `disabled`, `fullWidth`, `accessibilityHint`. Gives a light haptic on native. `ActionButton` is the old name, where `fullWidth` means `flex: 1`. |
 | `IconButton` | A bare glyph with no container (24 to 28 dp, default 26), a 44 dp target (`targetSize` raises it; the feed rail uses 48) and an optional 11 sp `count` beneath, inside the target. `label` is required; `accessibilityValue` speaks a count. `active` swaps to `activeIcon`, tints it volt and is exposed as selected. `tone="art"` draws white glyphs and counts with a soft 1 dp shadow for use over artwork. The legacy `src/components/IconButton` renders through it. |
 | `ActionRail` | A right-side column of art-tone `IconButton`s at 28 dp, 12 dp apart. The feed does not use it: the PM review limits the feed rail to Like and More at 24 dp in 48 dp targets, 8 dp apart (see `FeedPostCard`). |
 | `Segmented` | A compact one-of-many switch: 32 dp segments in a 36 dp panel pill. The selected segment has a white fill and dark semibold text, so the screen's single volt fill stays the primary action. Each segment is a checked radio inside a labelled radio group, with a 44 dp target. |
+| `SearchField` | The one search field: a 44 dp panel pill with a magnifier and a clear button. |
+| `FooterBar` | The pinned bar for a screen's main action. Content dissolves into it through an eased fade, so it needs no rule. |
 | `Chip` | A 32 dp pill with a 13 sp label and no border, on a panel fill. When selected it has a volt fill plus a check or icon. Its `role` is `button`, `radio` or `tab`, and screen readers hear it as selected or checked. |
 | `ModalSheet` | Issue 33. The compact bottom sheet for the post hub and Profile Settings. It is a native `Modal`, so system Back closes it and assistive tech stays inside (`accessibilityViewIsModal`, `onAccessibilityEscape`). 70% scrim, 16 dp top corners, a 32 × 4 handle that is also a labelled **Close** button (44 dp target). Closes on swipe down (80 dp or 800 dp/s), scrim tap, the handle or Back. Opens in 200 ms and closes in 150 ms, instantly with Reduce Motion. `onDismissed` fires after it has gone so callers can return focus. Props: `visible`, `onRequestClose`, `onDismissed`, `label`, `testID`. |
 | `SheetRow` | Issue 33. One sheet action: a 22 dp glyph and a 15 sp regular label in a 48 dp full-width row, no box. `active` tints the glyph volt (always with a changed label); `tone="danger"` for Log out. |

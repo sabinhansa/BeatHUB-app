@@ -12,7 +12,7 @@ import { PreviewWindowEditor } from "@/src/components/shop/PreviewWindowEditor";
 import { AUDIO, mediaById, type MediaAsset } from "@/src/media/catalog";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
-import { AppText, Button, IconButton } from "@/src/components/ui";
+import { AppText, Button, IconButton, FooterBar } from "@/src/components/ui";
 import { artworkFor, SHOP_GENRES, SHOP_MOODS } from "@/src/data/shopFixtures";
 import { DEFAULT_PREVIEW_LENGTH, defaultLicenseTiers, defaultPreviewStart, defaultServicePackages, parsePrice, TYPE_LABEL, validateTiers } from "@/src/data/shopPricing";
 import { duration, easing, usePulse } from "@/src/motion";
@@ -216,17 +216,19 @@ export default function PostToShop() {
         </ScrollView>
 
         {step > 0 ? (
-          <Animated.View style={[styles.footer, success.style]}>
-            <Button
-              label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
-              icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
-              fullWidth
-              disabled={!canContinue}
-              loading={publishing}
-              onPress={next}
-              testID="post-next"
-            />
-          </Animated.View>
+          <FooterBar style={styles.footer}>
+            <Animated.View style={success.style}>
+              <Button
+                label={step === STEPS.length - 1 ? "Publish now" : "Continue"}
+                icon={step === STEPS.length - 1 ? "rocket-outline" : undefined}
+                fullWidth
+                disabled={!canContinue}
+                loading={publishing}
+                onPress={next}
+                testID="post-next"
+              />
+            </Animated.View>
+          </FooterBar>
         ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>

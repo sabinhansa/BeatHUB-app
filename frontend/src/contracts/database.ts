@@ -606,12 +606,15 @@ export type Database = {
       };
     };
     Functions: {
+      accept_terms_v1: { Args: { version: string }; Returns: undefined };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
+      delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       finish_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
       get_post_v1: { Args: { post_id: string }; Returns: Json };
       get_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_report_v1: { Args: { report_id: string }; Returns: Json };
+      handle_available_v1: { Args: { candidate: string }; Returns: boolean };
       like_post_v1: { Args: { post_id: string }; Returns: Json };
       list_demos_for_beat_v1: { Args: { beat_id: string; cursor?: string; page_limit?: number }; Returns: Json };
       list_listings_v1: { Args: { cursor?: string; listing_type?: string; page_limit?: number; seller_id?: string }; Returns: Json };

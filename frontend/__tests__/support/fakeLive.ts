@@ -5,6 +5,8 @@ import type { Beat, ErrorCode, Page, Post, Profile, Session } from "@/src/contra
 import { FIXTURE_PROFILES, FIXTURE_VIEWER_STATE } from "@/src/data/sandboxFixtures";
 import { createFixtureSandboxRepository } from "@/src/repositories/fixtureSandboxRepository";
 import {
+  AppleCredential,
+  DeletionProof,
   ProfileInput,
   ProfileInputError,
   SandboxAuth,
@@ -21,6 +23,8 @@ export interface FakeAccount {
   profileId: string | null;
   /** The access verdict `sandbox_access_v1` returns for this account. */
   verdict?: "not_invited" | "revoked" | "forbidden";
+  /** Apple user id, for an account that signs in with Apple. */
+  apple?: string;
 }
 
 export interface FakeLive {
@@ -29,6 +33,10 @@ export interface FakeLive {
     requestCode: string[];
     verifyCode: string[];
     signOut: number;
+    signOutEverywhere: number;
+    acceptTerms: string[];
+    requestDeletionCode: number;
+    deleted: string[];
     like: string[];
     unlike: string[];
     save: string[];
@@ -55,7 +63,7 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   const created = new Map<string, Profile>();
   const liked = new Map<string, Set<string>>();
   const saved = new Map<string, Set<string>>();
-  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, like: [], unlike: [], save: [], unsave: [], report: [], listSaved: 0 };
+  const calls: FakeLive["calls"] = { requestCode: [], verifyCode: [], signOut: 0, signOutEverywhere: 0, acceptTerms: [], requestDeletionCode: 0, deleted: [], like: [], unlike: [], save: [], unsave: [], report: [], listSaved: 0 };
 
   let signOutGate: Promise<void> | null = null;
   const fail = (method: string) => {
@@ -140,6 +148,29 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
       email = address;
       return session();
     },
+    async signInWithApple(credential: AppleCredential) {
+      fail("signInWithApple");
+      const found = Object.entries(accounts).find(([, account]) => account.apple === credential.appleUserId);
+      if (!found) throw new SandboxRepositoryError("not_invited");
+      email = found[0];
+      return session();
+    },
+    async handleAvailable(handle) {
+      fail("handleAvailable");
+      return !profiles.some((profile) => profile.handle === handle);
+    },
+    async acceptTerms(version) { fail("acceptTerms"); calls.acceptTerms.push(version); },
+    async account() { return email ? { email, apple: Boolean(accounts[email]?.apple) } : null; },
+    async requestDeletionCode() { fail("requestDeletionCode"); calls.requestDeletionCode += 1; },
+    async deleteAccount(proof: DeletionProof) {
+      fail("deleteAccount");
+      if (!email) throw new SandboxRepositoryError("forbidden");
+      if (proof.kind === "code" && proof.code !== GOOD_CODE) throw new SandboxRepositoryError("code_expired");
+      if (proof.kind === "apple" && proof.credential.appleUserId !== accounts[email]?.apple) throw new SandboxRepositoryError("wrong_account");
+      calls.deleted.push(email);
+      return { appleDisconnected: proof.kind === "apple" ? proof.credential.authorizationCode !== null : null };
+    },
+    async signOutEverywhere() { fail("signOutEverywhere"); calls.signOutEverywhere += 1; },
     async needsProfile() {
       return email !== null && !accounts[email]?.verdict && profileOf(email) === null;
     },

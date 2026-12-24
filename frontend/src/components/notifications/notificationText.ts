@@ -98,8 +98,7 @@ export function notificationTarget({ kind, targetType, targetId }: { kind?: stri
     case "listing":
       return shopRoutes("/artist/shop").listing(targetId);
     case "order":
-      // Sellers have no order screen of their own yet, so a sale opens the Shop.
-      return kind === "sale" ? SHOP_ROUTES.home : SHOP_ROUTES.purchases;
+      return kind === "sale" ? (ROUTES.payouts as Href) : SHOP_ROUTES.purchases;
     default:
       return null;
   }

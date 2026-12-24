@@ -115,3 +115,11 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **Extension functions.** Feed counts, post media, follower counts and plays come from small replaceable functions, so other features add fields without redefining the serializers.
 - **Optional repository slices.** Live profiles and the Shop are optional members of `SandboxRepository`. Without them `DataContext` uses fixtures, so the offline demo is unchanged.
 - **No pretend purchases on a live session.** The simulated checkout belongs to the offline demo only. [Contract](core-catalog.md)
+
+## Feed ranking, signals and comments
+
+- **Arithmetic, not a model.** Drops is a score computed in the database, with its numbers in one place. There is too little listening data to train on, and a score can be explained and changed in a migration. Signals are stored per listen, so a later model would have data to learn from.
+- **One stored order per visit.** Ranking on every page would repeat and skip posts as scores move. The first page stores the order and the cursor is a place in it.
+- **Private tables, functions only.** No client reads follows, comments or signals directly, so blocks and takedowns are applied in one place.
+- **Losing a signal is fine.** Listening events are sent in the background and never show an error.
+- **An optional repository slice.** `SandboxRepository.social` is live only. Without it the offline demo behaves as before. [Contract](feed.md)

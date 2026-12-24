@@ -42,11 +42,13 @@ function mock(): Mock {
   };
   const client: LiveClient = {
     auth: {
+      signInWithIdToken: async () => ({ error: null }),
       signInWithOtp: async () => ({ error: null }),
       verifyOtp: async () => ({ error: null }),
       getSession: async () => ({ data: { session: state.session }, error: null }),
       signOut: async () => { calls.signOut += 1; state.session = null; return { error: null }; },
     },
+    functions: { invoke: async () => ({ data: null, error: null }) },
     rpc: (fn, args) => {
       calls.rpc.push([fn, args]);
       return Promise.resolve(state.rpcReply(fn)) as any;
@@ -544,5 +546,52 @@ describe("profiles and Shop listings", () => {
       : { items: [{ ...wireBeat, productId: "l1" }], nextCursor: null }, error: null }));
     expect(await repo.profiles.getProfile(USER)).toMatchObject({ bio: "Hi", links: { spotify: "s" }, counts: { posts: 2, followers: 5, plays: 0 } });
     expect((await repo.profiles.listProfilePosts(USER)).items[0].productId).toBe("l1");
+  });
+});
+
+describe("live adapter: account deletion", () => {
+  const credential = { appleUserId: "apple-1", identityToken: "id", nonce: "raw", authorizationCode: "code", fullName: null };
+  const appleSession = (): LiveSession => ({ access_token: TOKEN, user: { id: USER, email: "a@example.com", identities: [{ provider: "apple", identity_data: { sub: "apple-1" } }] } });
+  const deleted = (m: Mock) => m.calls.rpc.some(([fn]) => fn === "delete_account_v1");
+
+  test("another Apple account is refused before it can sign in", async () => {
+    const m = mock();
+    m.state.session = appleSession();
+    const redeem = jest.spyOn(m.client.auth, "signInWithIdToken");
+    const repo = createLiveSandboxRepository({ client: m.client, apiUrl: API });
+    expect(await codeOf(repo.auth.deleteAccount({ kind: "apple", credential: { ...credential, appleUserId: "apple-2" } }))).toMatchObject({ code: "wrong_account" });
+    expect(redeem).not.toHaveBeenCalled();
+    expect(deleted(m)).toBe(false);
+  });
+
+  test("a confirmation that ends in another account deletes nothing", async () => {
+    const m = mock();
+    m.state.session = appleSession();
+    m.client.auth.signInWithIdToken = async () => { m.state.session = { access_token: TOKEN, user: { id: "someone-else" } }; return { error: null }; };
+    const repo = createLiveSandboxRepository({ client: m.client, apiUrl: API });
+    expect(await codeOf(repo.auth.deleteAccount({ kind: "apple", credential }))).toMatchObject({ code: "wrong_account" });
+    expect(deleted(m)).toBe(false);
+  });
+
+  test("Apple being unreachable does not stop the deletion, and is reported", async () => {
+    const m = mock();
+    m.state.session = appleSession();
+    m.client.functions.invoke = async () => { throw new TypeError("Network request failed"); };
+    const repo = createLiveSandboxRepository({ client: m.client, apiUrl: API });
+    expect(await repo.auth.deleteAccount({ kind: "apple", credential })).toEqual({ appleDisconnected: false });
+    expect(deleted(m)).toBe(true);
+  });
+
+  test("a retry after a lost connection does not redeem the code twice", async () => {
+    const m = mock();
+    m.state.session = { access_token: TOKEN, user: { id: USER, email: "a@example.com" } };
+    const redeem = jest.spyOn(m.client.auth, "verifyOtp");
+    let failing = true;
+    m.state.rpcReply = (fn) => (fn === "delete_account_v1" && failing ? { data: null, error: { message: "Network request failed" } } : { data: null, error: null });
+    const repo = createLiveSandboxRepository({ client: m.client, apiUrl: API });
+    expect(await codeOf(repo.auth.deleteAccount({ kind: "code", code: "123456" }))).toEqual({ code: "network", retryable: true });
+    failing = false;
+    expect(await repo.auth.deleteAccount({ kind: "code", code: "123456" })).toEqual({ appleDisconnected: null });
+    expect(redeem).toHaveBeenCalledTimes(1);
   });
 });

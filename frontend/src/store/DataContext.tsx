@@ -8,7 +8,7 @@ import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
 import { selectSandboxRepository } from "@/src/repositories";
-import { MediaRequest, ProfileInput, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
+import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
 import { setPreviewResolver } from "@/src/components/shop/preview";
 import { shopIdentity } from "@/src/repositories/shopRepository";
@@ -131,7 +131,11 @@ export type { ProfilePost, PublicProfile };
 /** `missing`: the person does not exist or is not visible to this account. */
 export type ProfileStatus = "loading" | "ready" | "missing" | "error";
 
-export interface SandboxAuthActions {
+export interface SandboxAuthActions extends Pick<SandboxAuth, "handleAvailable" | "acceptTerms" | "account" | "requestDeletionCode" | "signInWithApple"> {
+  /** Deletes the account, clears this device and signs out. The retirement gate then opens Welcome. */
+  deleteAccount: SandboxAuth["deleteAccount"];
+  /** Ends every session of this account, then signs out here. Rejects, still signed in, when the server can't be reached. */
+  signOutEverywhere: () => Promise<void>;
   requestCode: (email: string) => Promise<void>;
   verifyCode: (email: string, token: string) => Promise<Session>;
   needsProfile: () => Promise<boolean>;
@@ -175,6 +179,7 @@ const DataContext = createContext<DataState | undefined>(undefined);
 
 export function DataProvider({ children, sandbox }: { children: React.ReactNode; sandbox?: SandboxRepository }) {
   const { user } = useApp();
+  const userId = user?.id;
   // Fixture selection is isolated here: tests and the app root may inject an adapter.
   const sandboxRepository = useMemo(() => sandbox ?? selectSandboxRepository(), [sandbox]);
   const [sandboxSession, setSandboxSession] = useState<Session | null>(null);
@@ -477,7 +482,43 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const sandboxAuth = useMemo<SandboxAuthActions | null>(() => {
     const auth = sandboxRepository.auth;
     if (!auth) return null;
+    // Viewer data and playback go at once. The UI stays covered until removal is confirmed, and a
+    // second request while one runs joins it, so repeat taps never start concurrent sign-outs.
+    const signOut = () => {
+      if (retiring.current) return retiring.current;
+      clearSessionData();
+      setProfilePending(false);
+      setSandboxSession({ status: "signed_out" });
+      setRetirement("pending");
+      const run = auth.signOut().then(
+        () => { retiring.current = null; setRetirement("idle"); },
+        (cause) => { retiring.current = null; setRetirement("failed"); throw cause; },
+      );
+      retiring.current = run;
+      return run;
+    };
+    const enter = async (redeem: () => Promise<Session>) => {
+      clearSessionData();
+      const started = epoch.current;
+      return settleSession(await redeem(), started);
+    };
     return {
+      handleAvailable: auth.handleAvailable,
+      acceptTerms: auth.acceptTerms,
+      account: auth.account,
+      requestDeletionCode: auth.requestDeletionCode,
+      signInWithApple: (credential) => enter(() => auth.signInWithApple(credential)),
+      deleteAccount: async (proof) => {
+        const result = await auth.deleteAccount(proof);
+        if (userId) await mockRepository.forgetUser(userId).catch(() => undefined);
+        // The account is gone. If this device can't drop the session, the retirement gate offers Retry.
+        await signOut().catch(() => undefined);
+        return result;
+      },
+      signOutEverywhere: async () => {
+        await auth.signOutEverywhere();
+        await signOut().catch(() => undefined);
+      },
       requestCode: auth.requestCode,
       needsProfile: auth.needsProfile,
       createProfile: async (input) => {
@@ -492,27 +533,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
         await settleSession(await sandboxRepository.getSession(), started);
         return profile;
       },
-      verifyCode: async (email, token) => {
-        clearSessionData();
-        const started = epoch.current;
-        const session = await auth.verifyCode(email, token);
-        return settleSession(session, started);
-      },
-      // Viewer data and playback go at once. The UI stays covered until removal is confirmed, and a
-      // second request while one runs joins it, so repeat taps never start concurrent sign-outs.
-      signOut: () => {
-        if (retiring.current) return retiring.current;
-        clearSessionData();
-        setProfilePending(false);
-        setSandboxSession({ status: "signed_out" });
-        setRetirement("pending");
-        const run = auth.signOut().then(
-          () => { retiring.current = null; setRetirement("idle"); },
-          (cause) => { retiring.current = null; setRetirement("failed"); throw cause; },
-        );
-        retiring.current = run;
-        return run;
-      },
+      verifyCode: (email, token) => enter(() => auth.verifyCode(email, token)),
+      signOut,
       switchAccount: async (email) => {
         clearSessionData();
         setProfilePending(false);
@@ -520,7 +542,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
         await auth.switchAccount(email);
       },
     };
-  }, [clearSessionData, sandboxRepository, settleSession]);
+  }, [clearSessionData, sandboxRepository, settleSession, userId]);
 
   const mediaRequest = useCallback<DataState["mediaRequest"]>(
     async (ref) => (sandboxRepository.auth ? sandboxRepository.auth.mediaRequest(ref) : null),

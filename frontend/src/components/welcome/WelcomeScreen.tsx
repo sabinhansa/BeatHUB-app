@@ -88,12 +88,12 @@ export function WelcomeScreen() {
         <Animated.View style={[styles.column, actionIn]}>
           {live ? (
             <Button
-              label="Sign in"
+              label="Sign in or sign up"
               fullWidth
               pressedScale={0.94}
               onPress={() => router.push(ROUTES.signIn)}
               testID="welcome-sign-in"
-              accessibilityHint="Opens sign-in with your tester email."
+              accessibilityHint="Opens sign-in with your email or Apple."
               style={styles.cta}
             />
           ) : (

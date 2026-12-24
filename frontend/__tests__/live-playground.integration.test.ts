@@ -71,8 +71,11 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     b = repository();
   });
 
-  it("rejects an address that was never invited without sending anything", async () => {
-    expect(await failure(repository().auth.requestCode("playground_outside@example.com"))).toMatchObject({ code: "not_invited", retryable: false });
+  it("sends a code to a new address, because sign-up is open, and grants nothing before it is used", async () => {
+    const stranger = repository();
+    expect(await failure(stranger.auth.requestCode("playground_outside@example.com"))).toBe("ok");
+    expect(await stranger.getSession()).toEqual({ status: "signed_out" });
+    expect(await failure(stranger.shop.listListings())).toMatchObject({ code: "forbidden" });
   });
 
   it("restores nothing for a clean client, then signs two clean sessions in as different testers", async () => {

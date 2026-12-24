@@ -14,6 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "infoPlist": {
         "UIStatusBarStyle": "UIStatusBarStyleLightContent",
         "LSApplicationQueriesSchemes": [
@@ -50,6 +51,7 @@
         }
       ],
       "expo-system-ui",
+      "expo-apple-authentication",
       "expo-video",
       [
         "expo-image-picker",

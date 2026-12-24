@@ -25,6 +25,7 @@ function setup() {
   };
   const client: LiveClient = {
     auth: {
+      signInWithIdToken: async () => ({ error: null }),
       signInWithOtp: async () => ({ error: null }),
       verifyOtp: async () => {
         if (state.otp === "throw") throw new Error("Failed to fetch");
@@ -43,6 +44,7 @@ function setup() {
       if (state.removeFails) throw new Error("storage unavailable");
       state.session = null;
     },
+    functions: { invoke: async () => ({ data: null, error: null }) },
     rpc: async (fn) => {
       if (fn === "sandbox_access_v1") { state.accessChecks += 1; return { data: state.verdict, error: null }; }
       return { data: null, error: state.readError };
@@ -127,11 +129,13 @@ describe("denial cleanup (live adapter)", () => {
 function setupClientReading(state: { session: LiveSession | null }): LiveClient {
   return {
     auth: {
+      signInWithIdToken: async () => ({ error: null }),
       signInWithOtp: async () => ({ error: null }),
       verifyOtp: async () => ({ error: null }),
       getSession: async () => ({ data: { session: state.session }, error: null }),
       signOut: async () => ({ error: null }),
     },
+    functions: { invoke: async () => ({ data: null, error: null }) },
     rpc: async () => ({ data: null, error: null }),
     from: () => { throw new Error("unused"); },
   };

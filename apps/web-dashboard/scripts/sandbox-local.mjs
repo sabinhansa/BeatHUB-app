@@ -90,7 +90,7 @@ async function messageCode(messageId) {
   );
   assert.ok(detail.ok, "Mailpit message read failed");
   const token = (await detail.json()).HTML?.match(
-    /<strong>(\d{6})<\/strong>/,
+    /<strong[^>]*>(\d{6})<\/strong>/,
   )?.[1];
   assert.ok(token, "Email must include a six-digit OTP");
   return token;

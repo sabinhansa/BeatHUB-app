@@ -26,13 +26,13 @@ Update this list after each completion. Link implementation evidence and the Git
 | Awaiting | Profile editing and avatars. | Backlog item 07 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Completed locally | Follows, Following, comments, search and first-stage Drops ranking. | Backlog items 08, 09, 10 and 18. Local `playground verify`, adapter and app tests passed. Post-type filters and follower lists remain. [Contract](feed.md). |
 | Awaiting | Invited share links. | Backlog item 11 (P1, both, standard). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | In-app notifications. | Backlog item 12 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Completed locally | In-app notifications. | Backlog item 12. Local `playground verify`, app tests and a two-account walkthrough passed. Push to a real phone waits for a paid Apple Developer membership. [Contract](messages.md). |
 | Awaiting | Collaboration requests. | Backlog item 13 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Producer analytics. | Backlog item 14 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Offline cache and playback recovery. | Backlog item 15 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Credits and licensing placeholders. | Backlog item 16 (P1, frontend, standard, no hosted sandbox). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Account data export. Deletion is done, see [Accounts](accounts.md). | Backlog item 17 (P1, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
-| Awaiting | Opt-in inbox and DMs. | Backlog item 19 (P2, both, complex, hold for a product decision). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
+| Completed locally | Inbox and direct messages, with offers and service requests. | Backlog item 19. Anyone can write to anyone they have not blocked. Same checks as above. [Contract](messages.md). |
 | Completed | Verify Orca, subscription catalogs, GitHub access and prototype architecture. | Setup commit `d86116e`. See [Project state](PROJECT_STATE.md). |
 | Completed | Establish versioned instructions and recovery checkpoint. | Root [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md) and [Handoff](HANDOFF.md). |
 | In review | Adopt the recovery policy on the default branch. | Human review of PR #1, from `feature/technical-lead` to `main`. |

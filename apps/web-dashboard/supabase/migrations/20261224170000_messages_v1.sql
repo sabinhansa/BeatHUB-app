@@ -185,7 +185,7 @@ begin
 end;
 $$;
 
-create function private.person_json_v1(person uuid)
+create function private.message_person_v1(person uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', p.id, 'handle', p.handle, 'displayName', p.display_name, 'avatar', p.avatar)
   from public.profiles p where p.id = person;
@@ -446,7 +446,7 @@ create trigger notify_demo after insert on public.sandbox_posts
 
 create function private.notification_json_v1(n private.notifications)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', n.id, 'kind', n.kind, 'actor', private.person_json_v1(n.actor_id),
+  select jsonb_build_object('id', n.id, 'kind', n.kind, 'actor', private.message_person_v1(n.actor_id),
     'actorCount', greatest(1, (select count(*) from private.notification_actors a where a.notification_id = n.id and a.active)),
     'targetType', n.target_type, 'targetId', n.target_id, 'preview', n.preview,
     'createdAt', private.utc_v1(n.updated_at), 'read', n.read_at is not null);
@@ -541,7 +541,7 @@ $$;
 
 create function private.conversation_json_v1(c private.conversations, person uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', c.id, 'peer', private.person_json_v1(other.profile_id),
+  select jsonb_build_object('id', c.id, 'peer', private.message_person_v1(other.profile_id),
     'muted', me.muted, 'readSeq', me.read_seq, 'lastSeq', c.last_seq,
     'peerReadSeq', other.read_seq, 'peerDeliveredSeq', greatest(other.delivered_seq, other.read_seq),
     'lastMessage', (select private.message_json_v1(m) from private.messages m
@@ -858,7 +858,7 @@ begin
   if page_limit is null or page_limit not between 1 and 50 or char_length(term) > 60 then
     raise no_data_found using message = 'not_found';
   end if;
-  return (select coalesce(jsonb_agg(private.person_json_v1(found.id) order by found.rank, found.name), '[]'::jsonb) from (
+  return (select coalesce(jsonb_agg(private.message_person_v1(found.id) order by found.rank, found.name), '[]'::jsonb) from (
     select p.id, lower(p.display_name) as name, case when starts_with(p.handle, term) then 0 else 1 end as rank
     from public.profiles p left join private.accounts a on a.user_id = p.id
     where p.id <> actor and a.status is distinct from 'suspended'
@@ -1054,7 +1054,7 @@ declare
     'list_people_v1', 'list_notifications_v1', 'mark_notifications_read_v1', 'inbox_counts_v1', 'notification_preferences_v1',
     'set_notification_preferences_v1', 'register_push_token_v1', 'unregister_push_token_v1', 'realtime_allowed_v1'];
   worker text[] := array['claim_push_v1', 'finish_push_v1', 'claim_push_receipts_v1', 'finish_push_receipts_v1'];
-  internal text[] := array['utc_v1', 'require_profile_v1', 'person_json_v1', 'conversation_peer_v1', 'require_conversation_v1',
+  internal text[] := array['utc_v1', 'require_profile_v1', 'message_person_v1', 'conversation_peer_v1', 'require_conversation_v1',
     'hint_v1', 'kick_push_v1', 'kick_push_trigger_v1', 'queue_push_v1', 'unread_messages_v1', 'unread_notifications_v1',
     'money_v1', 'push_text_v1', 'notify_v1', 'unnotify_v1', 'notify_reaction_v1', 'notify_demo_v1', 'notification_json_v1',
     'offer_state_v1', 'message_json_v1', 'conversation_json_v1', 'attachment_card_v1', 'accepted_offer_v1',

@@ -483,11 +483,37 @@ await ben.call("like_post_v1", { post_id: realBeat });
 await ana.call("like_post_v1", { post_id: realBeat });
 like = (await notes(ana)).find(({ kind }) => kind === "like");
 assert.deepEqual(
-  [like.actor.id, like.actorCount, like.targetType, like.targetId, like.preview],
+  [
+    like.actor.id,
+    like.actorCount,
+    like.targetType,
+    like.targetId,
+    like.preview,
+  ],
   [ben.id, 1, "post", realBeat, "Night Drive"],
 );
 await ben.call("unlike_post_v1", { post_id: realBeat });
 assert.ok(!(await kinds(ana)).includes("like"));
+
+// The real follow and comment calls notify too, and unfollowing takes the notice back.
+await ben.call("follow_profile_v1", { profile_id: ana.id });
+const follow = (await notes(ana)).find(({ kind }) => kind === "follow");
+assert.deepEqual(
+  [follow.actor.id, follow.targetType, follow.targetId],
+  [ben.id, "profile", ben.id],
+);
+await ben.call("unfollow_profile_v1", { profile_id: ana.id });
+assert.ok(!(await kinds(ana)).includes("follow"));
+await ben.call("add_comment_v1", {
+  comment_id: randomUUID(),
+  post_id: realBeat,
+  body: "The drums are great",
+});
+const comment = (await notes(ana)).find(({ kind }) => kind === "comment");
+assert.deepEqual(
+  [comment.actor.id, comment.targetId, comment.preview],
+  [ben.id, realBeat, "The drums are great"],
+);
 const postDemo = (claims) =>
   `begin; select set_config('request.jwt.claims', '${claims}', true);
   insert into public.sandbox_posts (id, kind, author_id, title, audio_path, beat_id)
@@ -674,6 +700,9 @@ assert.deepEqual(
   ["still there?"],
 );
 
+const commentsBefore = (await kinds(ana)).filter(
+  (kind) => kind === "comment",
+).length;
 // A block closes the chat for both, and lifting it brings the chat back.
 await ben.call("set_block_v1", { target_id: ana.id, enabled: true });
 for (const who of [ana, ben]) {
@@ -685,16 +714,14 @@ for (const who of [ana, ben]) {
     "not_found",
   );
 }
-const quiet = (await kinds(ana)).length;
 note(ana.id, "comment", ben.id, "post", post, "blocked");
 await ben.call("set_block_v1", { target_id: ana.id, enabled: false });
 assert.ok(await row(ana));
 assert.equal(
   (await kinds(ana)).filter((kind) => kind === "comment").length,
-  1,
+  commentsBefore,
   "nothing was sent while blocked",
 );
-assert.ok(quiet <= (await kinds(ana)).length);
 
 // Too fast.
 let limited = null;

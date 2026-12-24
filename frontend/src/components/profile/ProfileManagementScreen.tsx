@@ -17,7 +17,7 @@ import { AppText, Button, Header, ModalSheet, SheetRow, FooterBar } from "@/src/
 import { usePressScale } from "@/src/motion";
 import { ROUTES } from "@/src/navigation/routes";
 import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads";
-import { ProfileInputError } from "@/src/repositories/sandboxRepository";
+import { ContentRejectedError, ProfileInputError, REJECTED_TEXT } from "@/src/repositories/sandboxRepository";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -171,7 +171,7 @@ export function ProfileManagementScreen() {
       } else if (cause instanceof MediaUploadError) {
         setPhotoError(uploadMessage(cause));
       } else {
-        setFailed("Couldn't save your profile. Try again.");
+        setFailed(cause instanceof ContentRejectedError ? REJECTED_TEXT : "Couldn't save your profile. Try again.");
       }
     } finally {
       setSaving(false);

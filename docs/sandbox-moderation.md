@@ -11,7 +11,7 @@ Issue #41 adds post-publication moderation to the invite-only sandbox. Beats and
 | `set_block_v1` | `target_id: uuid`, `enabled: boolean` | Void. Set or clear the caller's block of the target profile. |
 | `set_mute_v1` | `target_id: uuid`, `enabled: boolean` | Void. Set or clear the caller's mute of the target profile. |
 
-The report reason codes are `spam` for spam or deceptive promotion, `harassment` for abuse, `inappropriate_content` for unsuitable material, `copyright` for suspected rights infringement, and `other` for other concerns. Notes have a 500-character limit. The backend trims surrounding spaces and stores a blank note as null. The unique open report is scoped to the reporter and post. After resolution, the reporter can submit a new report. Report history survives deletion of a post or profile.
+The report reason codes are `spam` for spam or deceptive promotion, `harassment` for abuse, `inappropriate_content` for unsuitable material, `copyright` for suspected rights infringement, and `other` for other concerns. Notes have a 500-character limit. The backend trims surrounding spaces and stores a blank note as null. The unique open report is scoped to the reporter and post. After resolution, the reporter can submit a new report. Report history survives deletion of a post. Deleting a profile clears its id, note and words from reports.
 
 A report contains `id`, `postId`, `reporterId`, `reasonCode`, nullable `note`, `status`, `createdAt`, and nullable `resolvedAt`. Status is `open`, `reviewed`, or `dismissed`. Timestamps are ISO 8601 strings. The post author receives no report information from the backend.
 
@@ -50,4 +50,4 @@ The backend denies access to the removed post's media immediately, including pre
 
 Anonymous requests receive PostgreSQL's `42501` execution permission error. Malformed UUIDs fail PostgREST type parsing before the RPC executes.
 
-Run [`playground verify`](playground.md#verify-reset-and-stop) to replay the migration and seed and exercise the moderation boundary in separate local sessions. Moderation UI, comment reports, notifications, and physical media cleanup are deferred.
+Run [`playground verify`](playground.md#verify-reset-and-stop) to replay the migration and seed and exercise the moderation boundary in separate local sessions. Reports on other content, decisions, appeals and the moderation screens are in [Safety](safety.md).

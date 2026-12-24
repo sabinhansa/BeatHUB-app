@@ -157,3 +157,21 @@ test("signing out drops every conversation", async () => {
   expect(data.listThreads()).toEqual([]);
   expect(data.unreadCount).toBe(0);
 });
+
+test("one of their messages can be reported from the menu, and the person blocked", async () => {
+  const { fake, say, start } = open(<ConversationScreen threadId={ROOM} />);
+  await say("pay me or else");
+  start();
+  const text = await screen.findByText("pay me or else");
+  const { id } = data.getThread(ROOM)!.thread.messages[0];
+  expect(text).toBeTruthy();
+  expect(screen.queryByTestId(`pick-${id}`)).toBeNull();
+  fireEvent.press(screen.getByTestId("conversation-menu"));
+  fireEvent.press(await screen.findByTestId("person-report-message"));
+  fireEvent.press(await screen.findByTestId(`pick-${id}`));
+  fireEvent.press(await screen.findByText("Harassment or threats"));
+  await screen.findByTestId("report-done");
+  expect(fake.calls.report).toEqual([["message", id, "harassment"]]);
+  fireEvent.press(screen.getByTestId("report-block"));
+  await waitFor(() => expect(fake.calls.block).toEqual([["profile_bo", true]]));
+});

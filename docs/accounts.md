@@ -56,7 +56,7 @@ Settings, Account, Delete account. The person confirms with a fresh email code o
 - The profile and everything that references it, sessions, invites and waitlist entries for the address are deleted.
 - Demos other people recorded on the person's beats are deleted too. A demo contains the beat and cannot exist without it.
 - Stored files are removed by the ingest worker's sweep within minutes. `private.account_deletions` keeps the random account id for this and nothing else.
-- Reports and the moderation audit keep account ids without a name or an address.
+- Reports lose the account id, note and words of the deleted person. The moderation audit keeps account ids without a name or an address.
 - `private.account_media_retained_v1(bucket, path)` decides which files survive, such as a beat somebody bought. The payments migration defines it.
 - Sales stay on record without the account. An order keeps the names, prices, terms and the name the buyer put on the licence. A seller's bought files stay while a buyer holds them. A deleted buyer loses access to their purchases.
 

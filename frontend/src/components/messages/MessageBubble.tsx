@@ -28,6 +28,8 @@ export interface MessageBubbleProps {
   animateIn: boolean;
   card?: Omit<AttachmentCardProps, "attachment" | "own">;
   onRetry?: () => void;
+  /** While picking a message to report, a tap anywhere on the bubble picks it. */
+  onPick?: () => void;
 }
 
 const BIG = radius.xl + 2;
@@ -53,7 +55,7 @@ function Ticks({ status }: { status: ChatMessage["status"] }) {
  * Runs from one sender group with tighter inner corners, and the run's last bubble carries the
  * time (and, on yours, sent / delivered / read ticks).
  */
-export function MessageBubble({ message, own, position, animateIn, card, onRetry }: MessageBubbleProps) {
+export function MessageBubble({ message, own, position, animateIn, card, onRetry, onPick }: MessageBubbleProps) {
   const reduce = useReducedMotion();
   const p = useSharedValue(animateIn && !reduce ? 0 : 1);
   useEffect(() => {
@@ -82,6 +84,9 @@ export function MessageBubble({ message, own, position, animateIn, card, onRetry
           <Text style={[styles.text, { color: own ? color.onPrimary : color.text }, a && styles.textAfterCard, hangingQuote(message.text, styles.text.fontSize ?? 14)]} selectable>
             {message.text}
           </Text>
+        ) : null}
+        {onPick ? (
+          <Pressable onPress={onPick} accessibilityRole="button" accessibilityLabel={`Report: ${message.text ?? a?.title ?? "message"}`} style={[StyleSheet.absoluteFill, styles.pick, corners(own, position)]} testID={`pick-${message.id}`} />
         ) : null}
       </View>
       {failed ? (
@@ -141,6 +146,7 @@ const styles = StyleSheet.create({
   theirs: { backgroundColor: color.panel },
   cardBubble: { padding: spacing.sm + 2, width: 272 },
   failed: { opacity: 0.6 },
+  pick: { borderRadius: BIG, borderWidth: 2, borderColor: color.primary },
   text: { ...textStyles.body },
   removed: { fontStyle: "italic" },
   textAfterCard: { marginTop: spacing.sm, paddingHorizontal: 2 },

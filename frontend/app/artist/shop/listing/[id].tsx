@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { ReportSheet } from "@/src/components/safety/ReportSheet";
 import { shareInChatRoute } from "@/src/components/messages/parts";
 import { CartSheet } from "@/src/components/shop/CartSheet";
 import { CartButton, ListingArt } from "@/src/components/shop/common";
@@ -43,6 +44,7 @@ export default function ListingScreen() {
   const [option, setOption] = useState<string>(listing ? defaultOptionId(listing) : "standard");
   const [compare, setCompare] = useState(false);
   const [offer, setOffer] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const cartPulse = usePulse();
@@ -198,6 +200,10 @@ export default function ListingScreen() {
         </View>
         ) : null}
 
+        {own ? null : (
+          <Button label="Report this listing" variant="link" size="sm" onPress={() => setReporting(true)} testID="listing-report" />
+        )}
+
         {more.length ? (
           <View style={styles.moreBlock}>
             <View style={[styles.sectionHead, styles.gutter]}>
@@ -242,6 +248,12 @@ export default function ListingScreen() {
       <CompareSheet visible={compare} tiers={tiers} onClose={() => setCompare(false)} onPick={setOption} />
       <OfferSheet visible={offer} listing={listing} onClose={() => setOffer(false)} onSent={(amount) => { setOffer(false); showToast(`Offer of ${formatPrice(amount)} sent to ${listing.producerName}`, "success"); }} />
       <CartSheet visible={cartOpen} onClose={() => setCartOpen(false)} />
+      <ReportSheet
+        subject={{ type: "listing", id: listing.id, person: { id: listing.producerId, handle: listing.producerHandle.replace(/^@/, ""), displayName: listing.producerName } }}
+        visible={reporting}
+        onClose={() => setReporting(false)}
+        onBlocked={back}
+      />
     </SafeAreaView>
   );
 }

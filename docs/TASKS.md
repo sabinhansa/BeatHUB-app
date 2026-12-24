@@ -6,7 +6,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | --- | --- | --- |
 | Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
 | Completed | Apply the schema to the hosted Supabase project. | Eighteen migrations, up to feedback, each identical to its file. [Hosted project](hosted-supabase.md). |
-| Awaiting | Sign-in on the hosted project. | The Auth hooks are on. Needs a mail service from the owner. [Settings](hosted-supabase.md#settings-to-finish-in-the-dashboard). |
+| Completed | Sign-in on the hosted project. | A real sign-up with an emailed code from the iPhone app on 24 December. [State](hosted-supabase.md). |
 | Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
 | Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |
 | Completed locally | Checkout, licences, paid files, refunds, the fee and producer payouts. | [Contract](payments.md). The commerce verifier, app tests and a browser walkthrough passed against a local stand-in for Stripe. |

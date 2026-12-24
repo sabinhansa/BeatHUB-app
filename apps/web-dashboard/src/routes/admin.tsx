@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { FeedbackInbox } from "@/components/feedback-inbox";
 import { Moderation } from "@/components/moderation";
 import { SiteNav, SiteFooter } from "@/components/site-nav";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +22,7 @@ type Tab =
   | "beats"
   | "approved"
   | "invites"
+  | "feedback"
   | "moderation";
 type WaitlistStatus = "new" | "contacted" | "accepted" | "rejected";
 
@@ -475,6 +477,7 @@ function AdminTables() {
     { id: "beats", label: "Beat submissions", count: beats.length },
     { id: "approved", label: "Approved beats", count: approvedBeats.length },
     { id: "invites", label: "Invites", count: invites.length },
+    { id: "feedback", label: "Feedback" },
     { id: "moderation", label: "Moderation" },
   ];
 
@@ -578,7 +581,9 @@ function AdminTables() {
       )}
 
       {err && <p className="mt-4 text-sm text-destructive">{err}</p>}
-      {tab === "moderation" ? (
+      {tab === "feedback" ? (
+        <FeedbackInbox onSignOut={() => supabase.auth.signOut()} />
+      ) : tab === "moderation" ? (
         <Moderation onSignOut={() => supabase.auth.signOut()} />
       ) : loading ? (
         <p className="mt-6 text-sm text-muted-foreground">Loading…</p>

@@ -30,7 +30,7 @@ Legend: ✅ functional (frontend) · 🟡 mocked placeholder · ❌ not built (e
 
 ## Admin / Beta
 - ✅ **Beta Review** — persistent approve/reject; available only with the Admin preview flag and producer session
-- ✅ **Beta Feedback** — bottom-sheet form persisted to the local repository
+- ✅ **Beta Feedback** — a one-field sheet. A signed-in message goes to the team and is read at `/admin`; the offline demo keeps it on the device ([Feedback](feedback.md))
 
 ## Cross-cutting
 - ✅ Toasts for all placeholder/confirmation actions (no native Alerts)

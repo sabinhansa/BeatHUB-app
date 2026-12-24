@@ -5,6 +5,7 @@ import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 import type { CommentRecord, CommentThreadRecord, FeedEvent, FeedName, NewComment, Person, SearchSource, ShareChannel } from "@/src/contracts/social";
 import type { BlockedPerson, MyDecisions, ReportReason, ReportTarget, RightsDeclaration } from "@/src/contracts/safety";
+import type { FeedbackEntry } from "@/src/types";
 import type { ListingType } from "@/src/types/shop";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
@@ -31,6 +32,8 @@ export interface SandboxRepository {
   readonly commerce?: SandboxCommerce;
   /** Personal feeds, follows, comments, signals and search (docs/feed.md). Fixtures leave it undefined. */
   readonly social?: SandboxSocial;
+  /** Sends a message to the BeatHUB team (docs/feedback.md). Fixtures leave it undefined and keep it on the device. */
+  sendFeedback?(entry: FeedbackEntry, device: { platform: string; appVersion: string | null }): Promise<void>;
 }
 
 /** Rejects with `CommerceError` when the server refuses, for example because a beat was just sold. */

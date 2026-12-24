@@ -149,6 +149,24 @@ export const setBlockedTerm = (
   enabled: boolean,
 ) => call("set_blocked_term_v1", { term, anywhere, enabled });
 
+export interface Feedback {
+  id: string;
+  message: string;
+  platform: "ios" | "android" | "web";
+  appVersion: string | null;
+  createdAt: string;
+  handledAt: string | null;
+  sender: { id: string; handle: string; displayName: string };
+}
+/** What people sent through the app's Feedback sheet (docs/feedback.md). */
+export const readFeedback = (open_only: boolean, cursor: string | null) =>
+  call<{ items: Feedback[]; nextCursor: string | null; open: number }>(
+    "list_feedback_v1",
+    { open_only, cursor },
+  );
+export const setFeedbackHandled = (feedback_id: string, handled: boolean) =>
+  call("set_feedback_handled_v1", { feedback_id, handled });
+
 export const submitTakedown = (notice: TakedownInput) =>
   call<{ reference: string }>("submit_takedown_notice_v1", { notice });
 export const takedownStatus = (reference: string, email: string) =>

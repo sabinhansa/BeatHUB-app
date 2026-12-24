@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { haptic, ListingArt, PressableScale } from "@/src/components/shop/common";
+import { LiveCheckout } from "@/src/components/shop/LiveCheckout";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, EmptyState, Header, FooterBar } from "@/src/components/ui";
@@ -25,7 +26,7 @@ export default function Checkout() {
   useStopPreviewOnBlur();
   const routes = useShopRoutes();
   const params = useLocalSearchParams<{ listingId?: string; optionId?: string }>();
-  const { cart, listings, getListing, checkout } = useData();
+  const { cart, commerce, listings, getListing, checkout } = useData();
   const { showToast } = useToast();
   const [method, setMethod] = useState<PaymentMethod>("apple_pay");
   const [paying, setPaying] = useState(false);
@@ -64,6 +65,8 @@ export default function Checkout() {
       </SafeAreaView>
     );
   }
+
+  if (commerce) return <LiveCheckout items={items} fromCart={items === cart} onBack={back} />;
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="shop-checkout">

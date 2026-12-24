@@ -1,4 +1,5 @@
 import type { ListingInput, ListingRecord, ListingRejection, ListingStatus, ProfileCard, ProfileDetailsInput } from "@/src/contracts/catalog";
+import type { CartQuote, CheckoutInput, CheckoutLine, CommerceProblem, OrderRecord, PayoutSummary, PurchaseRecord, SalePlatform, SaleRecord } from "@/src/contracts/commerce";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 import type { ListingType } from "@/src/types/shop";
 
@@ -18,6 +19,29 @@ export interface SandboxRepository {
   readonly profiles?: SandboxProfiles;
   /** The server's Shop catalog (docs/core-catalog.md). Fixtures leave it undefined. */
   readonly shop?: SandboxShop;
+  /** Payments, purchases and payouts (docs/payments.md). Fixtures leave it undefined and simulate them. */
+  readonly commerce?: SandboxCommerce;
+}
+
+/** Rejects with `CommerceError` when the server refuses, for example because a beat was just sold. */
+export interface SandboxCommerce {
+  quote(items: CheckoutLine[], platform: SalePlatform): Promise<CartQuote>;
+  /** Places the order. `url` is Stripe's payment page, or null when nothing has to be paid. */
+  checkout(input: CheckoutInput): Promise<{ orderId: string; url: string | null }>;
+  /** Asks the server to check the payment now. `leave` also closes a payment page nobody finished. */
+  confirm(orderId: string, leave: boolean): Promise<OrderRecord>;
+  getOrder(orderId: string): Promise<OrderRecord>;
+  listPurchases(options?: PageOptions): Promise<Page<PurchaseRecord>>;
+  listSales(options?: PageOptions): Promise<Page<SaleRecord>>;
+  /** A link to a bought file, or to the licence, that works for one minute. */
+  download(itemId: string, file: string | "licence"): Promise<string>;
+  cancelPurchase(itemId: string): Promise<PurchaseRecord>;
+  acceptDelivery(itemId: string): Promise<PurchaseRecord>;
+  deliverService(itemId: string, note: string): Promise<SaleRecord>;
+  refundSale(itemId: string): Promise<SaleRecord>;
+  payouts(): Promise<PayoutSummary>;
+  /** Stripe's page for the seller's identity and bank details, or their dashboard once that is done. */
+  payoutSetup(returnTo: string): Promise<string>;
 }
 
 export interface SandboxProfiles {
@@ -89,6 +113,14 @@ export class ListingInputError extends Error {
   constructor(readonly reason: ListingRejection) {
     super(`listing rejected: ${reason}`);
     this.name = "ListingInputError";
+  }
+}
+
+/** Thrown when the server refuses a purchase or a change to one. Not a `RepoError`: the screen explains it. */
+export class CommerceError extends Error {
+  constructor(readonly reason: CommerceProblem) {
+    super(`payment refused: ${reason}`);
+    this.name = "CommerceError";
   }
 }
 
@@ -175,7 +207,7 @@ export async function withRetry<Value>(run: () => Promise<Value>, attempts = 3):
       return await run();
     } catch (cause) {
       last = cause;
-      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || !toRepoError(cause).retryable) throw cause;
+      if (cause instanceof ProfileInputError || cause instanceof ListingInputError || cause instanceof CommerceError || !toRepoError(cause).retryable) throw cause;
     }
   }
   throw last;

@@ -9,7 +9,7 @@ import { toListing, toListingInput } from "@/src/repositories/listingMapping";
 import { ListingInputError, SandboxProfiles, SandboxRepositoryError, SandboxShop } from "@/src/repositories/sandboxRepository";
 import { AppProvider, useApp } from "@/src/store/AppContext";
 import { DataProvider, useData } from "@/src/store/DataContext";
-import { PAYMENTS_UNAVAILABLE } from "@/src/store/useShopState";
+
 import type { ListingDraft } from "@/src/types/shop";
 
 const record = (id: string, over: Partial<ListingRecord> = {}): ListingRecord => ({
@@ -125,7 +125,7 @@ test("no pretend purchase is made on a live session", async () => {
   await act(async () => { await data.addToCart(listing, "standard"); });
   const { cart } = view.result.current.data;
   expect(cart).toHaveLength(1);
-  await expect(view.result.current.data.checkout(cart, "card")).rejects.toThrow(PAYMENTS_UNAVAILABLE);
+  await expect(view.result.current.data.checkout(cart, "card")).rejects.toThrow("startCheckout");
   await expect(view.result.current.data.claimFree(listing)).rejects.toThrow("not available yet");
   expect(view.result.current.data.purchases).toEqual([]);
 });

@@ -15,10 +15,11 @@ import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, EmptyState, ErrorState, FadeScroll, IconButton, LoadingState, ModalSheet, FooterBar } from "@/src/components/ui";
+import { paymentError } from "@/src/data/commerceText";
 import { dealLabel, defaultOptionId, enabledTiers, formatPrice, optionFor, parsePrice, previewWindowFor, previewWindowLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { usePulse } from "@/src/motion";
-import { profileRoute, recordRoute } from "@/src/navigation/routes";
+import { profileRoute, recordRoute, ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
@@ -28,7 +29,7 @@ export default function ListingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const routes = useShopRoutes();
-  const { getListing, listingsByProducer, cart, addToCart, claimFree, loadListing } = useData();
+  const { getListing, listingsByProducer, cart, commerce, addToCart, claimFree, loadListing } = useData();
   const { showToast } = useToast();
   const { user } = useApp();
   const listing = getListing(String(id));
@@ -90,7 +91,7 @@ export default function ListingScreen() {
       showToast("Saved to your purchases", "success");
       router.push(routes.purchase(purchase.id));
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : "Could not download. Try again.", "error");
+      showToast(commerce ? paymentError(cause) : cause instanceof Error ? cause.message : "Could not download. Try again.", "error");
     }
   };
 
@@ -217,6 +218,7 @@ export default function ListingScreen() {
             <AppText variant="meta" tone="secondary" numberOfLines={1}>Your listing</AppText>
             <AppText variant="title">{picked ? formatPrice(picked.priceCents) : ""}</AppText>
           </View>
+          {commerce ? <Button label="Payouts" variant="secondary" onPress={() => router.push(ROUTES.payouts as Href)} testID="listing-own-payouts" /> : null}
           <Button label="View your store" icon="storefront-outline" onPress={() => router.push(routes.store(listing.producerId))} testID="listing-own-store" />
         </FooterBar>
       ) : picked ? (

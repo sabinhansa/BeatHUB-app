@@ -24,6 +24,8 @@ export const ROUTES = {
   /** Live mode only: sign-in details, sign out everywhere and account deletion. */
   account: "/account",
   deleteAccount: "/delete-account",
+  /** Live mode only: payout setup and sales. Stripe returns to this path. */
+  payouts: "/payouts",
 } as const;
 
 export type AppPath = (typeof ROUTES)[keyof typeof ROUTES] | `/beat/${string}` | `/record/${string}` | `/demo/${string}` | `/post/${string}` | `/response/${string}` | `/profile/${string}`;

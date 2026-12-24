@@ -8,28 +8,37 @@ export interface Listen {
 }
 
 export interface ListenTracker {
-  /** The post on screen (null when the feed is hidden) and whether it can be heard right now. */
-  update: (postId: string | null, audible: boolean) => void;
+  /** The post on screen, or null when the feed is hidden. */
+  show: (postId: string | null) => void;
+  /** The post's player moved on to a new position, about four times a second while it plays. */
+  tick: (postId: string) => void;
 }
 
+/** A longer silence between two ticks is a pause or a stall, not listening. */
+const MAX_TICK_GAP_MS = 1000;
+
 /**
- * Adds up the audible time of the post on screen and reports it once, when the viewer moves on.
- * Pausing and resuming is still one listen. A post that never made a sound is not reported.
+ * Adds up how long the post on screen really played and reports it once, when the viewer moves on.
+ * It counts only between two moves of the player, so a post that fails, stalls or is paused adds
+ * nothing. Pausing and resuming is still one listen.
  */
 export function createListenTracker(onListen: (listen: Listen) => void, now: () => number = Date.now): ListenTracker {
   let current: string | null = null;
-  let since: number | null = null;
+  let lastTick: number | null = null;
   let heard = 0;
   return {
-    update(postId, audible) {
-      if (since !== null) heard += now() - since;
-      since = null;
-      if (postId !== current) {
-        if (current && heard > 0) onListen({ postId: current, playedMs: Math.round(heard) });
-        current = postId;
-        heard = 0;
-      }
-      if (current && audible) since = now();
+    show(postId) {
+      if (postId === current) return;
+      if (current && heard > 0) onListen({ postId: current, playedMs: Math.round(heard) });
+      current = postId;
+      lastTick = null;
+      heard = 0;
+    },
+    tick(postId) {
+      if (postId !== current) return;
+      const at = now();
+      if (lastTick !== null && at - lastTick <= MAX_TICK_GAP_MS) heard += at - lastTick;
+      lastTick = at;
     },
   };
 }

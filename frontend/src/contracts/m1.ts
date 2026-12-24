@@ -17,6 +17,11 @@ export interface MediaRef {
   durationSec: number | null;
 }
 
+export interface VideoRef extends MediaRef {
+  width: number;
+  height: number;
+}
+
 export interface Profile {
   id: string;
   handle: string; // unique, lowercase, 3-24 of [a-z0-9_]
@@ -52,6 +57,10 @@ export interface PostBase {
   viewer: { liked: boolean; saved: boolean };
   /** Optional media (video, or audio over artwork). Additive; adapters that do not send it leave it out. */
   media?: PostMedia;
+  /** Uploaded video, with its own sound. `width` and `height` are the picture as shown, after rotation. */
+  video?: VideoRef | null;
+  /** The video's first picture. */
+  poster?: MediaRef | null;
   /** Optional Shop listing attached to the post (one product). */
   productId?: string | null;
 }

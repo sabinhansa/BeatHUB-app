@@ -80,7 +80,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     [feed.posts, following, isFollowing, removedPostIds, withViewerState],
   );
   const byId = useMemo(() => new Map(viewerPosts.map((post) => [post.id, post])), [viewerPosts]);
-  const { currentActive, audible, livePreview, onActiveChange, onTogglePlay, resetPlayback } =
+  const { currentActive, audible, livePreview, onPlayed, onActiveChange, onTogglePlay, resetPlayback } =
     useFeedPlayback(viewerPosts, byId, focused, sandboxAuth !== null, following ? "following" : "drops", ({ postId, playedMs, source }) => {
       const seconds = heardPosts.current.get(postId);
       recordSignal({ kind: "play", postId, source, playedMs, durationMs: seconds ? Math.round(seconds * 1000) : null });
@@ -251,6 +251,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             bottomInset={bottom}
             active={post.id === currentActive}
             playing={audible === post.id}
+            liveClock={sandboxAuth ? (post.id === currentActive ? livePreview.clock : null) : undefined}
+            onPlayed={onPlayed}
             reduceMotion={reduceMotion}
             saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
             onTogglePlay={onTogglePlay}

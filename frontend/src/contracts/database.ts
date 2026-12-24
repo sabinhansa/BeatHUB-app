@@ -375,9 +375,11 @@ export type Database = {
           media_revision: number;
           mood: string | null;
           musical_key: string | null;
+          poster_path: string | null;
           removed_at: string | null;
           tags: string[] | null;
           title: string;
+          video_path: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -396,9 +398,11 @@ export type Database = {
           media_revision?: number;
           mood?: string | null;
           musical_key?: string | null;
+          poster_path?: string | null;
           removed_at?: string | null;
           tags?: string[] | null;
           title: string;
+          video_path?: string | null;
         };
         Update: {
           audio_path?: string;
@@ -416,9 +420,11 @@ export type Database = {
           media_revision?: number;
           mood?: string | null;
           musical_key?: string | null;
+          poster_path?: string | null;
           removed_at?: string | null;
           tags?: string[] | null;
           title?: string;
+          video_path?: string | null;
         };
         Relationships: [
           {
@@ -496,8 +502,10 @@ export type Database = {
           listing_id: string | null;
           mood: string | null;
           musical_key: string | null;
+          poster_path: string | null;
           tags: string[] | null;
           title: string;
+          video_path: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -513,8 +521,10 @@ export type Database = {
           listing_id?: string | null;
           mood?: string | null;
           musical_key?: string | null;
+          poster_path?: string | null;
           tags?: string[] | null;
           title?: string | null;
+          video_path?: string | null;
         };
         Update: {
           audio_path?: string | null;
@@ -529,8 +539,10 @@ export type Database = {
           listing_id?: string | null;
           mood?: string | null;
           musical_key?: string | null;
+          poster_path?: string | null;
           tags?: string[] | null;
           title?: string | null;
+          video_path?: string | null;
         };
         Relationships: [
           {
@@ -560,7 +572,9 @@ export type Database = {
           id: string;
           kind: string;
           listing_id: string | null;
+          poster_path: string | null;
           title: string;
+          video_path: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -573,7 +587,9 @@ export type Database = {
           id?: string | null;
           kind?: string | null;
           listing_id?: string | null;
+          poster_path?: string | null;
           title?: string | null;
+          video_path?: string | null;
         };
         Update: {
           audio_path?: string | null;
@@ -585,7 +601,9 @@ export type Database = {
           id?: string | null;
           kind?: string | null;
           listing_id?: string | null;
+          poster_path?: string | null;
           title?: string | null;
+          video_path?: string | null;
         };
         Relationships: [
           {
@@ -608,10 +626,12 @@ export type Database = {
     Functions: {
       accept_terms_v1: { Args: { version: string }; Returns: undefined };
       add_comment_v1: { Args: { body: string; comment_id: string; parent_id?: string; post_id: string }; Returns: Json };
+      claim_media_job_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       claim_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; upload_id: string }; Returns: Json };
       delete_account_v1: { Args: Record<PropertyKey, never>; Returns: undefined };
       delete_comment_v1: { Args: { comment_id: string }; Returns: undefined };
       discover_v1: { Args: Record<PropertyKey, never>; Returns: Json };
+      finish_media_job_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       finish_sandbox_upload_v1: { Args: { actor: string; attempt_id: string; outcome: Json; upload_id: string }; Returns: Json };
       follow_profile_v1: { Args: { profile_id: string }; Returns: Json };
       get_listing_v1: { Args: { listing_id: string }; Returns: Json };
@@ -634,9 +654,24 @@ export type Database = {
       list_profile_posts_v1: { Args: { cursor?: string; page_limit?: number; profile_id: string }; Returns: Json };
       list_reports_v1: { Args: { cursor?: string; page_limit?: number; status_filter?: string }; Returns: Json };
       list_saved_beats_v1: { Args: { cursor?: string; page_limit?: number }; Returns: Json };
+      media_master_v1: {
+        Args: { master_path: string };
+        Returns: {
+          bytes: number;
+          content_type: string;
+          duration_sec: number;
+          filename: string;
+          owner_id: string;
+          sha256: string;
+        }[];
+      };
       record_feed_events_v1: { Args: { events: Json }; Returns: number };
       record_share_v1: { Args: { channel: string; post_id: string }; Returns: Json };
       report_post_v1: { Args: { note?: string; post_id: string; reason_code: string }; Returns: Json };
+      reserve_media_job_v1: {
+        Args: { filename: string; mime: string; options?: Json; size_bytes: number; upload_id: string; upload_kind: string };
+        Returns: Json;
+      };
       reserve_sandbox_upload_v1: {
         Args: { filename: string; mime: string; post_kind: string; size_bytes: number; upload_id: string };
         Returns: Json;
@@ -653,6 +688,13 @@ export type Database = {
       set_listing_status_v1: { Args: { listing_id: string; status: string }; Returns: Json };
       set_mute_v1: { Args: { enabled: boolean; target_id: string }; Returns: undefined };
       set_post_removed_v1: { Args: { post_id: string; reason: string; removed: boolean }; Returns: Json };
+      sweep_media_jobs_v1: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bucket: string;
+          path: string;
+        }[];
+      };
       sweep_sandbox_uploads_v1: {
         Args: Record<PropertyKey, never>;
         Returns: {

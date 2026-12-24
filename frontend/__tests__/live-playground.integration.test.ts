@@ -10,6 +10,8 @@
  * reads codes from the local Mailpit, and never prints a code or token. Nothing here touches a hosted project.
  */
 import { defaultLicenseTiers, defaultServicePackages } from "@/src/data/shopPricing";
+import { loadPostFile } from "@/src/feed/postFiles";
+import { clearMediaCache } from "@/src/media/mediaCache";
 import { createLivePreview } from "@/src/feed/livePreview";
 import { toListing, toListingInput } from "@/src/repositories/listingMapping";
 import { createLiveSandboxRepository } from "@/src/repositories/liveSandboxRepository";
@@ -128,11 +130,13 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     expect([200, 206]).toContain(ranged.status);
     expect((await fetch(good!.uri)).ok).toBe(false); // no bearer, no playback
 
+    // The app downloads through the native file system. Here the same request goes through fetch.
+    jest.requireMock("expo-file-system/legacy").downloadAsync.mockImplementation(async (uri: string, target: string, { headers }: { headers: Record<string, string> }) =>
+      ({ uri: target, status: (await fetch(uri, { headers: { ...headers, Range: "bytes=0-0" } })).status }));
     const started: string[] = [];
     const preview = createLivePreview({
-      engine: { start: async ({ uri }) => { started.push(uri); }, stop: () => undefined },
-      getPost: (id) => a.getPost(id),
-      mediaRequest: (ref) => a.auth.mediaRequest(ref),
+      engine: { start: async (uri) => { started.push(uri); }, stop: () => undefined },
+      load: (post) => loadPostFile(post, "audio", { getPost: (id) => a.getPost(id), mediaRequest: (ref) => a.auth.mediaRequest(ref) }),
     });
     // A ticket whose signature no longer verifies stands in for an expired one.
     const stale = new URL(beat.audio.url!);
@@ -141,8 +145,8 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
     await preview.play({ ...beat, audio: { ...beat.audio, url: stale.toString() } });
     expect(preview.state()).toMatchObject({ status: "playing" });
     expect(started).toHaveLength(1);
-    expect(started[0]).not.toBe(stale.toString());
     preview.stop();
+    clearMediaCache();
 
     // A ticket past its expiry is refused the same way and renewed the same way.
     const expired = new URL(beat.audio.url!);
@@ -157,7 +161,7 @@ const failure = (run: Promise<unknown>) => run.then(() => "ok", (cause) => toRep
   it("the Shop catalog, its preview links and a public profile come from the server", async () => {
     const page = await a.shop.listListings({ limit: 50 });
     expect(page.items.length).toBeGreaterThan(0);
-    const listing = page.items.find((item) => item.preview)!;
+    const listing = page.items.find((item) => item.preview && item.seller.handle !== "paper_kick")!;
     const seen = await b.shop.getListing(listing.id);
     expect(seen).toMatchObject({ id: listing.id, title: listing.title, options: listing.options });
     const ticket = await b.auth.mediaRequest(seen.preview!);

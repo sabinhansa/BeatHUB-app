@@ -67,7 +67,7 @@ Following is everything by the people you follow, newest first.
 
 `useData()` offers `listFeed`, `isFollowing`, `setFollowing`, the comment functions, `searchPosts`, `searchPeople`, `discover`, `recordSignal` and `recordShare`. On a live session they use `SandboxRepository.social`. The offline demo keeps its bundled follows and comments, filters Following on the device, searches the bundled posts, and records no signals.
 
-- **Listening** is time the device reports sound for the post on screen, measured once per visit. A preview that fails or stalls adds nothing. Previews do not play in the web build, because a browser cannot send the sign-in header with audio, so listens come from phones only. Signals go out ten at a time, after 15 seconds, or when the app goes to the background. They are dropped on sign-out, and up to 50 are kept while offline. A listen still being measured when the app is closed for good is lost.
+- **Listening** is how long the player of the post on screen really moved, sound or video, measured once per visit. A preview that fails, stalls or is paused adds nothing. Signals go out ten at a time, after 15 seconds, or when the app goes to the background. They are dropped on sign-out, and up to 50 are kept while offline. A listen still being measured when the app is closed for good is lost.
 - **System shares** count only when the phone reports that something was sent. Android always reports that, even when the sheet was closed.
 - **Search** opens from the magnifier on the feed at `/search`.
 

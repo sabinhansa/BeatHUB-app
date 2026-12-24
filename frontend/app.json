@@ -56,9 +56,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "BeatHUB uses your photos so you can pick a profile picture.",
+          "photosPermission": "BeatHUB uses your photos and videos so you can post them and pick a profile picture.",
           "cameraPermission": "BeatHUB uses the camera so you can take a profile picture.",
-          "microphonePermission": false
+          "microphonePermission": "BeatHUB uses the microphone so you can record over a beat."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BeatHUB uses the microphone so you can record over a beat."
         }
       ]
     ],

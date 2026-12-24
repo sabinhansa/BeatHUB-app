@@ -60,7 +60,7 @@ let player: Player | null = null;
 let loadedId: string | null = null;
 let lastNudge = 0;
 
-type PreviewSource = { uri: string; headers: Record<string, string> };
+type PreviewSource = { uri: string };
 let resolver: ((listingId: string) => Promise<PreviewSource | null>) | null = null;
 let resolvedAt = 0;
 /** Server links last 60 seconds. An older one is replaced before the player asks for more of the file. */
@@ -71,7 +71,7 @@ export function setPreviewResolver(next: typeof resolver) {
   resolver = next;
 }
 
-function ensurePlayer(audio: MediaAsset, source: number | PreviewSource = audio.source, reload = false): Player | null {
+function ensurePlayer(audio: MediaAsset, source: MediaAsset["source"] = audio.source, reload = false): Player | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     audioModule ??= require("expo-audio") as AudioModule;

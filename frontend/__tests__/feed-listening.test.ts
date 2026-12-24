@@ -11,21 +11,28 @@ describe("listen tracker", () => {
   const tracker = () => createListenTracker((listen) => heard.push(listen), () => clock);
   beforeEach(() => { clock = 0; heard = []; });
 
-  test("adds up audible time across a pause and reports it when the viewer moves on", () => {
+  const play = (t: ReturnType<typeof tracker>, id: string, ms: number) => { for (const end = clock + ms; clock < end; clock += 250) t.tick(id); t.tick(id); };
+
+  test("adds up playing time across a pause and reports it when the viewer moves on", () => {
     const t = tracker();
-    t.update("a", true);
-    clock = 3000; t.update("a", false);
-    clock = 9000; t.update("a", true);
-    clock = 10_000; t.update("b", false);
+    t.show("a");
+    play(t, "a", 3000);
+    clock += 6000; // paused
+    play(t, "a", 1000);
+    t.show("b");
     expect(heard).toEqual([{ postId: "a", playedMs: 4000 }]);
   });
 
-  test("a post that never made a sound is not reported, and hiding the feed ends the listen", () => {
+  test("a post that never played is not reported, and hiding the feed ends the listen", () => {
     const t = tracker();
-    t.update("a", false);
-    clock = 5000; t.update("b", true);
-    clock = 6000; t.update(null, false);
-    t.update(null, false);
+    t.show("a");
+    clock = 5000;
+    t.tick("a"); // one move, such as a seek while paused, is not listening
+    t.show("b");
+    play(t, "a", 1000); // the post that just left the screen
+    play(t, "b", 1000);
+    t.show(null);
+    t.show(null);
     expect(heard).toEqual([{ postId: "b", playedMs: 1000 }]);
   });
 });

@@ -1,6 +1,7 @@
 // An in-memory stand-in for the live social adapter (docs/feed.md): follows, comments, feeds and
 // search over the posts of a `createFakeLive` repository, with recorded calls and injectable failures.
 import type { ProfileCard } from "@/src/contracts/catalog";
+import type { Post } from "@/src/contracts/m1";
 import type { CommentThreadRecord, FeedEvent, NewComment, Person } from "@/src/contracts/social";
 import { FIXTURE_PROFILES } from "@/src/data/sandboxFixtures";
 import type { SandboxRepository, SandboxSocial } from "@/src/repositories/sandboxRepository";
@@ -27,13 +28,18 @@ export function withFakeSocial(base: SandboxRepository, viewerId: string, seed: 
     const card: ProfileCard = { ...profile, bio: "", location: "", links: {}, createdAt: "2026-01-01T00:00:00Z", counts: { posts: 1, listings: 0, followers: follows.has(id) ? 1 : 0, following: 0, plays: 0 } };
     return { ...card, viewer: { following: follows.has(id), followedBy: false } };
   };
-  const everything = async () => (await base.listPosts("for_you", { limit: 50 })).items;
+  // A server never sends bundled demo media, so these posts play through the live preview player.
+  const strip = (post: Post): Post => ({ ...post, media: undefined });
+  const everything = async () => (await base.listPosts("for_you", { limit: 50 })).items.map(strip);
 
   const social: SandboxSocial = {
     async listFeed(feed, options) {
       check("listFeed");
       calls.feeds.push(feed);
-      if (feed === "drops") return base.listPosts("for_you", options);
+      if (feed === "drops") {
+        const page = await base.listPosts("for_you", options);
+        return { ...page, items: page.items.map(strip) };
+      }
       return { items: (await everything()).filter((post) => follows.has(post.author.id)), nextCursor: null };
     },
     async getPerson(id) { check("getPerson"); return person(id); },

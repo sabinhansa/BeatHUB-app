@@ -14,13 +14,18 @@ import { DataProvider, useData } from "@/src/store/DataContext";
 import { createFakeLive } from "@/__tests__/support/fakeLive";
 import { FakeSocial, withFakeSocial } from "@/__tests__/support/fakeSocial";
 
+/** Moves the preview player to a new position, as a device does while it plays. */
+let mockMove: (seconds: number) => void;
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn(), push: jest.fn() }), usePathname: () => "/", useSegments: () => [] }));
-jest.mock("@/src/feed/expoAudioEngine", () => ({
-  createExpoAudioEngine: () => ({ start: async (_request: unknown, onSound: (on: boolean) => void) => { if (mockSound) onSound(true); }, stop: () => undefined }),
-}));
-let mockSound = true;
+jest.mock("@/src/feed/expoAudioEngine", () => {
+  const { createEmitter } = jest.requireActual("@/src/feed/clock");
+  const emitter = createEmitter();
+  mockMove = emitter.emit;
+  const clock = { getDuration: () => 30, getTime: () => 0, subscribe: emitter.subscribe, hold: () => undefined, seek: () => undefined };
+  return { createExpoAudioEngine: () => ({ start: async () => undefined, stop: () => undefined, clock }) };
+});
 const realFetch = global.fetch;
-beforeEach(() => { mockSound = true; global.fetch = jest.fn(async () => ({ ok: true, status: 206 }) as Response) as unknown as typeof fetch; });
+beforeEach(() => { global.fetch = jest.fn(async () => ({ ok: true, status: 206 }) as Response) as unknown as typeof fetch; });
 afterEach(() => jest.restoreAllMocks());
 afterAll(() => { global.fetch = realFetch; });
 
@@ -110,29 +115,34 @@ describe("feeds", () => {
 });
 
 describe("listening", () => {
-  const visitFollowingThenLeave = async () => {
+  const visitFollowingThenLeave = async (plays: boolean) => {
     const change = jest.spyOn(AppState, "addEventListener");
     const fake = server({ follows: ["profile_eli"] });
     await mountFeed(fake);
     await act(async () => { fireEvent.press(screen.getByTestId("feed-lane-following")); });
     await waitFor(() => expect(fake.calls.feeds).toContain("following"));
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    await waitFor(() => expect(cards().length).toBeGreaterThan(0));
+    await act(async () => {
+      for (const second of [1, 2, 3]) {
+        if (plays) mockMove(second);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    });
     await act(async () => { fireEvent.press(screen.getByTestId("feed-lane-for_you")); });
     await act(async () => { for (const [event, handler] of change.mock.calls) if (event === "change") handler("background"); });
     return fake;
   };
 
   test("a listen belongs to the tab it was heard on, and goes out with the app in the background", async () => {
-    const fake = await visitFollowingThenLeave();
+    const fake = await visitFollowingThenLeave(true);
     expect(fake.calls.events.map((event) => event.source)).toEqual(expect.arrayContaining(["following"]));
     const heard = fake.calls.events.filter((event) => event.source === "following");
     const posts = await fake.repository.listPosts("for_you", { limit: 50 });
     for (const { postId } of heard) expect(posts.items.find((post) => post.id === postId)?.author.id).toBe("profile_eli");
   });
 
-  test("a preview that makes no sound is not a listen", async () => {
-    mockSound = false;
-    expect((await visitFollowingThenLeave()).calls.events).toEqual([]);
+  test("a preview that never moves is not a listen", async () => {
+    expect((await visitFollowingThenLeave(false)).calls.events).toEqual([]);
   });
 });
 

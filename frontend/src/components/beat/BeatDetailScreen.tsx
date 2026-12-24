@@ -7,12 +7,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CreatorLine, DetailActions, DetailHero, isWidePost, licenseLabel, MetaChips, useStage } from "@/src/components/beat/DetailParts";
 import { DetailState } from "@/src/components/beat/StatePanels";
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
-import { PostMedia } from "@/src/components/feed/PostMedia";
 import { ProductChip } from "@/src/components/feed/ProductChip";
+import { useDetailPlayer } from "@/src/components/feed/useDetailPlayer";
 import { AppText, Button, ClampedTitle, Header, IconButton } from "@/src/components/ui";
 import type { Post } from "@/src/contracts/m1";
 import { BeatInfo, useBeatInfo } from "@/src/hooks/useBeatInfo";
-import { useSimulatedPlayback } from "@/src/hooks/useSimulatedPlayback";
 import { useStaggeredEntrance } from "@/src/motion";
 import type { Demo as LocalDemo, Listing } from "@/src/types";
 import { toRepoError } from "@/src/repositories/sandboxRepository";
@@ -125,7 +124,7 @@ function DemoRow({ index, title, subtitle, artId, label, onPress, testID }: { in
 }
 
 function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onRetryDemos, insetBottom, onBack, onRecord, onOpenDemo, onLicense, onOpenProfile }: LoadedProps) {
-  const player = useSimulatedPlayback(beat.durationSec);
+  const player = useDetailPlayer(beat.post, beat.durationSec, beat.id);
   const titleIn = useStage(1);
   const creatorIn = useStage(2);
   const metaIn = useStage(3);
@@ -155,7 +154,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
         <DetailHero
           artId={beat.id}
           wide={isWidePost(beat.post)}
-          media={beat.post?.media ? <PostMedia post={beat.post} playing={player.playing} artId={beat.id} /> : undefined}
+          media={player.media}
           label={`Artwork for ${beat.title}`}
           playing={player.playing}
           progress={player.progress}
@@ -164,6 +163,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
           playLabel="Play preview"
           pauseLabel="Pause preview"
           onToggle={player.toggle}
+          issue={player.issue}
           testID="beat-hero"
         />
         <View style={styles.body}>
@@ -171,7 +171,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
             <ClampedTitle title={beat.title} maxSize={17} testID="beat-title" />
           </Animated.View>
           <Animated.View style={creatorIn}>
-            <CreatorLine name={beat.creator} handle={beat.handle} onPress={beat.creatorId && onOpenProfile ? () => onOpenProfile(beat.creatorId!) : undefined} />
+            <CreatorLine name={beat.creator} handle={beat.handle} photo={beat.photo} onPress={beat.creatorId && onOpenProfile ? () => onOpenProfile(beat.creatorId!) : undefined} />
           </Animated.View>
           {beat.post?.caption ? (
             <Animated.View style={creatorIn}>

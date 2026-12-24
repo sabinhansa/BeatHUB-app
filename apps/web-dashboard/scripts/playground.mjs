@@ -49,6 +49,7 @@ function printEndpoints(count, key) {
   console.log("EXPO_PUBLIC_BEATHUB_DATA_SOURCE=live");
   console.log(`EXPO_PUBLIC_SUPABASE_URL=${localUrl(playground.api)}`);
   console.log(`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}`);
+  console.log(`EXPO_PUBLIC_BEATHUB_INGEST_URL=${localUrl(playground.ingest)}`);
   console.log("\nSeeded identities");
   for (const { email, role, access } of playgroundIdentities(count))
     console.log(`  ${email.padEnd(32)} ${role.padEnd(9)} ${access}`);
@@ -86,6 +87,7 @@ async function verify(stack) {
     console.log(stack.runFixture("./verify-core-catalog.mjs", key, count));
     console.log(stack.runFixture("./verify-feed.mjs", key, count));
     console.log(stack.runFixture("./verify-accounts.mjs", key, count));
+    console.log(stack.runFixture("./verify-media-pipeline.mjs", key, count));
     console.log(
       "Running the sandbox identity, media and reaction verifiers...",
     );

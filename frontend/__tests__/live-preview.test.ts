@@ -1,30 +1,45 @@
 import type { Post } from "@/src/contracts/m1";
-import { createLivePreview, PreviewEngine, PreviewState, probeTicket, TicketProbe } from "@/src/feed/livePreview";
+import { createLivePreview, PreviewEngine, PreviewState } from "@/src/feed/livePreview";
 import { registerPlaybackStopper, stopAllPlayback } from "@/src/feed/playback";
+import { linkExpired, loadPostFile, streamPostFile } from "@/src/feed/postFiles";
 import { FIXTURE_BEATS } from "@/src/data/sandboxFixtures";
+import { clearMediaCache, loadMedia, MediaFetchError } from "@/src/media/mediaCache";
 import { MediaRequest, SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
 
+const { __present: present, downloadAsync } = jest.requireMock("expo-file-system/legacy");
 const beat = FIXTURE_BEATS[0];
-const withTicket = (post: Post, ticket: string): Post => ({ ...post, audio: { ...post.audio, url: `/media/${ticket}` } });
+const withTicket = (post: Post, ticket: string): Post => ({ ...post, audio: { ...post.audio, path: `media/${ticket}.m4a`, url: `/media/${ticket}` } });
 
-function setup(options: { probes: TicketProbe[]; getPost?: (id: string) => Promise<Post> }) {
+/** What the server answers to each download in turn. Anything after the list succeeds. */
+type Answer = "ok" | "refused" | "unreachable";
+const STATUS = { ok: 200, refused: 403 };
+
+function setup(options: { probes: Answer[]; getPost?: (id: string) => Promise<Post> }) {
   const started: string[] = [];
+  const sources = new Map<string, string>();
+  const answers = [...options.probes];
+  downloadAsync.mockImplementation(async (url: string, uri: string) => {
+    const answer = answers.shift() ?? "ok";
+    if (answer === "unreachable") throw new TypeError("no network");
+    sources.set(uri, url);
+    return { uri, status: STATUS[answer] };
+  });
   let stops = 0;
-  const engine: PreviewEngine = { start: async (request: MediaRequest) => { started.push(request.uri); }, stop: () => { stops += 1; } };
+  const engine: PreviewEngine = { start: async (uri) => { started.push(sources.get(uri) ?? uri); }, stop: () => { stops += 1; } };
   const states: PreviewState[] = [];
   const removed: string[] = [];
-  const probes = [...options.probes];
   const getPost = jest.fn(options.getPost ?? (async (id: string) => withTicket({ ...beat, id }, "fresh")));
+  const mediaRequest = async (ref: { url: string | null }) => (ref.url ? { uri: ref.url, headers: { Authorization: "Bearer t" } } : null);
   const preview = createLivePreview({
     engine,
-    getPost,
-    mediaRequest: async (ref) => (ref.url ? { uri: ref.url, headers: { Authorization: "Bearer t" } } : null),
-    probe: async () => probes.shift() ?? "ok",
+    load: (post) => loadPostFile(post, "audio", { getPost, mediaRequest }),
     onState: (state) => states.push(state),
     onRemoved: (id) => removed.push(id),
   });
-  return { preview, started, states, removed, getPost, stops: () => stops };
+  return { preview, started, states, removed, getPost, mediaRequest, stops: () => stops };
 }
+
+afterEach(() => clearMediaCache());
 
 describe("live preview with signed media tickets", () => {
   test("a valid ticket plays without refetching the post", async () => {
@@ -33,25 +48,6 @@ describe("live preview with signed media tickets", () => {
     expect(started).toEqual(["/media/one"]);
     expect(getPost).not.toHaveBeenCalled();
     expect(preview.state()).toEqual({ status: "playing", postId: beat.id });
-  });
-
-  test("says when sound really comes out, and ignores a player that was replaced", async () => {
-    const reports: ((sounding: boolean) => void)[] = [];
-    const preview = createLivePreview({
-      engine: { start: async (_request, onSound) => { reports.push(onSound); }, stop: () => undefined },
-      getPost: async () => beat,
-      mediaRequest: async (ref) => (ref.url ? { uri: ref.url, headers: { Authorization: "Bearer t" } } : null),
-      probe: async () => "ok",
-    });
-    await preview.play(withTicket(beat, "one"));
-    expect(preview.state()).toEqual({ status: "playing", postId: beat.id });
-    reports[0](true);
-    expect(preview.state()).toMatchObject({ sounding: true });
-    reports[0](false);
-    expect(preview.state()).toMatchObject({ sounding: false });
-    await preview.play({ ...withTicket(beat, "two"), id: "other" });
-    reports[0](true);
-    expect(preview.state()).toEqual({ status: "playing", postId: "other" });
   });
 
   test("an expired ticket (refused) fetches the post again and resumes once", async () => {
@@ -132,25 +128,43 @@ describe("live preview with signed media tickets", () => {
   });
 });
 
-describe("probeTicket", () => {
-  const realFetch = global.fetch;
-  afterEach(() => { global.fetch = realFetch; });
+describe("private media on the device", () => {
   const request: MediaRequest = { uri: "https://sandbox.example.test/m?bh_sig=x", headers: { Authorization: "Bearer t" } };
-  const answer = (status: number) => { global.fetch = jest.fn(async () => ({ ok: status >= 200 && status < 300, status }) as Response) as unknown as typeof fetch; };
 
-  test.each([[200, "ok"], [206, "ok"], [400, "refused"], [401, "refused"], [403, "refused"], [404, "refused"], [408, "unreachable"], [429, "unreachable"], [500, "unreachable"], [503, "unreachable"]])(
-    "status %i is %s",
-    async (status, expected) => {
-      answer(status);
-      expect(await probeTicket(request)).toBe(expected);
+  test.each([[400, "refused"], [401, "refused"], [403, "refused"], [404, "refused"], [408, "unreachable"], [429, "unreachable"], [500, "unreachable"], [503, "unreachable"]])(
+    "status %i is %s and leaves no file",
+    async (status, reason) => {
+      downloadAsync.mockImplementation(async (_url: string, uri: string) => { present.add(uri); return { uri, status }; });
+      await expect(loadMedia("a/1.m4a", request)).rejects.toMatchObject({ reason });
+      expect([...present]).toEqual([]);
     },
   );
 
-  test("a transport failure is unreachable, and the probe asks for one byte with the bearer header", async () => {
-    global.fetch = jest.fn(async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch;
-    expect(await probeTicket(request)).toBe("unreachable");
-    answer(206);
-    await probeTicket(request);
-    expect(global.fetch).toHaveBeenCalledWith(request.uri, { method: "GET", headers: { Authorization: "Bearer t", Range: "bytes=0-0" } });
+  test("is fetched once with the session header, shared, and dropped on sign-out", async () => {
+    downloadAsync.mockClear();
+    downloadAsync.mockImplementation(async (_url: string, uri: string) => ({ uri, status: 200 }));
+    const [one, two] = await Promise.all([loadMedia("a/2.m4a", request), loadMedia("a/2.m4a", request)]);
+    expect(one).toBe(two);
+    expect(one).toMatch(/\.m4a$/);
+    expect(downloadAsync).toHaveBeenCalledTimes(1);
+    expect(downloadAsync).toHaveBeenCalledWith(request.uri, one, { headers: request.headers });
+    clearMediaCache();
+    await loadMedia("a/2.m4a", request);
+    expect(downloadAsync).toHaveBeenCalledTimes(2);
+  });
+
+  test("a video link close to its expiry is renewed before the player gets it", async () => {
+    const now = Date.now();
+    const link = (seconds: number) => `/video?bh_exp=${Math.floor(now / 1000) + seconds}`;
+    expect(linkExpired(link(-1))).toBe(true);
+    expect(linkExpired(link(300))).toBe(false);
+    const video = (url: string): Post => ({ ...beat, video: { path: "v/1.mp4", url, contentType: "video/mp4", bytes: 1, durationSec: 5, width: 720, height: 1280 } });
+    const { mediaRequest } = setup({ probes: [] });
+    const getPost = jest.fn(async () => video(link(600)));
+    expect((await streamPostFile(video(link(300)), "video", { getPost, mediaRequest })).uri).toBe(link(300));
+    expect((await streamPostFile(video(link(5)), "video", { getPost, mediaRequest })).uri).toBe(link(600));
+    expect(getPost).toHaveBeenCalledTimes(1);
+    getPost.mockResolvedValue(video(link(5)));
+    await expect(streamPostFile(video(link(5)), "video", { getPost, mediaRequest })).rejects.toBeInstanceOf(MediaFetchError);
   });
 });

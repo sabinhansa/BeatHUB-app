@@ -12,7 +12,7 @@ import { LicenseEditor, LicenseOptions } from "@/src/components/shop/LicenseEdit
 import { useToast } from "@/src/components/ToastProvider";
 import { defaultLicenseTiers } from "@/src/data/shopPricing";
 import type { LicenseTier } from "@/src/types/shop";
-import { AppText, Button, Chip, FadeScroll, Header, LoadingState } from "@/src/components/ui";
+import { AppText, Button, Chip, FadeScroll, Header, LoadingState, FooterBar } from "@/src/components/ui";
 import { ROUTES } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
@@ -177,9 +177,9 @@ export default function BeatEditor() {
           </View>
         ) : null}
       </KeyboardAwareScrollView>
-      <View style={styles.footer}>
+      <FooterBar style={styles.footer}>
         <Button label="Save beat draft" icon="save-outline" fullWidth loading={saving} onPress={() => void save()} testID="editor-save" />
-      </View>
+      </FooterBar>
     </SafeAreaView>
   );
 }

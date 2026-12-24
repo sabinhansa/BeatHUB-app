@@ -3,9 +3,8 @@ import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { SearchField } from "@/src/components/messages/parts";
 import { ListingArt } from "@/src/components/shop/common";
-import { AppText, Button, Chip, IconButton, ModalSheet, PressableScale, SheetRow, StaggerItem } from "@/src/components/ui";
+import { AppText, Button, Chip, IconButton, ModalSheet, PressableScale, SheetRow, StaggerItem, SearchField } from "@/src/components/ui";
 import { beatAttachment, demoAttachment, listingAttachment, offerAttachment, serviceRequestAttachment } from "@/src/data/messageFixtures";
 import { enabledTiers, formatPrice, parsePrice, priceLabel, TYPE_LABEL } from "@/src/data/shopPricing";
 import { duration, easing, exit } from "@/src/motion";
@@ -230,7 +229,7 @@ const styles = StyleSheet.create({
   label: { ...textStyles.meta, color: color.textSecondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   action: { marginHorizontal: layout.gutter },
-  priceBox: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 48, paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: layout.controlBorder, borderColor: color.outline },
+  priceBox: { flexDirection: "row", alignItems: "center", gap: spacing.xs, height: 48, paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   dollar: { ...textStyles.title, color: color.textSecondary },
   priceInput: { ...textStyles.title, color: color.text, flex: 1, paddingVertical: 0, height: "100%" },
   listed: { ...textStyles.meta, color: color.textSecondary },

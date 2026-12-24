@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import React, { useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CartSheet } from "@/src/components/shop/CartSheet";
@@ -11,9 +11,10 @@ import { FilterSheet } from "@/src/components/shop/FilterSheet";
 import { ListingRow, ListingTile, ServiceCard } from "@/src/components/shop/ListingCards";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { SortPopover } from "@/src/components/shop/SortPopover";
-import { AppText, Button, Chip, EmptyState, FadeScroll, Header, IconButton, LoadingState } from "@/src/components/ui";
+import { AppText, Button, Chip, EmptyState, FadeScroll, Header, IconButton, LoadingState, SearchField } from "@/src/components/ui";
+import { useScrollToTopOnTabPress } from "@/src/navigation/useScrollToTopOnTabPress";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius, spacing, textStyles } from "@/src/theme";
+import { color, layout, radius, spacing } from "@/src/theme";
 import type { ShopFilters, ShopSort } from "@/src/types/shop";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 
@@ -25,6 +26,8 @@ export default function ShopHome() {
   useStopPreviewOnBlur();
   const routes = useShopRoutes();
   const { listings, cart, shopReady } = useData();
+  const scroll = useRef<ScrollView>(null);
+  useScrollToTopOnTabPress(() => scroll.current?.scrollTo({ y: 0, animated: true }));
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [filters, setFilters] = useState<ShopFilters>(DEFAULT_FILTERS);
@@ -57,33 +60,14 @@ export default function ShopHome() {
         title="Shop"
         right={
           <>
-            <IconButton icon="library-outline" size={layout.headerIcon} label="Purchases" onPress={() => router.push(routes.purchases)} testID="shop-purchases" />
+            <IconButton icon="receipt-outline" size={layout.headerIcon} label="Purchases" onPress={() => router.push(routes.purchases)} testID="shop-purchases" />
             <CartButton count={cart.length} onPress={() => setCartOpen(true)} />
           </>
         }
       />
 
       <View style={styles.searchRow}>
-        <View style={styles.search}>
-          <Ionicons name="search" size={18} color={color.outline} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Beats, kits, creators, BPM"
-            placeholderTextColor={color.outline}
-            style={styles.input}
-            returnKeyType="search"
-            autoCorrect={false}
-            autoCapitalize="none"
-            accessibilityLabel="Search the Shop"
-            testID="shop-search"
-          />
-          {query ? (
-            <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12} style={styles.clear}>
-              <Ionicons name="close-circle" size={18} color={color.outline} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchField value={query} onChange={setQuery} placeholder="Beats, kits, creators, BPM" label="Search the Shop" style={styles.flex} testID="shop-search" />
         <Pressable
           onPress={() => setFilterOpen(true)}
           accessibilityRole="button"
@@ -105,7 +89,7 @@ export default function ShopHome() {
       {!shopReady && listings.length === 0 ? (
         <LoadingState label="Loading the Shop" />
       ) : browsing ? (
-        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {shelves.fresh.length ? (
             <>
               <SectionTitle title="Your new listings" />
@@ -129,7 +113,7 @@ export default function ShopHome() {
           {shelves.forYou.map((l, i) => <ListingRow key={l.id} listing={l} index={i} />)}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.resultsHead}>
             <AppText variant="meta" tone="secondary" style={styles.flex} accessibilityLiveRegion="polite">
               {results.length} {results.length === 1 ? "result" : "results"}
@@ -168,9 +152,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.canvas },
   flex: { flex: 1 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: layout.gutter, paddingTop: spacing.xs },
-  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, height: layout.minTouch, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: color.panel },
-  input: { ...textStyles.body, flex: 1, color: color.text, paddingVertical: 0, height: "100%" },
-  clear: { padding: 2 },
   filterBtn: { height: layout.minTouch, minWidth: layout.minTouch, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: color.panel, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   filterOn: { backgroundColor: color.primary },
   pressed: { opacity: 0.7 },

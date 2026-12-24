@@ -1,3 +1,4 @@
+import type { SandboxMedia } from "@/src/repositories/mediaUploads";
 import type { Beat, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, ProductRole, Profile, RepoError, Session } from "@/src/contracts/m1";
 
 /** Adapter for the M1 sandbox contract. Authorization is enforced behind this boundary, never in screens. */
@@ -12,6 +13,8 @@ export interface SandboxRepository {
   readonly reactions?: SandboxReactions;
   /** Server-side reports, blocks and mutes (docs/sandbox-moderation.md). Fixtures leave it undefined. */
   readonly moderation?: SandboxModeration;
+  /** Uploads and posting (docs/media-pipeline.md). Undefined on fixtures and when no ingest service is configured. */
+  readonly media?: SandboxMedia;
 }
 
 /** Idempotent reaction writes. Every method returns the post as the server now sees it (viewer flags and counts). */

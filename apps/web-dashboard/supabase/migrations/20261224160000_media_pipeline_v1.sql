@@ -421,7 +421,8 @@ alter table public.sandbox_posts
   add constraint sandbox_posts_video_check check ((video_path is null) = (poster_path is null));
 create index sandbox_posts_video_idx on public.sandbox_posts (video_path) where video_path is not null;
 create index sandbox_posts_poster_idx on public.sandbox_posts (poster_path) where poster_path is not null;
-grant insert (video_path, poster_path) on public.sandbox_posts to authenticated;
+-- The app makes the post id, so a retry after a lost answer cannot post twice.
+grant insert (id, video_path, poster_path) on public.sandbox_posts to authenticated;
 
 create function private.check_post_video_v1()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -445,7 +446,7 @@ create or replace view public.beats with (security_invoker = true) as
 create or replace view public.demos with (security_invoker = true) as
   select id, author_id, title, caption, created_at, audio_path, cover_path, beat_id, kind, listing_id, video_path, poster_path
   from public.sandbox_posts where kind = 'demo' with local check option;
-grant insert (video_path, poster_path) on public.beats, public.demos to authenticated;
+grant insert (id, video_path, poster_path) on public.beats, public.demos to authenticated;
 
 -- A looping video keeps requesting ranges, so its ticket lasts ten minutes instead of one. Every
 -- request still checks the live account, the session and the post, so a takedown applies at once.

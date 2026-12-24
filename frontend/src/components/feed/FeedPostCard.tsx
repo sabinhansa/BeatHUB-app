@@ -7,6 +7,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { FeedProgress } from "@/src/components/feed/FeedProgress";
+import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
 import { PostMedia, postDuration } from "@/src/components/feed/PostMedia";
 import { ProductChip } from "@/src/components/feed/ProductChip";
 import { FollowPill } from "@/src/components/feed/FollowPill";
@@ -35,6 +36,8 @@ export interface FeedPostCardProps {
   bottomInset: number;
   active: boolean;
   playing: boolean;
+  /** Live sessions: the shared preview player's clock on the active post, null on the others. */
+  liveClock?: PlaybackClock | null;
   reduceMotion: boolean;
   /** Whether the beat this post saves (itself, or a demo's source beat) is in Saved. */
   saved?: boolean;
@@ -145,6 +148,7 @@ function FeedPostCardBase({
   bottomInset,
   active,
   playing,
+  liveClock,
   reduceMotion,
   saved = false,
   onTogglePlay,
@@ -305,7 +309,7 @@ function FeedPostCardBase({
 
   return (
     <View style={[styles.card, { height }]} testID={`feed-card-${post.id}`}>
-      <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} />
+      <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={liveClock} />
 
       {/* The artwork is the gesture surface and the post's accessible Play / Pause control. */}
       {/* touchAction (web only) keeps vertical scrolling native so paging still works from the artwork. */}
@@ -348,6 +352,7 @@ function FeedPostCardBase({
               <Animated.View style={[styles.creatorRow, settleCreator]}>
                 <View style={styles.avatar}>
                   <Text style={styles.avatarText}>{initialOf(post.author.displayName)}</Text>
+                  {liveClock !== undefined ? <AvatarPhoto uri={post.author.avatar?.url} /> : null}
                 </View>
                 <Text style={[styles.creator, SHADOW]} numberOfLines={1} testID={`feed-creator-${post.id}`}>{post.author.displayName}</Text>
               </Animated.View>

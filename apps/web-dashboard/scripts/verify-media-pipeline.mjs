@@ -22,6 +22,7 @@ import {
 const [, , seller, buyer] = playgroundIdentities(
   process.env.BEATHUB_PLAYGROUND_TESTERS,
 );
+const startedAt = sql("select now()").trim();
 const directory = mkdtempSync(join(tmpdir(), "beathub-media-"));
 
 function make(name, ...args) {
@@ -95,7 +96,10 @@ try {
   const beatRow = { title: "Pipeline beat", bpm: 92, genre: "Fixture", mood: "Fixture", tags: [] };
   assert.equal((await a.sb.from("beats").insert({ ...beatRow, audio_path: master.path })).error?.code, "23514");
   assert.equal((await b.sb.from("beats").insert({ ...beatRow, audio_path: preview.path })).error?.code, "23514");
-  const beatId = ok(await a.sb.from("beats").insert({ ...beatRow, audio_path: preview.path }).select("id").single()).id;
+  const beatId = randomUUID();
+  const newBeat = { ...beatRow, id: beatId, audio_path: preview.path };
+  ok(await a.sb.from("beats").insert(newBeat));
+  assert.equal((await a.sb.from("beats").insert(newBeat)).error?.code, "23505");
 
   // Nobody with an app token can read the full file, the owner included.
   for (const who of [a, b, null]) {
@@ -185,6 +189,8 @@ try {
   );
   console.log("Processed uploads, paid file privacy, video streaming and profile photos passed.");
 } finally {
-  sql("update private.sandbox_ingest_config set jobs_per_hour = default");
+  sql(`update private.sandbox_ingest_config set jobs_per_hour = default;
+    delete from public.sandbox_posts where created_at >= '${startedAt}';
+    update public.profiles set avatar = null where id = '${seller.id}'`);
   rmSync(directory, { recursive: true, force: true });
 }

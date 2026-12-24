@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
+import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
+import { AppText } from "@/src/components/ui";
 import { GlideFill } from "@/src/components/ui/GlideFill";
 import type { Post } from "@/src/contracts/m1";
 import { priceLabel } from "@/src/data/shopPricing";
@@ -41,6 +43,7 @@ export function licenseLabel(listing: Listing | null | undefined): string {
 
 /** A landscape clip gets a wide hero; everything else keeps the square. */
 export function isWidePost(post: Post | null | undefined): boolean {
+  if (post?.video) return post.video.width > post.video.height;
   const asset = post ? postAsset(post) : null;
   return asset?.kind === "video" && isLandscape(asset);
 }
@@ -59,11 +62,13 @@ interface DetailHeroProps {
   playLabel: string;
   pauseLabel: string;
   onToggle: () => void;
+  /** Why the sound could not play. */
+  issue?: string;
   testID?: string;
 }
 
 /** Square artwork with the play control on it, then a thin progress line with the time. */
-export function DetailHero({ artId, media, wide = false, label, playing, progress, elapsed, total, playLabel, pauseLabel, onToggle, testID }: DetailHeroProps) {
+export function DetailHero({ artId, media, wide = false, label, playing, progress, elapsed, total, playLabel, pauseLabel, onToggle, issue, testID }: DetailHeroProps) {
   const stage = useStage(0);
   const controls = useStage(1);
   const press = usePressScale();
@@ -103,6 +108,7 @@ export function DetailHero({ artId, media, wide = false, label, playing, progres
         </View>
         <Text style={styles.time}>{clock(elapsed)} / {clock(total)}</Text>
       </Animated.View>
+      {issue ? <AppText variant="caption" tone="error" accessibilityRole="alert" style={styles.issue} testID={`${testID ?? "detail"}-issue`}>{issue}</AppText> : null}
     </View>
   );
 }
@@ -118,13 +124,14 @@ export function MetaChips({ parts, testID }: { parts: string[]; testID?: string 
 }
 
 /** The creator: avatar initial, name and handle. With `onPress` it opens their public profile. */
-export function CreatorLine({ name, handle, onPress }: { name: string; handle?: string; kind?: "beat" | "demo"; onPress?: () => void }) {
+export function CreatorLine({ name, handle, photo, onPress }: { name: string; handle?: string; photo?: string | null; kind?: "beat" | "demo"; onPress?: () => void }) {
   const press = usePressScale();
   // One avatar style for everybody: a post is a post, whoever made it.
   const line = (
     <View style={styles.creator}>
       <View style={[styles.avatar, { backgroundColor: color.primary }]}>
         <Text style={[styles.avatarText, { color: color.onPrimary }]}>{Array.from(name.trim())[0]?.toUpperCase() ?? "?"}</Text>
+        <AvatarPhoto uri={photo} />
       </View>
       <Text style={styles.creatorName} numberOfLines={1}>{name}</Text>
       {handle ? <Text style={styles.creatorHandle} numberOfLines={1}>@{handle}</Text> : null}
@@ -190,6 +197,7 @@ const styles = StyleSheet.create({
   playTarget: { position: "absolute", right: spacing.md, bottom: spacing.md, minWidth: 56, minHeight: 56, alignItems: "center", justifyContent: "center" },
   play: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.primary, alignItems: "center", justifyContent: "center" },
   stack: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  issue: { textAlign: "center" },
   progressRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   track: { flex: 1, height: 3, backgroundColor: color.divider, borderRadius: 2, overflow: "hidden" },
   fill: { height: 3, backgroundColor: color.text },

@@ -33,8 +33,9 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
   }, [audible]);
   useEffect(() => () => feedPlayer.stop(), []);
 
-  // Live sessions play the signed preview (ticket renewed once on expiry); fixtures keep the stand-in.
-  const livePreview = useLivePreview(live, audible ? byId.get(audible) ?? null : null);
+  // Live sessions play the private preview (its link is renewed once); fixtures play bundled media.
+  const next = live && currentActive ? posts[posts.findIndex((post) => post.id === currentActive) + 1] ?? null : null;
+  const livePreview = useLivePreview(live, audible ? byId.get(audible) ?? null : null, { next });
 
   const activeRef = useRef<string | null>(null);
   const onActiveChange = useCallback((post: Post | null) => {

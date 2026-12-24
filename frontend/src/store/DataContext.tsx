@@ -6,11 +6,15 @@ import { SEED_FOLLOWING } from "@/src/data/feedContent";
 import { OWNER_LISTINGS } from "@/src/data/ownerListings";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
+import { photoFile } from "@/src/media/files";
+import { clearMediaCache } from "@/src/media/mediaCache";
+import { forgetTakes } from "@/src/media/takes";
 import { selectSandboxRepository } from "@/src/repositories";
 import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
 import { useApp } from "@/src/store/AppContext";
 import { CommentsState, useCommentsState } from "@/src/store/useCommentsState";
+import { MediaActions, useMediaState } from "@/src/store/useMediaState";
 import { MessagesState, useMessagesState } from "@/src/store/useMessagesState";
 import { ShopState, useShopState } from "@/src/store/useShopState";
 import {
@@ -64,6 +68,8 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   sandboxAuth: SandboxAuthActions | null;
   /** Absolute URL plus bearer header for a signed media reference. Always null on fixtures. */
   mediaRequest: (ref: MediaRef) => Promise<MediaRequest | null>;
+  /** Uploading and posting. `null` on fixtures, and on a live app without an ingest service. */
+  media: MediaActions | null;
   /** Local feed actions (issue #27). State lives in memory only: no write reaches the adapter. */
   withViewerState: (post: Post) => Post;
   setPostLiked: (id: string, liked: boolean, onFailed?: () => void) => void;
@@ -98,9 +104,9 @@ interface DataState extends RepositorySnapshot, ShopState, CommentsState, Messag
   saveProfileLinks: (links: ProfileLinks) => Promise<ProfileDetails>;
   /**
    * Profile settings: name, handle, bio and photo. Fixture mode stores all four on the device. A live
-   * session writes name and handle through `updateProfile` (keeping the stored avatar and role, and
-   * rejecting with `ProfileInputError` for a taken or invalid handle); bio and photo stay on the
-   * device until the contract carries a bio and an avatar upload.
+   * session writes name and handle through `updateProfile` (keeping the stored role, and
+   * rejecting with `ProfileInputError` for a taken or invalid handle) and uploads a new photo. The
+   * bio stays on the device until the contract carries one.
    */
   saveProfileDetails: (edit: ProfileEdit) => Promise<ProfileDetails>;
   /** Anyone's public profile (lane U). The signed-in user's own id returns their header details. */
@@ -228,6 +234,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const clearSessionData = useCallback(() => {
     epoch.current += 1;
     stopAllPlayback();
+    clearMediaCache();
     setRemovedPostIds(new Set());
     knownRef.current = {};
     overridesRef.current = {};
@@ -492,7 +499,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       signInWithApple: (credential) => enter(() => auth.signInWithApple(credential)),
       deleteAccount: async (proof) => {
         const result = await auth.deleteAccount(proof);
-        if (userId) await mockRepository.forgetUser(userId).catch(() => undefined);
+        if (userId) await Promise.all([mockRepository.forgetUser(userId), forgetTakes(userId)]).catch(() => undefined);
         // The account is gone. If this device can't drop the session, the retirement gate offers Retry.
         await signOut().catch(() => undefined);
         return result;
@@ -581,6 +588,20 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     setSnapshot((current) => ({ ...current, demos }));
   }, [user]);
 
+  const postInSession = useCallback(async (run: () => Promise<Post>) => {
+    const started = epoch.current;
+    try {
+      const post = await run();
+      if (started === epoch.current) remember([post]);
+      return post;
+    } catch (cause) {
+      // `forbidden` can also mean that this one post was refused, so only an ended access signs out.
+      if (["not_invited", "revoked"].includes(toRepoError(cause).code)) endIfDenied(cause, started);
+      throw cause;
+    }
+  }, [endIfDenied, remember]);
+  const media = useMediaState({ media: sandboxRepository.media, userId: profileId ?? undefined, saveDemo, inSession: postInSession });
+
   const upsertBeat = useCallback(async (input: BeatDraftInput, submitForReview: boolean, existingId?: string) => {
     if (!user) throw new Error("A session is required to save a beat.");
     const existing = existingId ? snapshot.beats.find((beat) => beat.id === existingId) : undefined;
@@ -615,7 +636,10 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     };
   }, [producerBeats, user]);
 
-  const [viewerProfile, setViewerProfile] = useState<ProfileDetails>(EMPTY_PROFILE);
+  const [storedProfile, setViewerProfile] = useState<ProfileDetails>(EMPTY_PROFILE);
+  // On a live session the photo belongs to the account, so it is the same on every device.
+  const livePhoto = sandboxSession?.status === "signed_in" && sandboxAuth ? sandboxSession.profile.avatar?.url ?? undefined : null;
+  const viewerProfile = useMemo(() => (livePhoto === null ? storedProfile : { ...storedProfile, avatarUri: livePhoto }), [livePhoto, storedProfile]);
   // Everybody has the same kind of profile: one stored profile per user, whatever role a session holds.
   const profileRole = UNIFIED_PROFILE_KEY;
   useEffect(() => {
@@ -642,14 +666,22 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     if (live && sandboxAuth) {
       const handle = edit.handle.trim().replace(/^@/, "");
       const displayName = edit.displayName.trim();
-      if (handle !== live.handle || displayName !== live.displayName) {
-        await sandboxAuth.updateProfile({ handle, displayName, role: live.role, avatar: live.avatar });
+      const shownPhoto = live.avatar?.url ?? null;
+      let avatar: MediaRef | null = live.avatar && { ...live.avatar, url: null };
+      if (edit.avatarUri !== shownPhoto) {
+        if (edit.avatarUri && !media) throw new Error("Photo uploads are not configured.");
+        avatar = edit.avatarUri && media
+          ? (await media.upload("avatar", photoFile(edit.avatarUri), {})).avatar
+          : null;
+      }
+      if (handle !== live.handle || displayName !== live.displayName || edit.avatarUri !== shownPhoto) {
+        await sandboxAuth.updateProfile({ handle, displayName, role: live.role, avatar });
       }
     }
-    const next = await mockRepository.setProfileDetails(user.id, profileRole, edit, { localIdentity: !live });
+    const next = await mockRepository.setProfileDetails(user.id, profileRole, live ? { ...edit, avatarUri: null } : edit, { localIdentity: !live });
     setViewerProfile(next);
     return next;
-  }, [profileRole, sandboxAuth, sandboxSession, user]);
+  }, [media, profileRole, sandboxAuth, sandboxSession, user]);
   // Shop (lane D): catalog, cart and purchases from the shop repository.
   const shop = useShopState(user);
   // Comments (lane E): seeded per post, additions and likes stored by the mock repository.
@@ -721,6 +753,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     sandboxSession,
     sandboxAuth,
     mediaRequest,
+    media,
     listPosts,
     getPost,
     listDemosForBeat,
@@ -745,7 +778,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
     isFollowing,
     setFollowing,
     getPostProduct,
-  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
+  }), [getPostProduct, getProfile, profilePosts, isFollowing, setFollowing, shop, comments, messages, viewerProfile, saveProfileLinks, saveProfileDetails, retirement, markPostRemoved, profilePending, removedPostIds, restoreSession, isReported, reportPost, saveFromPost, error, getPost, loadedUserId, isSaved, listDemosForBeat, listPosts, producerProfile, ready, refresh, reviewSubmission, sandboxAuth, media, mediaRequest, sandboxSession, saveDemo, savePost, savedPosts, setPostLiked, snapshot, submitFeedback, toggleSave, track, unsavePost, upsertBeat, withViewerState]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

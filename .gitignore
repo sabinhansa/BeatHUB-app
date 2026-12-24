@@ -57,3 +57,4 @@ pnpm-debug.log*
 *.mov
 *.mp4
 !frontend/assets/media/**
+!apps/web-dashboard/public/landing/**

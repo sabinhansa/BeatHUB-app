@@ -246,6 +246,9 @@ Fixtures (`src/data/sandboxFixtures.ts`) hold 24 beats, 12 demos and six fiction
 
 ## Feed and post hub (issue 33)
 
+**Look refresh (Dec 2026).** The rail is Like, Comments, Save, Share and **Record**, whose filled disc opens the recorder on the post's sound (a demo uses its source beat). The product chip in the copy is the one way into the listing, so the rail no longer repeats Shop. **Follow** sits beside the creator's name until you follow them. A landscape clip plays whole over a dimmed blur of its own poster. Where the older notes below differ, this paragraph wins.
+
+
 Issue 33 rebuilt the feed to the PM TikTok review. The artwork is the hero: three text lanes at the top, the post copy on the 70% bottom scrim, a rail of exactly two bare controls, a 2 dp progress line on the bottom edge, and nothing else over the artwork. Secondary actions and metadata live one tap away in the post hub.
 
 | Piece | Role |

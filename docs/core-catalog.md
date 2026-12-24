@@ -49,3 +49,7 @@ Access, blocks and media follow the existing rules. Every read goes through `pri
 ## Types and checks
 
 With the [playground](playground.md) running, `bun run db:types` in `apps/web-dashboard` rewrites `database.ts`. Add `--check` to compare only. After a merge conflict in that file, regenerate it. `playground verify` runs `verify-core-catalog.mjs`, which covers who can read and write each table.
+
+## Demo catalog
+
+`playground up` and `playground reset` also load 13 people, 44 posts and 60 listings, the same ones the offline demo shows, with the owner's beats as preview audio. Sign in as any of them at `<handle>@example.com`, for example `kaiyo@example.com`. The rows live in `apps/web-dashboard/supabase/seed/catalog.json`. A frontend test fails when they differ from the fixtures; rewrite them with `UPDATE_SEED=1 yarn jest seed-catalog` in `frontend`. Counts come from real rows, so they are far lower than the offline demo's. Video posts play the beat behind them until posts can carry video.

@@ -9,6 +9,8 @@ import { color, easedFade, hexToRgb, spacing } from "@/src/theme";
 export interface FadeScrollProps extends Omit<ScrollViewProps, "horizontal"> {
   /** The surface the row sits on, so the fade melts into it (canvas by default, `overlay` in sheets). */
   edgeColor?: string;
+  /** Reaches the row itself, to scroll it from outside. */
+  scrollRef?: React.Ref<ScrollView>;
   children?: React.ReactNode;
 }
 
@@ -22,7 +24,7 @@ const EDGE_SLACK = 2;
  * the row reaches that end, so the overlap reads as "more this way" rather than a clipped label.
  * The fades never take touches. `style` lands on the outer wrapper.
  */
-export function FadeScroll({ edgeColor = color.canvas, style, onScroll, onLayout, onContentSizeChange, children, ...rest }: FadeScrollProps) {
+export function FadeScroll({ edgeColor = color.canvas, style, onScroll, onLayout, onContentSizeChange, scrollRef, children, ...rest }: FadeScrollProps) {
   const [box, setBox] = useState({ width: 0, content: 0, x: 0 });
   const latest = useRef(box);
   latest.current = box;
@@ -59,6 +61,7 @@ export function FadeScroll({ edgeColor = color.canvas, style, onScroll, onLayout
   return (
     <View style={[styles.wrap, style]}>
       <ScrollView
+        ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}

@@ -15,7 +15,7 @@ export default function Feed() {
     return () => setFocused(false);
   }, []));
   const openDetails = useCallback((id: string) => router.push(postRoute(id) as Href), [router]);
-  const openProfile = useCallback((id: string) => router.push(profileRoute(id) as Href), [router]);
+  const openProfile = useCallback((id: string, arrived?: boolean) => router.push(profileRoute(id, arrived) as Href), [router]);
   const openDemo = useCallback((id: string) => router.push(demoRoute(id) as Href), [router]);
   const openProduct = useCallback((listingId: string) => router.push(listingRoute(listingId)), [router]);
   const record = useCallback((beatId: string) => router.push(recordRoute(beatId) as Href), [router]);

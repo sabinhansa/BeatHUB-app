@@ -22,6 +22,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Completed locally | Sandbox moderation backend for backlog item 03. | Issue #41, worker commit `bdcb95b`. Two clean playground runs passed the moderation matrix and security advisor. [Worker checkpoint](handoffs/task_76d5f3691424.md). |
 | Completed locally | Reports, takedowns, block and mute UI, moderation dashboard, takedown form and draft legal pages. | [Contract](safety.md). The safety verifier, app tests and a browser walkthrough passed locally. |
 | Completed | Feedback from the app reaches the team and is read in the dashboard. | [Contract](feedback.md). The feedback verifier, app tests and a browser walkthrough of the dashboard passed. Online since 24 December, tested there with rolled-back data. |
+| Awaiting | Listen to the feed and check the page transitions on an iPhone. | Built and checked in a browser only. [Motion](motion.md#pages-and-sheets). |
 | Awaiting | Contact address, legal name, a lawyer's check and a daily look at the queue. | Needs the owner. [List](safety.md#before-strangers-can-sign-up). |
 | Awaiting | Producer beat posting. | Backlog item 04 (P0, both, complex). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |
 | Awaiting | Artist demo recording and posting. | Backlog item 05 (P0, both, complex, needs a native development build). Not queued or approved. See [Future backlog](management/FUTURE_BACKLOG.md). |

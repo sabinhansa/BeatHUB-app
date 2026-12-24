@@ -9,12 +9,13 @@ import { usePostFile } from "@/src/components/feed/usePostFile";
 import { AppText, Button } from "@/src/components/ui";
 import type { Post, VideoRef } from "@/src/contracts/m1";
 import { createEmitter, PlaybackClock } from "@/src/feed/clock";
-import { registerPlaybackStopper } from "@/src/feed/playback";
 import { loadPostFile, streamPostFile } from "@/src/feed/postFiles";
 import { postAsset, postDuration } from "@/src/feed/postMedia";
+import { useSoundFade } from "@/src/feed/soundFade";
 import { usePostFileDeps } from "@/src/feed/useLivePreview";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
 import { color, spacing, veil } from "@/src/theme";
+import { SHARED_SESSION } from "@/src/media/audioSession";
 import { duration, easing } from "@/src/motion";
 
 export { postAsset, postDuration };
@@ -60,7 +61,6 @@ function useLatest<T>(value: T) {
 function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: boolean; onClock?: PostMediaProps["onClock"] }) {
   const player = useVideoPlayer(asset.source, (p) => {
     p.loop = true;
-    p.muted = false;
     p.timeUpdateEventInterval = TICK_SEC;
     // Bundled clips are local: start on the first decoded frames instead of waiting for a deep buffer.
     try { p.bufferOptions = { ...p.bufferOptions, minBufferForPlayback: 0.5, waitsToMinimizeStalling: false }; } catch { /* not supported here */ }
@@ -93,13 +93,7 @@ function VideoStage({ id, player, playing, durationSec, landscape, poster: poste
   const latestPlaying = useLatest(playing);
   const [frame, setFrame] = useState(false);
 
-  useEffect(() => {
-    try {
-      if (playing) player.play();
-      else player.pause();
-    } catch { /* released */ }
-  }, [playing, player]);
-  useEffect(() => registerPlaybackStopper(() => { try { player.pause(); } catch { /* released */ } }), [player]);
+  useSoundFade(player, playing);
 
   const emitter = useMemo(() => createEmitter(), []);
   useEffect(() => {
@@ -260,17 +254,11 @@ function LiveAudioMedia({ post, artId, clock, onClock }: { post: Post; artId: st
 }
 
 function AudioMedia({ asset, playing, artId, onClock }: { asset: MediaAsset; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {
-  const player = useAudioPlayer(asset.source, { updateInterval: TICK_SEC * 1000 });
+  const player = useAudioPlayer(asset.source, { updateInterval: TICK_SEC * 1000, ...SHARED_SESSION });
   const latestPlaying = useLatest(playing);
 
   useEffect(() => { player.loop = true; }, [player]);
-  useEffect(() => {
-    try {
-      if (playing) player.play();
-      else player.pause();
-    } catch { /* released */ }
-  }, [playing, player]);
-  useEffect(() => registerPlaybackStopper(() => { try { player.pause(); } catch { /* released */ } }), [player]);
+  useSoundFade(player, playing);
 
   const emitter = useMemo(() => createEmitter(), []);
   useEffect(() => {

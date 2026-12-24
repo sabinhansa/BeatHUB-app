@@ -3,6 +3,8 @@
 // laid out left to right as Drops, Following. Pure functions, so the gesture and the tests share
 // one rule.
 
+import { swipeCommits } from "@/src/motion/pages";
+
 export type FeedSwipeLane = "for_you" | "following";
 export type FeedSwipeOutcome = "profile" | FeedSwipeLane | null;
 
@@ -11,13 +13,6 @@ export type FeedSwipeOutcome = "profile" | FeedSwipeLane | null;
  * inside Android's system back zone still counts, so the edge stays reachable with gesture nav.
  */
 export const EDGE_ZONE_RATIO = 0.15;
-/** A release past this share of the width commits the swipe. */
-export const COMMIT_RATIO = 0.22;
-/** A flick this fast (pt/s) commits even when short... */
-export const FLICK_VELOCITY = 600;
-/** ...as long as it travelled at least this far. */
-export const FLICK_MIN = 24;
-
 export function startsAtEdge(startX: number, width: number): boolean {
   "worklet";
   return width > 0 && startX >= width * (1 - EDGE_ZONE_RATIO);
@@ -33,20 +28,12 @@ export function swipeTarget(startX: number, width: number, translationX: number,
   return lane === "following" ? "for_you" : null;
 }
 
-function committed(width: number, translationX: number, velocityX: number): boolean {
-  "worklet";
-  const distance = Math.abs(translationX);
-  if (width > 0 && distance >= width * COMMIT_RATIO) return true;
-  // A flick counts only in the direction the finger travelled.
-  return distance >= FLICK_MIN && Math.abs(velocityX) >= FLICK_VELOCITY && Math.sign(velocityX) === Math.sign(translationX);
-}
-
 /** What a released swipe does: open Profile, change tab, or nothing (the feed springs back). */
 export function feedSwipeOutcome(
   { startX, width, translationX, velocityX, lane, profileEnabled }:
   { startX: number; width: number; translationX: number; velocityX: number; lane: FeedSwipeLane; profileEnabled: boolean },
 ): FeedSwipeOutcome {
   "worklet";
-  if (!committed(width, translationX, velocityX)) return null;
+  if (!swipeCommits(width, translationX, velocityX)) return null;
   return swipeTarget(startX, width, translationX, lane, profileEnabled);
 }

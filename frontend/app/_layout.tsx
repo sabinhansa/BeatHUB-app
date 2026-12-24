@@ -19,6 +19,7 @@ import { EntryProvider } from "@/src/auth/EntryContext";
 import { LiveSessionBridge } from "@/src/auth/LiveSessionBridge";
 import { RetirementGate } from "@/src/auth/RetirementGate";
 import { isColdStart, launchHandoffReady, launchMotion, markLaunchPlayed } from "@/src/launch/launchDecision";
+import { ARRIVED, DEEPER, SESSION, TASK } from "@/src/navigation/transitions";
 import { PushBridge } from "@/src/notifications/PushBridge";
 import { paymentTabResult } from "@/src/services/paymentPage";
 import { AppProvider, useApp } from "@/src/store/AppContext";
@@ -88,7 +89,15 @@ export default function RootLayout() {
                       <StatusBar style="light" />
                       <LiveSessionBridge />
                       <PushBridge />
-                      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.canvas }, animation: "fade" }} />
+                      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.canvas }, ...DEEPER }}>
+                        <Stack.Screen name="index" options={SESSION} />
+                        {/* The app itself fades in after sign-in. Opened from a profile (Message), it is one step deeper. */}
+                        <Stack.Screen name="artist" options={({ navigation, route }) => (navigation.getState().routes[0]?.key === route.key ? SESSION : DEEPER)} />
+                        <Stack.Screen name="profile/[id]" options={({ route }) => ((route.params as { arrived?: string } | undefined)?.arrived ? ARRIVED : DEEPER)} />
+                        <Stack.Screen name="record/index" options={TASK} />
+                        <Stack.Screen name="record/[id]" options={TASK} />
+                        <Stack.Screen name="beat-editor" options={TASK} />
+                      </Stack>
                       <RetirementGate />
                       <LaunchGate />
                     </EntryProvider>

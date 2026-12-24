@@ -264,7 +264,7 @@ Issue 33 rebuilt the feed to the PM TikTok review. The artwork is the hero: thre
 | --- | --- |
 | `FeedScreen` | Owns the lane, the active post, the paused post, the hub and the focus registry. Takes `focused`, `bottomInset`, `initialLane` and `onOpenDetails` (the route passes navigation in). |
 | `FeedLanes` | For You, Beats and Demos as one centred row of 14 sp text (`tablist` of `tab`s, 44 dp targets). Selected: white semibold with a 16 × 2 dp white underline. Others: medium in `artTextSecondary`. Soft 1 dp text shadow, no box. |
-| `FeedPager` | One post per vertical swipe (`pagingEnabled`, `snapToInterval`, `disableIntervalMomentum`, fixed `getItemLayout`), reports the active post, freezes paging while a hold is in progress. Render window of 3 (`windowSize`), `removeClippedSubviews` and memoised cards keep paging at 60 fps. |
+| `FeedPager` | One post per vertical swipe (`pagingEnabled`, with `snapToInterval` and `disableIntervalMomentum` on Android only, fixed `getItemLayout`), reports the active post, freezes paging while a hold is in progress. Render window of 3 (`windowSize`), `removeClippedSubviews` and memoised cards keep paging at 60 fps. |
 | `FeedPostCard` (memo) | Full-bleed artwork as the gesture surface and accessible Play / Pause control; creator, title and caption on the scrim; the Like and More rail; the paused glyph; the double-tap heart; the progress line. |
 | `PostHubSheet` | The hub, on `ModalSheet`. |
 | Post details | `/post/[id]` is Beat detail since issue 34 (see below). |

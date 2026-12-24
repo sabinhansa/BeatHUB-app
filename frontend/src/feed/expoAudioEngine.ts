@@ -3,6 +3,8 @@
 
 import { createEmitter } from "@/src/feed/clock";
 import type { PreviewEngine } from "@/src/feed/livePreview";
+import { createSoundFade, SoundFade } from "@/src/feed/soundFade";
+import { SHARED_SESSION } from "@/src/media/audioSession";
 
 type AudioModule = typeof import("expo-audio");
 type Player = ReturnType<AudioModule["createAudioPlayer"]>;
@@ -11,6 +13,7 @@ const TICK_MS = 250;
 
 export function createExpoAudioEngine(): PreviewEngine {
   let player: Player | null = null;
+  let fade: SoundFade | null = null;
   let source: string | null = null;
   let audio: AudioModule | null = null;
   let playing = false;
@@ -21,7 +24,8 @@ export function createExpoAudioEngine(): PreviewEngine {
   const release = () => {
     turn += 1;
     playing = false;
-    quiet();
+    fade?.cut();
+    fade = null;
     try { player?.remove(); } catch { /* already gone */ }
     player = null;
     source = null;
@@ -37,18 +41,19 @@ export function createExpoAudioEngine(): PreviewEngine {
       if (mine !== turn) return; // stopped or replaced while the audio session was being set up
       if (!player || source !== uri) {
         release();
-        player = audio.createAudioPlayer({ uri }, { updateInterval: TICK_MS });
+        player = audio.createAudioPlayer({ uri }, { updateInterval: TICK_MS, ...SHARED_SESSION });
+        fade = createSoundFade(player);
         player.loop = true;
         player.addListener("playbackStatusUpdate", (status) => emitter.emit(status.currentTime));
         source = uri;
       }
       playing = true;
-      player.play();
+      fade?.play();
     },
     stop() {
       turn += 1;
       playing = false;
-      quiet();
+      fade?.pause();
     },
     release,
     clock: {

@@ -2,6 +2,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import React from "react";
 import { StyleSheet, TextStyle } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 
 import { artworkFor } from "@/src/components/feed/FeedArtwork";
 import { FeedPostCard, FeedPostCardProps } from "@/src/components/feed/FeedPostCard";
@@ -13,6 +14,8 @@ import { SHOP_LISTINGS } from "@/src/data/shopFixtures";
 import { fitPostTitle } from "@/src/theme";
 
 const noop = () => undefined;
+/** The first card, with the pager at rest on it. */
+const AT_REST = { index: 0, scroll: { value: 0 } as SharedValue<number> };
 const LONG_BEAT = FIXTURE_BEATS.find((beat) => beat.id === "beat_fx_22")!;
 const SHORT_BEAT = FIXTURE_BEATS.find((beat) => beat.id === "beat_fx_24")!;
 const LONG_DEMO = FIXTURE_DEMOS.find((demo) => demo.id === "demo_fx_05")!;
@@ -22,6 +25,7 @@ function card(post: Beat | Demo, overrides: Partial<FeedPostCardProps> = {}) {
   return render(
     <FeedPostCard
       post={post}
+      {...AT_REST}
       height={760}
       bottomInset={0}
       active
@@ -107,7 +111,7 @@ describe("post copy: creator, product, caption (lane S social post model)", () =
 
   test("Follow confirms in place, can be undone, and is gone for people you follow and on your own posts", () => {
     const onFollow = jest.fn();
-    const props = { onFollow, onTogglePlay: noop, onLike: noop, onOpenHub: noop, onGestureLock: noop, registerSurface: noop, height: 760, bottomInset: 0, playing: true, reduceMotion: false };
+    const props = { onFollow, onTogglePlay: noop, onLike: noop, onOpenHub: noop, onGestureLock: noop, registerSurface: noop, ...AT_REST, height: 760, bottomInset: 0, playing: true, reduceMotion: false };
     const view = render(<FeedPostCard post={SHORT_BEAT} active following={false} {...props} />);
     fireEvent.press(screen.getByRole("button", { name: `Follow ${SHORT_BEAT.author.displayName}` }));
     expect(onFollow).toHaveBeenLastCalledWith(SHORT_BEAT.author.id, true);

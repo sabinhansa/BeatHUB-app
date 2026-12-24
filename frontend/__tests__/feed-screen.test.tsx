@@ -70,7 +70,8 @@ describe("lanes", () => {
     await waitFor(() => expect(screen.getByTestId("feed-pager")).toBeTruthy());
     const list = screen.getByTestId("feed-pager");
     expect(list).toHaveProp("pagingEnabled", true);
-    expect(list).toHaveProp("snapToInterval", 760);
+    // iOS (the test platform) pages by itself only while no snap interval is set.
+    expect(list.props.snapToInterval).toBeUndefined();
     expect(list).toHaveProp("disableIntervalMomentum", true);
     expect(list).toHaveProp("windowSize", 3);
     expect(list.props.getItemLayout(null, 2)).toEqual({ length: 760, offset: 1520, index: 2 });

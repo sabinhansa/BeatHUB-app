@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { SharedValue, useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 import { clampSeek, formatClock, previewWindowFor } from "@/src/data/shopPricing";
+import { SHARED_SESSION } from "@/src/media/audioSession";
 import type { MediaAsset } from "@/src/media/catalog";
 import type { Listing } from "@/src/types/shop";
 
@@ -77,7 +78,7 @@ function ensurePlayer(audio: MediaAsset, source: MediaAsset["source"] = audio.so
     audioModule ??= require("expo-audio") as AudioModule;
     if (!player) {
       void audioModule.setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
-      player = audioModule.createAudioPlayer(source, { updateInterval: 250 });
+      player = audioModule.createAudioPlayer(source, { updateInterval: 250, ...SHARED_SESSION });
       player.addListener("playbackStatusUpdate", (status) => {
         // Follow the clock: if the native position drifts (slow load, late seek), nudge it back.
         if (!state.playing || !status.isLoaded || !status.playing) return;

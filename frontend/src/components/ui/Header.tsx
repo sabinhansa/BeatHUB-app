@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,12 +27,14 @@ export interface HeaderProps {
 /** Slim 44 dp header: optional back, a 17 sp title on one line, optional actions. No border. */
 export function Header({ title, onBack, backLabel = "Back", right, inset = false, testID = "app-header" }: HeaderProps) {
   const insets = useSafeAreaInsets();
+  // The first title arrives with its page. Only a later one fades in.
+  const [first] = useState(title);
   return (
     <View style={[styles.wrap, inset && { paddingTop: insets.top }]} testID={testID}>
       <View style={styles.row}>
         {onBack ? <IconButton icon={backLabel === "Close" ? "close" : "chevron-back"} size={layout.headerIcon} label={backLabel} onPress={onBack} testID={`${testID}-back`} style={styles.back} /> : null}
         {title ? (
-          <Animated.View key={title} entering={TITLE_IN} exiting={TITLE_OUT} style={styles.title}>
+          <Animated.View key={title} entering={title === first ? undefined : TITLE_IN} exiting={TITLE_OUT} style={styles.title}>
             <AppText variant="title" numberOfLines={1}>
               {title}
             </AppText>

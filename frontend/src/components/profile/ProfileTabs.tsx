@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LayoutChangeEvent, Pressable, StyleSheet, View } from "react-native";
+import { LayoutChangeEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
 import { AppText } from "@/src/components/ui";
@@ -17,7 +17,9 @@ const INDICATOR = 28;
  * under the finger, instead of each tab drawing its own underline. Selection also changes weight and tone.
  */
 export function ProfileTabs<Key extends string>({ tabs, value, position, onChange }: { tabs: ProfileTabSpec<Key>[]; value: Key; position: SharedValue<number>; onChange: (key: Key) => void }) {
-  const [width, setWidth] = useState(0);
+  // The tabs span the screen, so the indicator is in place before the row is measured.
+  const { width: screen } = useWindowDimensions();
+  const [width, setWidth] = useState(screen);
   const tabWidth = width / Math.max(1, tabs.length);
 
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: tabWidth * position.value + (tabWidth - INDICATOR) / 2 }] }), [tabWidth]);
@@ -42,7 +44,7 @@ export function ProfileTabs<Key extends string>({ tabs, value, position, onChang
           );
         })}
       </View>
-      {width ? <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} testID="profile-tab-indicator" /> : null}
+      <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} testID="profile-tab-indicator" />
     </View>
   );
 }

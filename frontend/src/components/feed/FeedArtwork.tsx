@@ -239,8 +239,9 @@ function compose(kind: ArtworkStyle, look: ArtworkLook, seed: number, w: number,
  * Full-bleed flat artwork for a post or beat id. Fills its parent. Measures itself once, so it
  * renders only the background colour until layout is known (and in tests).
  */
-export function FeedArtwork({ id }: { id: string }) {
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+/** `width` and `height`, when the caller knows them, draw it whole on the first frame instead of after measuring. */
+export function FeedArtwork({ id, width: knownWidth, height: knownHeight }: { id: string; width?: number; height?: number }) {
+  const [size, setSize] = useState(knownWidth && knownHeight ? { w: knownWidth, h: knownHeight } : null);
   const look = artworkFor(id);
   const kind = artworkStyleFor(id);
   const onLayout = (event: LayoutChangeEvent) => {

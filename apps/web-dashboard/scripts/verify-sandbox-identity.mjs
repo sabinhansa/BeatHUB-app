@@ -160,20 +160,25 @@ const avatar = {
   bytes: 32,
   durationSec: null,
 };
+// A photo counts only once the upload worker has stored it.
+assert.equal(
+  (await alice.from("profiles").update({ avatar }).eq("id", aliceId)).error
+    ?.message,
+  "invalid_avatar",
+);
 const updated = ok(
   await alice
     .from("profiles")
     .update({
       handle: newHandle,
       display_name: "Alice Updated",
-      avatar,
       role: "producer",
     })
     .eq("id", aliceId)
     .select()
     .single(),
 );
-assert.deepEqual(updated.avatar, avatar);
+assert.equal(updated.avatar, null);
 assert.equal(updated.handle, newHandle);
 assert.equal(updated.role, "producer");
 assert.equal(updated.display_name, "Alice Updated");
@@ -193,8 +198,8 @@ assert.equal(
       .from("profiles")
       .update({ avatar: { ...avatar, path: "other/fixture.png" } })
       .eq("id", aliceId)
-  ).error?.code,
-  "23514",
+  ).error?.message,
+  "invalid_avatar",
 );
 assert.ok(
   (await alice.from("user_roles").insert({ user_id: aliceId, role: "admin" }))

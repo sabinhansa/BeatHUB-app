@@ -8,11 +8,18 @@ What this web app actually does today. Pair this with `current-limitations.md` f
 
 ### Landing (`/`)
 
-- Hero with tagline "Swipe beats. Record demos. License instantly."
-- Problem framing for artists and producers, "how it works" walkthrough, CTAs to both waitlists and the beta explainer.
+Built from `src/components/landing/`. Every section is a small working piece of the app, with sample posts and prices from the demo and the owner's real beats.
+
+- A phone with four posts to swipe, play, like and save, muted until the visitor turns sound on.
+- Record over a beat. The take is a sample; the page never asks for the microphone.
+- Pick a license, see one post in Drops, the Shop and a profile, and answer an offer in a chat.
+- Questions and both waitlists. It says that there is no download and no real selling yet.
+- `landing/motion.ts` copies the app's [motion tokens](../../../docs/motion.md#tokens). Nothing animates on scroll, and Reduce Motion turns movement and autoplay off.
+- Colors are the app's palette, set in `src/styles.css` for every page. Archivo is served from `public/fonts`.
 
 ### Beta explainer (`/beta`)
 
+- Not linked from the menu or footer: its scope is from June and no longer matches the app.
 - Plain-language description of what the closed beta includes, who it's for, and how invites work.
 
 ### Artist waitlist (`/artists`)

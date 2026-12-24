@@ -68,9 +68,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   );
 }
 
-/** Link-preview image, shared with the mobile web build (frontend/public/og-image.png). */
+/** Link-preview image. Link previews need a full address, and the site has no domain yet. */
 const OG_IMAGE =
-  "https://raw.githubusercontent.com/sabinhansa/beathub-app/main/frontend/public/og-image.png";
+  "https://raw.githubusercontent.com/sabinhansa/beathub-app/main/apps/web-dashboard/public/og-image.jpg";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -78,19 +78,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "BeatHub — Swipe beats. Record demos. License instantly." },
+        { title: "BeatHUB" },
         {
           name: "description",
           content:
-            "BeatHub is a mobile-first beat discovery platform where artists swipe beats, record demos, and license instantly from producers.",
+            "Swipe through beats and demos, record your idea over the one that hits, and buy the license from the same post.",
         },
         {
           property: "og:title",
-          content: "BeatHub — Swipe beats. Record demos. License instantly.",
+          content: "BeatHUB: find a beat and make it yours",
         },
         {
           property: "og:description",
-          content: "Mobile-first beat discovery for artists and producers.",
+          content:
+            "Swipe through beats and demos, record your idea over the one that hits, and buy the license from the same post.",
         },
         { property: "og:type", content: "website" },
         { property: "og:image", content: OG_IMAGE },
@@ -98,20 +99,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { property: "og:image:height", content: "630" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: OG_IMAGE },
-        { name: "theme-color", content: "#0F0A1A" },
+        { name: "theme-color", content: "#05080B" },
       ],
       links: [
         { rel: "stylesheet", href: appCss },
-        { rel: "icon", type: "image/png", href: "/favicon.png?v=3" },
-        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "icon", type: "image/svg+xml", href: "/mark.svg" },
         {
-          rel: "preconnect",
-          href: "https://fonts.gstatic.com",
-          crossOrigin: "",
-        },
-        {
-          rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap",
+          rel: "preload",
+          href: "/fonts/archivo-latin.woff2",
+          as: "font",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
         },
       ],
     }),

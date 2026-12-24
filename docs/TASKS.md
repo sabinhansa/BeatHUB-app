@@ -4,6 +4,7 @@ Update this list after each completion. Link implementation evidence and the Git
 
 | Status | Task | Evidence or dependency |
 | --- | --- | --- |
+| Completed locally | Rebuild the website's landing page around the current app, and move every site page to the blue palette. | Branch `claude/project-thread-tpkjfh`. Types, lint and build passed, with browser checks from 320 to 1920 px. [What it does](../apps/web-dashboard/docs/current-features.md#landing-). |
 | Completed locally | Core catalog: profile details, Shop listings, demo data, generated types and the live connection in the app. | [PR 25](https://github.com/sabinhansa/beathub-app/pull/25) and branch `feature/database`. `playground verify` and the live integration test passed. [Contract](core-catalog.md). |
 | Completed | Apply the schema to the hosted Supabase project. | Eighteen migrations, up to feedback, each identical to its file. [Hosted project](hosted-supabase.md). |
 | Awaiting | Sign-in on the hosted project. | The Auth hooks are on. Needs a mail service from the owner. [Settings](hosted-supabase.md#settings-to-finish-in-the-dashboard). |

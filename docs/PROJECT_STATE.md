@@ -1,5 +1,7 @@
 # BeatHUB project state
 
+The website's landing page is rebuilt around the current app, and all site pages use the app's blue palette. Checked in a browser, not deployed. See [the site's features](../apps/web-dashboard/docs/current-features.md#landing-).
+
 Buying, licence PDFs, paid-file delivery, exclusives, refunds, the platform fee and producer payouts work in the app on a live session, against a local stand-in for Stripe only. Nothing has reached Stripe, a hosted project or a phone. See [Payments](payments.md).
 
 Reporting, blocking, takedown notices, a moderation queue, strikes, appeals, rights declarations, a data copy and draft legal pages are built and checked locally. The contact address and a lawyer's check are missing. See [Safety](safety.md).

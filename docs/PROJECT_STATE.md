@@ -1,6 +1,6 @@
 # BeatHUB project state
 
-Profiles, posts and the Shop have a database, demo data and a live connection in the app, with the offline demo unchanged. `playground verify`, the live integration test and a browser walkthrough of sign-in, Shop, listing, seller and own profile passed against a local Supabase. No hosted project exists yet, and preview sound on a phone is unverified. See the [core catalog](core-catalog.md).
+Profiles, posts and the Shop have a database, demo data and a live connection in the app, with the offline demo unchanged. `playground verify`, the live integration test and a browser walkthrough of sign-in, Shop, listing, seller and own profile passed against a local Supabase. The schema is also online in the [hosted project](hosted-supabase.md), where sign-in still waits for the Auth hooks and a mail service. Preview sound on a phone is unverified. See the [core catalog](core-catalog.md).
 
 Real accounts passed local verification: open sign-up by email code, Sign in with Apple (untested on a device), an invite-only switch, sign-out on all devices, suspension and in-app account deletion. See [Accounts](accounts.md).
 

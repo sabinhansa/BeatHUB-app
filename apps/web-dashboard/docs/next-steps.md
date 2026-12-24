@@ -6,7 +6,7 @@ Concrete, prioritised work for the next few iterations. Each item lists why it m
 
 ## Now (this week)
 
-1. **Transactional email on waitlist submit.**
+1. **Transactional email after a demo signup.**
    - Why: today, submitters get no acknowledgement. Hurts trust and gives no chance to capture follow-up signal.
    - Shape: TanStack server function on the artist/producer form submit, calls Resend (or Lovable AI Gateway → SMTP). Template per role.
 2. **Send invite emails from the dashboard.**
@@ -32,7 +32,7 @@ Concrete, prioritised work for the next few iterations. Each item lists why it m
 ## Later (this quarter)
 
 8. **Pricing + licensing terms on the marketing site.**
-9. **Per-route OG images** for `/`, `/beta`, `/artists`, `/producers`.
+9. **Per-route OG images** for the legal pages.
 10. **PostHog (or Plausible) analytics** on public routes only.
 11. **Admin role management UI** so we stop hand-running SQL.
 12. **Staging environment** — separate Supabase project, separate Lovable preview.

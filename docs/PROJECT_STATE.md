@@ -1,6 +1,6 @@
 # BeatHUB project state
 
-The website's landing page is rebuilt around the current app, and all site pages use the app's blue palette. Checked in a browser, not deployed. See [the site's features](../apps/web-dashboard/docs/current-features.md#landing-).
+The website is one landing page with a [demo signup](demo-signups.md) that the owner accepts or denies in the admin panel, in the app's blue palette. Checked against the local database, not deployed, and its migration is not online yet.
 
 Buying, licence PDFs, paid-file delivery, exclusives, refunds, the platform fee and producer payouts work in the app on a live session, against a local stand-in for Stripe only. Nothing has reached Stripe, a hosted project or a phone. See [Payments](payments.md).
 

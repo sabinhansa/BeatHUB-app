@@ -1,17 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MotionConfig } from "motion/react";
-import { SiteFooter, SiteNav } from "@/components/site-nav";
-import { Faq } from "@/components/landing/faq";
-import { FeedPhone } from "@/components/landing/feed-phone";
-import { Licenses } from "@/components/landing/licenses";
-import { OfferChat } from "@/components/landing/offer-chat";
-import { OnePost } from "@/components/landing/one-post";
-import { RecordTake } from "@/components/landing/record-take";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Mascot, type Mood } from "@/components/landing/mascot";
+import {
+  checkSignup,
+  sendSignup,
+  type SignupProblem,
+} from "@/components/landing/signup";
 import landingCss from "@/components/landing/landing.css?url";
 
-const TITLE = "BeatHUB: find a beat and make it yours";
+const TITLE = "BeatHUB: get in early";
 const DESCRIPTION =
-  "Swipe through beats and demos, record your idea over the one that hits, and buy the license from the same post. Join the first wave.";
+  "An app for swiping through beats and recording over the one that hits. Leave your details to join the demo.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,125 +21,156 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: DESCRIPTION },
       { name: "twitter:title", content: TITLE },
       { name: "twitter:description", content: DESCRIPTION },
-      { name: "theme-color", content: "#00B4F0" },
     ],
     links: [{ rel: "stylesheet", href: landingCss }],
   }),
   component: Landing,
 });
 
-function JoinButtons() {
-  return (
-    <div className="l-pair">
-      <Link to="/artists" className="l-btn l-btn-ink l-btn-lg">
-        Join as an artist
-      </Link>
-      <Link to="/producers" className="l-btn l-btn-white l-btn-lg">
-        Join as a producer
-      </Link>
-    </div>
-  );
-}
+/** What the logo does while each field has the focus. */
+const MOODS: Record<string, Mood> = {
+  name: "look",
+  email: "look",
+  link: "nod",
+};
 
 function Landing() {
+  const [mood, setMood] = useState<Mood>("idle");
+  const [problem, setProblem] = useState<SignupProblem | null>(null);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<{ name: string; email: string } | null>(
+    null,
+  );
+  const page = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const thanks = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (done) thanks.current?.focus();
+  }, [done]);
+
+  function refuse(next: SignupProblem, form: HTMLFormElement) {
+    setProblem(next);
+    if (next.field)
+      (form.elements.namedItem(next.field) as HTMLInputElement).focus();
+    setMood("no");
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (sending) return;
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const read = (key: string) => String(data.get(key) ?? "").trim();
+    const name = read("name");
+    const email = read("email");
+    const wrong = checkSignup(name, email);
+    if (wrong) return refuse(wrong, form);
+
+    setProblem(null);
+    setSending(true);
+    setMood("wait");
+    const failed = await sendSignup(name, email, read("link"));
+    setSending(false);
+    if (failed) return refuse(failed, form);
+
+    // The page turns cyan from the button that was pressed.
+    const from = button.current?.getBoundingClientRect();
+    if (from && page.current) {
+      page.current.style.setProperty("--x", `${from.left + from.width / 2}px`);
+      page.current.style.setProperty("--y", `${from.top + from.height / 2}px`);
+    }
+    setMood("jump");
+    setDone({ name: name.split(/\s+/)[0], email });
+    window.scrollTo({ top: 0 });
+  }
+
+  const field = (name: string) => ({
+    name,
+    id: name,
+    onFocus: () => setMood(MOODS[name]),
+    onBlur: () =>
+      setMood((now) => (now === MOODS[name] || now === "no" ? "idle" : now)),
+    onInput: () => {
+      setProblem(null);
+      setMood(MOODS[name]);
+    },
+    "aria-invalid": problem?.field === name,
+    "aria-describedby": problem?.field === name ? "problem" : undefined,
+  });
+
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="l-page">
-        <SiteNav tone="cyan" />
-        <main>
-          <section className="l-hero">
-            <div className="l-iris" aria-hidden="true" />
-            <div className="l-wrap l-hero-grid">
-              <div className="l-hero-copy">
-                <h1>Find a beat and make it yours.</h1>
-                <p>
-                  BeatHUB is a feed of beats and demos. Swipe until one hits,
-                  record your idea over it, then buy the license from the same
-                  post.
-                </p>
-                <JoinButtons />
-                <p className="l-wave-size">
-                  The first wave is 50 artists and 25 producers. Get your name
-                  in now.
-                </p>
-              </div>
-              <FeedPhone />
-            </div>
-          </section>
-
-          <section id="record" className="l-section l-section-record">
-            <div className="l-wrap">
-              <h2>Sing on it before you buy it.</h2>
-              <p className="l-lead">
-                Every beat in the feed has a record button. Try it on this one.
+    <div className="l-page" data-done={!!done} ref={page}>
+      <div className="l-iris" aria-hidden="true" />
+      <main>
+        <Mascot mood={mood} />
+        {done ? (
+          <div className="l-thanks">
+            <h1 ref={thanks} tabIndex={-1}>
+              Got it, {done.name}.
+            </h1>
+            <p>
+              Now it’s our turn. We’ll write to <b>{done.email}</b> when we’ve
+              made up our minds.
+            </p>
+          </div>
+        ) : (
+          <>
+            <h1>Get into BeatHUB early</h1>
+            <p>
+              Swipe through beats and record over the one that hits. It’s not
+              out yet, so tell us who you are and we’ll get back to you.
+            </p>
+            <form onSubmit={onSubmit} noValidate>
+              <label htmlFor="name">Your name</label>
+              <input
+                {...field("name")}
+                autoComplete="name"
+                maxLength={80}
+                required
+              />
+              <label htmlFor="email">Email</label>
+              <input
+                {...field("email")}
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                required
+              />
+              <label htmlFor="link">
+                Something you made <span>(optional)</span>
+              </label>
+              <input
+                {...field("link")}
+                inputMode="url"
+                autoCapitalize="none"
+                autoComplete="off"
+                placeholder="Link to a song, a beat or your profile"
+                maxLength={300}
+              />
+              <p id="problem" role="alert">
+                {problem?.text}
               </p>
-            </div>
-            <RecordTake />
-          </section>
-
-          <section id="license" className="l-section l-section-ice">
-            <div className="l-wrap l-license">
-              <div>
-                <h2>The price is on the post.</h2>
-                <p className="l-lead">
-                  Producers set their own licenses. You see what each one costs
-                  and what it lets you do before you pay, with no message asking
-                  for a price list.
-                </p>
-                <p className="l-note">
-                  Sample prices from the demo. Nothing on this page charges you.
-                </p>
-              </div>
-              <Licenses />
-            </div>
-          </section>
-
-          <section id="sell" className="l-section l-section-ocean">
-            <div className="l-wrap l-sell">
-              <div>
-                <h2>Post it once. It’s already for sale.</h2>
-                <p className="l-lead">
-                  Attach a beat, a kit or a service to a post, and it shows up
-                  in the Shop and on your profile too.
-                </p>
-                <blockquote>
-                  “Creators should get paid right where they post.”
-                </blockquote>
-              </div>
-              <OnePost />
-            </div>
-          </section>
-
-          <section className="l-section">
-            <div className="l-wrap l-deal">
-              <OfferChat />
-              <div>
-                <h2>Settle the price in the chat.</h2>
-                <p className="l-lead">
-                  Ask for a better deal, order a custom beat or book a mix. When
-                  you both agree, the offer goes into the cart at that price.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section id="questions" className="l-section l-section-slate">
-            <div className="l-wrap l-faq">
-              <h2>Before you join</h2>
-              <Faq />
-            </div>
-          </section>
-
-          <section className="l-close">
-            <img src="/mark.svg" alt="" width="500" height="500" />
-            <div className="l-wrap">
-              <h2>Your next beat is one swipe away.</h2>
-              <JoinButtons />
-            </div>
-          </section>
-        </main>
-        <SiteFooter />
-      </div>
-    </MotionConfig>
+              <button ref={button} type="submit" aria-disabled={sending}>
+                {sending ? "Knocking…" : "Let me in"}
+              </button>
+            </form>
+            <p className="l-small">
+              A real person picks who joins the demo. We only use your details
+              for that.
+            </p>
+          </>
+        )}
+      </main>
+      <footer>
+        <Link to="/legal/$page" params={{ page: "privacy" }}>
+          Privacy
+        </Link>
+        <Link to="/legal/$page" params={{ page: "terms" }}>
+          Terms
+        </Link>
+        <Link to="/legal/takedown">Report content</Link>
+      </footer>
+    </div>
   );
 }

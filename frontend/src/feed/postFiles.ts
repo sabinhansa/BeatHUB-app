@@ -1,6 +1,7 @@
 // A live post's private files. Links in a post are short lived, so a refused one is renewed exactly
 // once by reading the post again. A second refusal is a real failure, never a loop.
 import type { MediaRef, Post } from "@/src/contracts/m1";
+import { isOnDevice } from "@/src/media/deviceFiles";
 import { loadMedia, MediaFetchError } from "@/src/media/mediaCache";
 import type { MediaRequest } from "@/src/repositories/sandboxRepository";
 
@@ -36,6 +37,7 @@ async function withRenewal<Value>(post: Post, role: PostFileRole, deps: PostFile
 /** Fetches a post's file to this device. Rejects with a `MediaFetchError`, or the read error of the renewal. */
 export function loadPostFile(post: Post, role: PostFileRole, deps: PostFileDeps): Promise<string> {
   return withRenewal(post, role, deps, async (ref) => {
+    if (isOnDevice(ref.url)) return ref.url;
     const request = await deps.mediaRequest(ref);
     if (!request) throw new MediaFetchError("refused");
     return loadMedia(ref.path, request);
@@ -45,6 +47,7 @@ export function loadPostFile(post: Post, role: PostFileRole, deps: PostFileDeps)
 /** A link that a video player can stream from. The server checks it on every range the player asks for. */
 export function streamPostFile(post: Post, role: PostFileRole, deps: PostFileDeps): Promise<MediaRequest> {
   return withRenewal(post, role, deps, async (ref) => {
+    if (isOnDevice(ref.url)) return { uri: ref.url, headers: {} };
     const request = ref.url && !linkExpired(ref.url) ? await deps.mediaRequest(ref) : null;
     if (!request) throw new MediaFetchError("refused");
     return request;

@@ -112,7 +112,11 @@ describe("posting through the live adapter", () => {
     await expect(live({ code: "42501", message: "denied" }).repository.media!.postDemo(input)).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  test("without an ingest service the app can read but not post", () => {
-    expect(createLiveSandboxRepository({ client: {} as LiveClient, apiUrl: "https://api.example.test" }).media).toBeUndefined();
+  test("without an ingest service nothing is sent, and the person is told why", async () => {
+    const { media } = createLiveSandboxRepository({ client: {} as LiveClient, apiUrl: "https://api.example.test" });
+    const file = { uri: "file:///a.jpg", name: "a.jpg", mimeType: "image/jpeg", bytes: 1 };
+    const refused = await media!.upload({ id: "u1", kind: "avatar", file, options: {} }).catch((cause: unknown) => cause);
+    expect(refused).toMatchObject({ code: "not_ready" });
+    expect(uploadMessage(refused)).toMatch(/isn't switched on/);
   });
 });

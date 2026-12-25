@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Platform, RefreshControl, StyleSheet, ViewToken } from "react-native";
 import Animated, { SharedValue, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 
@@ -30,13 +30,15 @@ interface FeedPagerProps {
   refreshing?: boolean;
   /** Keeps the refresh spinner clear of the tabs. */
   refreshOffset?: number;
+  /** The post the viewer just made. The pager goes back to the top to show it. */
+  newPostId?: string;
 }
 
 // Full-height pager: one post per vertical swipe, never skipping, with the active post reported
 // for playback. Presentation only, so other screens can reuse it. Paging stays at 60 fps by
 // keeping a small render window (the active post and one either side), fixed item layout and
 // memoised cards; the gesture lock freezes paging while a hold is in progress.
-export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, selected = true, onRefresh, refreshing = false, refreshOffset = 0 }: FeedPagerProps) {
+export function FeedPager({ posts, height, renderPost, extraData, onActiveChange, onEndReached, selected = true, onRefresh, refreshing = false, refreshOffset = 0, newPostId }: FeedPagerProps) {
   const [locked, setLocked] = useState(false);
   const notify = useRef(onActiveChange);
   notify.current = onActiveChange;
@@ -56,6 +58,13 @@ export function FeedPager({ posts, height, renderPost, extraData, onActiveChange
 
   // Tapping Home on Home returns to the newest post.
   useScrollToTopOnTabPress(() => selected && listRef.current?.scrollToOffset({ offset: 0, animated: true }));
+
+  const shownPost = useRef(newPostId);
+  useEffect(() => {
+    if (!newPostId || shownPost.current === newPostId) return;
+    shownPost.current = newPostId;
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [newPostId]);
 
   const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => { scroll.value = event.contentOffset.y / height; }, [height]);

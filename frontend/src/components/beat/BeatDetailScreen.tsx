@@ -11,6 +11,7 @@ import { ProductChip } from "@/src/components/feed/ProductChip";
 import { useDetailPlayer } from "@/src/components/feed/useDetailPlayer";
 import { AppText, Button, ClampedTitle, Header, IconButton } from "@/src/components/ui";
 import type { Post } from "@/src/contracts/m1";
+import { isDevicePost } from "@/src/feed/postMedia";
 import { BeatInfo, useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { useStaggeredEntrance } from "@/src/motion";
 import type { Demo as LocalDemo, Listing } from "@/src/types";
@@ -82,8 +83,8 @@ export function BeatDetailScreen({ id, onBack, onRecord, onOpenDemo, onLicense, 
       onBack={onBack}
       onRecord={onRecord}
       onOpenDemo={onOpenDemo}
-      // Offline every beat has a sample listing. On a live session a beat may simply not be for sale.
-      onLicense={listing || !commerce ? onLicense : undefined}
+      // Offline every seeded beat has a sample listing. A real beat may simply not be for sale.
+      onLicense={listing || (!commerce && !(load.beat.post && isDevicePost(load.beat.post))) ? onLicense : undefined}
       onOpenProduct={onLicense}
       onOpenProfile={onOpenProfile}
     />

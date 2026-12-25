@@ -1,10 +1,11 @@
 import { createFixtureSandboxRepository, FixtureScenario } from "@/src/repositories/fixtureSandboxRepository";
+import { createDeviceMedia } from "@/src/repositories/deviceMedia";
 import type { SandboxRepository } from "@/src/repositories/sandboxRepository";
 
 export interface LiveEnv {
   url?: string;
   publishableKey?: string;
-  /** Origin of the ingest service that checks and converts uploads. Without it a live app can read but not post. */
+  /** Origin of the ingest service that checks and converts uploads. Without it a live app can read, and says so when someone posts. */
   ingestUrl?: string;
 }
 
@@ -42,5 +43,5 @@ export function selectSandboxRepository(
     });
   }
   if (source && source !== "fixture") throw new Error(`Unsupported BeatHUB data source: ${source}`);
-  return createFixtureSandboxRepository({ scenario });
+  return createFixtureSandboxRepository({ scenario, device: createDeviceMedia() });
 }

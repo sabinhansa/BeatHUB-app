@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { usePostFile } from "@/src/components/feed/usePostFile";
 import { AppText, Button } from "@/src/components/ui";
-import type { Post, VideoRef } from "@/src/contracts/m1";
+import type { Demo, Post, VideoRef } from "@/src/contracts/m1";
 import { createEmitter, PlaybackClock } from "@/src/feed/clock";
 import { loadPostFile, streamPostFile } from "@/src/feed/postFiles";
 import { postAsset, postDuration } from "@/src/feed/postMedia";
@@ -15,6 +15,9 @@ import { useSoundFade } from "@/src/feed/soundFade";
 import { usePostFileDeps } from "@/src/feed/useLivePreview";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
 import { color, spacing, veil } from "@/src/theme";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
+import { useBeatSound } from "@/src/media/useBeatSound";
+import { useTakePlayer } from "@/src/media/useTakePlayer";
 import { SHARED_SESSION } from "@/src/media/audioSession";
 import { duration, easing } from "@/src/motion";
 
@@ -47,6 +50,7 @@ export function PostMedia({ post, playing, artId, onClock, liveClock }: PostMedi
   const asset = postAsset(post);
   if (asset?.kind === "video") return <VideoMedia asset={asset} playing={playing} onClock={onClock} />;
   if (asset?.kind === "audio") return <AudioMedia asset={asset} playing={playing} artId={artId} onClock={onClock} />;
+  if (post.kind === "demo" && post.voiceOver) return <DeviceTakeMedia post={post} voiceOver={post.voiceOver} playing={playing} artId={artId} onClock={onClock} />;
   if (liveClock !== undefined && post.video) return <LiveVideoMedia post={post} video={post.video} playing={playing} onClock={onClock} />;
   if (liveClock !== undefined) return <LiveAudioMedia post={post} artId={artId} clock={liveClock} onClock={onClock} />;
   return <SimulatedMedia durationSec={postDuration(post)} playing={playing} artId={artId} onClock={onClock} />;
@@ -251,6 +255,47 @@ function LiveAudioMedia({ post, artId, clock, onClock }: { post: Post; artId: st
       ) : null}
     </>
   );
+}
+
+/** A take kept on this device: the voice and its beat play together here, the way the server would mix them. */
+function DeviceTakeMedia({ post, voiceOver, playing, artId, onClock }: { post: Demo; voiceOver: NonNullable<Demo["voiceOver"]>; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {
+  const { load } = useBeatInfo(post.beatId);
+  const { sound } = useBeatSound(voiceOver.withBeat && load.status === "ready" ? load.beat : undefined);
+  const { url, durationSec } = post.audio;
+  const voice = useCallback(async () => url, [url]);
+  const lead = Math.max(0, voiceOver.leadMs) / 1000;
+  const waiting = voiceOver.withBeat && (load.status === "loading" || sound.status === "loading");
+  const take = useTakePlayer({ voice, beat: sound.status === "ready" ? sound.source : null, leadMs: voiceOver.leadMs, durationSec: (durationSec ?? postDuration(post)) + lead });
+  const { elapsed, issue, playFrom, stop, total } = take;
+
+  const wanted = playing && !waiting && issue === null;
+  // It starts over at its end, like every other post. `elapsed` is back at zero only then.
+  const ended = wanted && !take.playing && elapsed === 0;
+  const at = useLatest(elapsed);
+  const sounding = useLatest(take.playing);
+  useEffect(() => {
+    if (!wanted) stop();
+    else if (!sounding.current) void playFrom(at.current);
+  }, [at, ended, playFrom, sounding, stop, wanted]);
+
+  const emitter = useMemo(() => createEmitter(), []);
+  useEffect(() => { emitter.emit(elapsed); }, [elapsed, emitter]);
+  const latest = useLatest({ wanted, playFrom });
+  const clock = useMemo<PlaybackClock>(() => ({
+    getDuration: () => total,
+    getTime: () => at.current,
+    subscribe: emitter.subscribe,
+    hold: stop,
+    seek: (timeSec) => {
+      emitter.emit(timeSec);
+      if (latest.current.wanted) void latest.current.playFrom(timeSec);
+    },
+  }), [at, emitter, latest, stop, total]);
+  useEffect(() => {
+    onClock?.(clock);
+    return () => onClock?.(null);
+  }, [clock, onClock]);
+  return <FeedArtwork id={artId} />;
 }
 
 function AudioMedia({ asset, playing, artId, onClock }: { asset: MediaAsset; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {

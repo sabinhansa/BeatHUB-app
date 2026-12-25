@@ -6,6 +6,7 @@ import { createExpoAudioEngine } from "@/src/feed/expoAudioEngine";
 import { createLivePreview, PreviewEngine, PreviewState } from "@/src/feed/livePreview";
 import { registerPlaybackStopper } from "@/src/feed/playback";
 import { loadPostFile, PostFileDeps } from "@/src/feed/postFiles";
+import { isDevicePost, soundsItself } from "@/src/feed/postMedia";
 import { useData } from "@/src/store/DataContext";
 
 /** Reads for a post's private files, with a stable identity. */
@@ -20,12 +21,14 @@ export function usePostFileDeps(): PostFileDeps {
 }
 
 /**
- * Plays the audible post's preview on a live session. `enabled` is false on fixtures, where bundled
- * media plays instead. A post with a video is silent here, because the video carries its own sound.
+ * Plays the audible post's own sound: every post on a live session, and posts made on this device in
+ * the offline demo. `enabled` is false where only bundled media can play. A post that sounds by itself
+ * (a video, or a take kept on this device) is silent here.
  * `next` is fetched ahead so that a swipe starts at once. The engine is injectable for tests.
  */
 export function useLivePreview(enabled: boolean, post: Post | null, { next = null, engine: injected }: { next?: Post | null; engine?: PreviewEngine } = {}) {
-  const { markPostRemoved } = useData();
+  const { markPostRemoved, sandboxAuth } = useData();
+  const live = sandboxAuth !== null;
   const deps = usePostFileDeps();
   const removed = useRef(markPostRemoved);
   removed.current = markPostRemoved;
@@ -45,7 +48,7 @@ export function useLivePreview(enabled: boolean, post: Post | null, { next = nul
   useEffect(() => (preview ? registerPlaybackStopper(() => { preview.stop(); engine?.release?.(); }) : undefined), [engine, preview]);
   useEffect(() => () => { preview?.stop(); engine?.release?.(); }, [engine, preview]);
 
-  const audible = post?.video ? null : post;
+  const audible = post && !soundsItself(post) && (live || isDevicePost(post)) ? post : null;
   const postRef = useRef(audible);
   postRef.current = audible;
   const postId = audible?.id ?? null;
@@ -56,7 +59,7 @@ export function useLivePreview(enabled: boolean, post: Post | null, { next = nul
   }, [preview, postId]);
 
   // Fetching ahead waits until the current post plays, so the two never compete for bandwidth.
-  const ahead = state.status === "playing" && next && !next.video ? next : null;
+  const ahead = state.status === "playing" && next && !soundsItself(next) && (live || isDevicePost(next)) ? next : null;
   const aheadRef = useRef(ahead);
   aheadRef.current = ahead;
   const aheadId = ahead?.id ?? null;

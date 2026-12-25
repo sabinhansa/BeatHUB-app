@@ -102,3 +102,25 @@ jest.mock("expo-file-system/legacy", () => {
   };
 });
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })) }));
+
+// iOS tells a Modal when its window is really gone, a moment after `visible` turns false. React
+// Native's own mock never does, and sheets wait for it before they open anything else.
+jest.mock("react-native/Libraries/Modal/Modal", () => {
+  const React = require("react");
+  const { default: Modal } = jest.requireActual("react-native/jest/mocks/Modal");
+  return {
+    __esModule: true,
+    default: function MockModal(props) {
+      const { visible = true } = props;
+      const shown = React.useRef(visible);
+      const latest = React.useRef(props);
+      latest.current = props;
+      React.useEffect(() => {
+        const dismissed = shown.current && !visible;
+        shown.current = visible;
+        if (dismissed) latest.current.onDismiss?.();
+      }, [visible]);
+      return React.createElement(Modal, props);
+    },
+  };
+});

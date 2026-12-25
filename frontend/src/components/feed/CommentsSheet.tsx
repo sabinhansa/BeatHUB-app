@@ -5,7 +5,6 @@ import {
   Animated,
   FlatList,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -18,6 +17,7 @@ import Reanimated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AnimatedIconSwap, AppText, ErrorState, LoadingState, PressableScale } from "@/src/components/ui";
+import { SheetModal } from "@/src/components/ui/SheetModal";
 import { useSheetMotion } from "@/src/components/ui/useSheetMotion";
 import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import type { Post } from "@/src/contracts/m1";
@@ -76,15 +76,15 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
     visible,
     height: sheetHeight,
     onClose,
-    onClosed: () => {
-      setDraft("");
-      setReplyTo(null);
-      setError(null);
-      onDismissed?.();
-    },
     activeOffsetY: 8,
     testID: "comments-sheet",
   });
+  const onGone = () => {
+    setDraft("");
+    setReplyTo(null);
+    setError(null);
+    onDismissed?.();
+  };
 
   const threads = useMemo(
     () => (post ? listComments(post.id, { creatorId: post.author.id }) : [])
@@ -155,11 +155,11 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
     }
   };
 
-  if (!mounted || !post) return null;
+  if (!post) return null;
 
   const title = total === 0 ? "Comments" : pluralize(total, "comment");
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+    <SheetModal open={mounted} onGone={onGone} onRequestClose={onClose}>
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrimOpacity }]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" testID="comments-sheet-scrim" />
@@ -265,6 +265,6 @@ export function CommentsSheet({ post, visible, onClose, onDismissed }: CommentsS
         {/* Inside this modal, because iOS can't open a second one next to it. */}
         <ReportSheet subject={reporting} visible={reportOpen} onClose={() => setReportOpen(false)} />
       </GestureHandlerRootView>
-    </Modal>
+    </SheetModal>
   );
 }

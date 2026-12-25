@@ -4,7 +4,7 @@ BeatHUB is one Expo app for creators. Since lane U (owner direction, Dec 2026) e
 
 ## Route map
 
-The app uses expo-router, so each file under `app/` is a route. To navigate, call the helpers in `src/navigation/routes.ts` (`ROUTES`, `roleHome`, `roleProfile`, `beatRoute`, `recordRoute`, `demoRoute`, `postRoute`, `beatEditorRoute`) instead of writing paths as string literals. `__tests__/routing.test.ts` fails if a screen hard-codes a retired path.
+The app uses expo-router, so each file under `app/` is a route. To navigate, call the helpers in `src/navigation/routes.ts` (`ROUTES`, `roleHome`, `roleProfile`, `beatRoute`, `recordRoute`, `demoRoute`, `postRoute`, `beatEditorRoute`, `newVideoRoute`) instead of writing paths as string literals. `__tests__/routing.test.ts` fails if a screen hard-codes a retired path.
 
 | Route | File | Screen | Owner (redesign) |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ The app uses expo-router, so each file under `app/` is a route. To navigate, cal
 | `/response/[id]` | `app/response/[id].tsx` | One response on one of your beats (moved from `/producer/response/[id]`). | Lane U |
 | `/beat/[id]` | `app/beat/[id].tsx` → `BeatDetailScreen` | Beat detail | Task 3A (done, issue 34) |
 | `/record` | `app/record/index.tsx` → `PickBeatScreen` | Pick a beat: the first step of Create > Record a demo. Saved beats first, then new ones, with search and a preview on each row. Picking replaces the route with `/record/[id]`. | Look |
+| `/new-video` | `app/new-video.tsx` → `VideoFlow` | [Post a video](media-pipeline.md#posting-a-video). `beatId` starts it with a beat. A task without swipe back, so a video in progress is not lost. | Video |
 | `/record/[id]` | `app/record/[id].tsx` → `RecordScreen` | Record on this beat | Task 3A (done, issue 34) |
 | `/demo/[id]` | `app/demo/[id].tsx` → `DemoDetailScreen` | Demo detail | Task 3A (done, issue 34) |
 | `/admin` | `app/admin.tsx` | Beta Review: tester-flagged local queue, producer only | Task 3B |

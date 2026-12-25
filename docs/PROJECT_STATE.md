@@ -12,6 +12,8 @@ Pages, tabs and sheets share one set of movements, and posts fade their sound in
 
 Uploads, recording and playback are real on a live session: beats, videos, covers, profile photos and takes recorded over a beat. Paid files stay in a private bucket. Verified on the local stack and in a browser, not on a phone or the hosted project. See [Media pipeline](media-pipeline.md).
 
+Videos have their own flow: film or pick, trim, mix in and tag a beat, write on it, choose a cover, link a product, post or keep a draft. Checked locally and in a browser. It needs a new app build for the camera, and its migration (`20261225100000_video_posts_v1.sql`) is not online. See [Posting a video](media-pipeline.md#posting-a-video).
+
 The offline demo now posts the real files people pick and keeps them on the device. The photo library opens from every menu; that fix has not run on an iPhone yet.
 
 Profiles, posts and the Shop have a database, demo data and a live connection in the app, with the offline demo unchanged. `playground verify`, the live integration test and a browser walkthrough of sign-in, Shop, listing, seller and own profile passed against a local Supabase. The schema is also online in the [hosted project](hosted-supabase.md), where a first person signed up from the iPhone app. Preview sound on a phone is unverified. See the [core catalog](core-catalog.md).

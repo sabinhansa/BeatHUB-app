@@ -5,6 +5,7 @@ import { StyleProp, View, ViewStyle } from "react-native";
 import { Button } from "@/src/components/ui";
 import { useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { recordRoute } from "@/src/navigation/routes";
+import { color } from "@/src/theme";
 import type { Listing } from "@/src/types/shop";
 
 /** Opens the recorder on a listing's beat. Nothing shows when the listing has no beat to record over. */
@@ -20,7 +21,7 @@ function Recordable({ beatId, label, testID, style }: { beatId: string; label: s
   if (load.status !== "ready") return null;
   return (
     <View style={style}>
-      <Button label={label} variant="secondary" icon="mic" fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID={testID} />
+      <Button label={label} variant="secondary" icon="mic" iconColor={color.record} fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID={testID} />
     </View>
   );
 }

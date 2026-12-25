@@ -41,7 +41,7 @@ export function CartSheet({ visible, onClose }: { visible: boolean; onClose: () 
             })}
             {totals.dealHints.map((h) => (
               <View key={h.producerId} style={styles.hint}>
-                <Ionicons name="pricetag-outline" size={16} color={color.primary} />
+                <Ionicons name="pricetag-outline" size={16} color={color.keep} />
                 <AppText variant="meta" tone="secondary" style={styles.flex}>
                   Add {h.needed} more from {h.producerName} and one is free.
                 </AppText>

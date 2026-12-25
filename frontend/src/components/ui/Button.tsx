@@ -6,7 +6,7 @@ import { PressableScale } from "@/src/components/ui/PressableScale";
 import { AnimatedIconSwap } from "@/src/components/ui/AnimatedIconSwap";
 import { color, layout, radius, spacing, textStyles } from "@/src/theme";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "link" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "link" | "danger" | "money" | "record";
 /** `lg` is a legacy alias of `md` (40 dp); nothing in the app is taller. */
 export type ButtonSize = "sm" | "md" | "lg";
 
@@ -18,6 +18,8 @@ export interface ButtonProps {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Puts the icon after the label (for "Continue →" style actions). */
   iconAfter?: boolean;
+  /** Tints the icon alone, such as the coral mic on a quiet Record button. */
+  iconColor?: string;
   fullWidth?: boolean;
   loading?: boolean;
   disabled?: boolean;
@@ -35,12 +37,15 @@ const FG: Record<ButtonVariant, string> = {
   ghost: color.text,
   link: color.primary,
   danger: color.error,
+  money: color.onPrimary,
+  record: color.onPrimary,
 };
 
 /**
  * Compact TikTok-style pill. `primary` is the volt main action (one per screen), `secondary` a
  * quiet filled pill with no outline, `ghost` plain text, `link` plain volt text (a lone text
- * action) and `danger` plain error-pink text.
+ * action) and `danger` plain error text.
+ * `money` (buying and paying) and `record` are the two accented main actions.
  * Heights: `md` 40 dp, `sm` 32 dp (`lg` is a legacy alias of `md`). Vertical hit slop lifts every
  * size to the 44 dp touch target.
  */
@@ -51,6 +56,7 @@ export function Button({
   size = "md",
   icon,
   iconAfter = false,
+  iconColor,
   fullWidth = false,
   loading = false,
   disabled = false,
@@ -68,7 +74,7 @@ export function Button({
     if (inactive) return;
     onPress?.();
   };
-  const iconNode = icon ? <AnimatedIconSwap icon={icon} size={layout.iconSizeSm} color={fg} /> : null;
+  const iconNode = icon ? <AnimatedIconSwap icon={icon} size={layout.iconSizeSm} color={iconColor ?? fg} /> : null;
 
   return (
     <PressableScale
@@ -80,7 +86,7 @@ export function Button({
       onPress={handle}
       onPressIn={onPressIn}
       disabled={inactive}
-      haptics={variant === "primary" ? "light" : "none"}
+      haptics={variant === "primary" || variant === "money" || variant === "record" ? "light" : "none"}
       pressedScale={pressedScale}
       hitSlop={{ top: slop, bottom: slop }}
       style={[
@@ -113,6 +119,8 @@ const VARIANT: Record<ButtonVariant, ViewStyle> = {
   ghost: { backgroundColor: color.transparent },
   link: { backgroundColor: color.transparent },
   danger: { backgroundColor: color.transparent },
+  money: { backgroundColor: color.money },
+  record: { backgroundColor: color.record },
 };
 
 const styles = StyleSheet.create({

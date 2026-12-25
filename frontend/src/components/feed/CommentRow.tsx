@@ -115,7 +115,7 @@ export const CommentRow = memo(function CommentRow({ comment, reply, index, onLi
         <Reanimated.View style={heartPulse}>
           <AnimatedIconSwap
             icon={comment.liked ? "heart" : "heart-outline"}
-            color={comment.liked ? color.primary : color.outline}
+            color={comment.liked ? color.like : color.outline}
             size={18}
           />
         </Reanimated.View>
@@ -139,5 +139,5 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginTop: 2 },
   replyAction: { ...weight.semibold },
   like: { width: hit.min, minHeight: hit.min, alignItems: "center", justifyContent: "flex-start", paddingTop: spacing.xs, gap: 2 },
-  likedCount: { color: color.primary },
+  likedCount: { color: color.like },
 });

@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Animated, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SheetModal } from "@/src/components/ui/SheetModal";
 import { StaggerScope } from "@/src/components/ui/StaggerItem";
 import { useSheetMotion } from "@/src/components/ui/useSheetMotion";
 import { color, layout, radius, spacing } from "@/src/theme";
@@ -11,7 +12,10 @@ export interface ModalSheetProps {
   visible: boolean;
   /** Swipe down, scrim tap, the handle's Close action, system Back or the screen-reader escape. */
   onRequestClose: () => void;
-  /** Runs once the sheet has fully gone. Return focus to whatever opened it here. */
+  /**
+   * Runs once the sheet has fully gone. Return focus to whatever opened it here. Open anything native
+   * (photos, camera, files, share) from here too, never from a row's press: see `SheetModal`.
+   */
   onDismissed?: () => void;
   /** Accessible name of the sheet. */
   label: string;
@@ -32,12 +36,10 @@ const HANDLE_SLOP = (layout.minTouch - HANDLE_HEIGHT) / 2;
 export function ModalSheet({ visible, onRequestClose, onDismissed, label, children, testID = "modal-sheet" }: ModalSheetProps) {
   const insets = useSafeAreaInsets();
   const [sheetHeight, setSheetHeight] = useState(480);
-  const { mounted, pan, translateY, scrimOpacity } = useSheetMotion({ visible, height: sheetHeight, onClose: onRequestClose, onClosed: () => onDismissed?.(), testID });
-
-  if (!mounted) return null;
+  const { mounted, pan, translateY, scrimOpacity } = useSheetMotion({ visible, height: sheetHeight, onClose: onRequestClose, testID });
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onRequestClose}>
+    <SheetModal open={mounted} onGone={onDismissed} onRequestClose={onRequestClose}>
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: scrimOpacity }]}>
           <Pressable
@@ -71,7 +73,7 @@ export function ModalSheet({ visible, onRequestClose, onDismissed, label, childr
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>
-    </Modal>
+    </SheetModal>
   );
 }
 

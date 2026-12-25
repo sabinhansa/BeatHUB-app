@@ -8,6 +8,10 @@ export interface LocalFile {
   mimeType: string;
   /** Null when the picker did not say. */
   bytes: number | null;
+  /** What a photo or video picker said about it. */
+  durationSec?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 const AUDIO_TYPES: Record<string, string> = {
@@ -47,30 +51,53 @@ export async function pickSound({ zip = false }: { zip?: boolean } = {}): Promis
   return { uri: asset.uri, name: asset.name, mimeType: mimeOf(asset.name, asset.mimeType), bytes: asset.size ?? null };
 }
 
-/** Thrown when the person has not allowed photos, so the screen can point to Settings. */
-export class PhotosDeniedError extends Error {
-  constructor() {
-    super("photos permission denied");
-    this.name = "PhotosDeniedError";
-  }
-}
-
 async function pickFromLibrary(options: ImagePicker.ImagePickerOptions): Promise<ImagePicker.ImagePickerAsset | null> {
   const result = await ImagePicker.launchImageLibraryAsync(options);
   return result.canceled ? null : result.assets?.[0] ?? null;
 }
 
+const sizeOf = ({ duration, width, height }: ImagePicker.ImagePickerAsset) => ({
+  durationSec: duration ? duration / 1000 : null,
+  width: width || null,
+  height: height || null,
+});
+
 const libraryName = (asset: ImagePicker.ImagePickerAsset, extension: string) => asset.fileName ?? `library.${extension}`;
+
+const SQUARE: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 };
+
+/** A profile photo from the library, cropped square. */
+export async function pickPhoto(): Promise<LocalFile | null> {
+  const asset = await pickFromLibrary(SQUARE);
+  return asset && imageFile(asset);
+}
+
+/** Thrown when the camera is not allowed. `blocked` means only Settings can change that. */
+export class CameraDeniedError extends Error {
+  constructor(readonly blocked: boolean) {
+    super("camera permission denied");
+    this.name = "CameraDeniedError";
+  }
+}
+
+/** A profile photo from the camera, cropped square. Asks for the camera first. */
+export async function takePhoto(): Promise<LocalFile | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) throw new CameraDeniedError(!permission.canAskAgain);
+  const result = await ImagePicker.launchCameraAsync(SQUARE);
+  const asset = result.canceled ? null : result.assets?.[0];
+  return asset ? imageFile(asset) : null;
+}
 
 /** `quality` below 1 makes iOS convert HEIC photos to JPEG, which is what the server accepts. */
 export async function pickCover(): Promise<LocalFile | null> {
-  const asset = await pickFromLibrary({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
+  const asset = await pickFromLibrary({ ...SQUARE, quality: 0.9 });
   return asset && imageFile(asset);
 }
 
 export function imageFile(asset: ImagePicker.ImagePickerAsset): LocalFile {
   const png = asset.mimeType === "image/png";
-  return { uri: asset.uri, name: libraryName(asset, png ? "png" : "jpg"), mimeType: png ? "image/png" : "image/jpeg", bytes: asset.fileSize ?? null };
+  return { uri: asset.uri, name: libraryName(asset, png ? "png" : "jpg"), mimeType: png ? "image/png" : "image/jpeg", bytes: asset.fileSize ?? null, ...sizeOf(asset) };
 }
 
 /** A picked photo when only its address was kept. */
@@ -91,7 +118,7 @@ export async function pickVideo(): Promise<LocalFile | null> {
   });
   if (!asset) return null;
   const quicktime = asset.mimeType === "video/quicktime" || extensionOf(asset.uri) === "mov";
-  return { uri: asset.uri, name: libraryName(asset, quicktime ? "mov" : "mp4"), mimeType: quicktime ? "video/quicktime" : "video/mp4", bytes: asset.fileSize ?? null };
+  return { uri: asset.uri, name: libraryName(asset, quicktime ? "mov" : "mp4"), mimeType: quicktime ? "video/quicktime" : "video/mp4", bytes: asset.fileSize ?? null, ...sizeOf(asset) };
 }
 
 /** "3.2 MB" */

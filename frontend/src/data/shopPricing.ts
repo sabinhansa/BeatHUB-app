@@ -2,6 +2,7 @@
 // Defaults follow common beat-store conventions (BeatStars, Airbit): MP3 lease, WAV lease,
 // trackout with stems, unlimited and exclusive, each widening the usage terms.
 import { AUDIO, type MediaAsset, mediaById } from "@/src/media/catalog";
+import { currentUri, isOnDevice } from "@/src/media/deviceFiles";
 import type {
   BulkDeal,
   CartItem,
@@ -271,6 +272,10 @@ export function audioIdFor(listingId: string): string {
 export function audioFor(listing: Pick<Listing, "id" | "type" | "audioId" | "preview">): MediaAsset | undefined {
   if (listing.type === "service") return undefined;
   if (listing.preview === null) return undefined;
+  if (listing.preview && isOnDevice(listing.preview.url)) {
+    const uri = currentUri(listing.preview.url);
+    return { id: `device_${listing.id}`, kind: "audio", source: { uri }, durationSec: listing.preview.durationSec ?? DEFAULT_PREVIEW_LENGTH, original: listing.preview.path };
+  }
   if (listing.preview) {
     return { id: `remote_${listing.id}`, kind: "audio", source: 0, remoteId: listing.id, durationSec: listing.preview.durationSec ?? DEFAULT_PREVIEW_LENGTH, original: listing.preview.path };
   }

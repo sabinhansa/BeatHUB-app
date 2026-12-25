@@ -1,15 +1,13 @@
 import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { RouteRecovery } from "@/src/components/navigation/RouteRecovery";
-import { ARTWORK_LOOKS } from "@/src/components/feed/FeedArtwork";
 import { UploadBar } from "@/src/components/media/UploadBar";
 import { BeatFiles, BeatMediaFields, NO_FILES } from "@/src/components/producer/BeatMediaFields";
 import { usePostBeat } from "@/src/components/producer/usePostBeat";
-import { BeatThumb, COVER_PREFIX } from "@/src/components/producer/BeatThumb";
 import { FormField } from "@/src/components/producer/FormField";
 import { RightsFields } from "@/src/components/safety/RightsFields";
 import { LicenseEditor, LicenseOptions } from "@/src/components/shop/LicenseEditor";
@@ -23,16 +21,10 @@ import { EMPTY_RIGHTS, rightsIssue, toDeclaration } from "@/src/safety/rights";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { BeatDraftInput } from "@/src/types";
-import { color, layout, radius, spacing } from "@/src/theme";
+import { color, layout, spacing } from "@/src/theme";
 import { BeatValidationErrors, validateBeatDraft } from "@/src/validation/beat";
 
 const GENRES = ["Trap", "Drill", "R&B", "Pop", "Rage", "Afrobeats", "Boom Bap", "Hyperpop"];
-const PREVIEW_PREFIX = "bundled://preview/";
-export const PREVIEW_LOOPS = [
-  { id: "night-drive", label: "Night drive" },
-  { id: "slow-burn", label: "Slow burn" },
-  { id: "hard-808", label: "Hard 808" },
-] as const;
 const EMPTY_FORM: BeatDraftInput = {
   title: "", genre: "", mood: "", bpm: "", key: "", tags: "", description: "", price: "",
   licenseType: "Premium Lease", coverAdded: false, audioAdded: false, rightsConfirmed: false,
@@ -76,7 +68,6 @@ export default function BeatEditor() {
     });
   }, [existing]);
 
-  // Live sessions upload the beat's real files and post it. Fixtures keep bundled stand-ins.
   const poster = usePostBeat();
   const [files, setFiles] = useState<BeatFiles>(NO_FILES);
   const [selling, setSelling] = useState(false);
@@ -129,9 +120,6 @@ export default function BeatEditor() {
   const posting = poster.progress !== null;
   const priceIssue = selling ? validateTiers(tiers)[0] : undefined;
 
-  const coverIndex = form.coverUrl?.startsWith(COVER_PREFIX) ? Number(form.coverUrl.slice(COVER_PREFIX.length)) : -1;
-  const previewId = form.previewUrl?.startsWith(PREVIEW_PREFIX) ? form.previewUrl.slice(PREVIEW_PREFIX.length) : "";
-
   return (
     <SafeArea style={styles.root} edges={["top", "bottom"]} testID="beat-editor">
       <Header title={existing ? "Edit beat" : "New beat"} onBack={back} />
@@ -157,59 +145,11 @@ export default function BeatEditor() {
         <FormField label="Tags" value={form.tags} onChange={(value) => update("tags", value)} placeholder="808 nightdrive hard" testID="editor-tags" />
 
         <AppText variant="heading" style={styles.sectionHead}>Sound and cover</AppText>
-        {poster.available ? (
-          <>
-            <BeatMediaFields value={files} onChange={(next) => { setFiles((current) => ({ ...current, ...next })); if (next.sound) setErrors((current) => ({ ...current, audioAdded: undefined })); }} disabled={posting} error={errors.audioAdded && "Add your beat first."} />
-            <FormField label="Caption" value={form.description} onChange={(value) => update("description", value)} placeholder="Say something about it" multiline maxLength={500} testID="editor-caption" />
-            <Toggle label="Sell it in the Shop" hint="Pick the licenses people can buy" value={selling} onChange={setSelling} disabled={posting} testID="editor-sell" />
-            {selling ? <LicenseEditor tiers={tiers} onChange={setTiers} options={licenseOptions} onOptionsChange={setLicenseOptions} /> : null}
-            <RightsFields value={rights} onChange={(next) => { setRights(next); setRightsError(null); }} disabled={posting} error={rightsError} testID="editor-rights" />
-          </>
-        ) : (
-          <>
-          <View style={styles.group}>
-            <AppText variant="meta" tone="secondary">Cover</AppText>
-            <FadeScroll contentContainerStyle={styles.covers} accessibilityRole="radiogroup" accessibilityLabel="Cover">
-              {ARTWORK_LOOKS.map((look, index) => (
-                <Pressable
-                  key={index}
-                  onPress={() => setForm((current) => ({ ...current, coverAdded: true, coverUrl: `${COVER_PREFIX}${index}` }))}
-                  accessibilityRole="radio"
-                  accessibilityLabel={`Cover ${index + 1}`}
-                  accessibilityState={{ checked: coverIndex === index }}
-                  style={[styles.cover, coverIndex === index && styles.coverOn]}
-                  testID={`editor-cover-${index}`}
-                >
-                  <BeatThumb look={look} size={44} />
-                </Pressable>
-              ))}
-            </FadeScroll>
-          </View>
-
-          <View style={styles.group}>
-            <AppText variant="meta" tone="secondary">Preview</AppText>
-            <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Preview">
-              {PREVIEW_LOOPS.map((loop) => (
-                <Chip
-                  key={loop.id}
-                  label={loop.label}
-                  icon={previewId === loop.id ? "checkmark" : "musical-note-outline"}
-                  role="radio"
-                  selected={previewId === loop.id}
-                  onPress={() => setForm((current) => ({ ...current, audioAdded: true, previewUrl: `${PREVIEW_PREFIX}${loop.id}` }))}
-                  testID={`editor-preview-${loop.id}`}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.pricing} testID="editor-pricing">
-            <AppText variant="heading">Pricing and licenses</AppText>
-            <AppText variant="caption" tone="secondary" style={styles.pricingText}>Pick the licenses people can buy when this beat goes on sale in the Shop.</AppText>
-            <LicenseEditor tiers={tiers} onChange={setTiers} options={licenseOptions} onOptionsChange={setLicenseOptions} />
-          </View>
-          </>
-        )}
+        <BeatMediaFields value={files} onChange={(next) => { setFiles((current) => ({ ...current, ...next })); if (next.sound) setErrors((current) => ({ ...current, audioAdded: undefined })); }} disabled={posting} error={errors.audioAdded && "Add your beat first."} />
+        <FormField label="Caption" value={form.description} onChange={(value) => update("description", value)} placeholder="Say something about it" multiline maxLength={500} testID="editor-caption" />
+        <Toggle label="Sell it in the Shop" hint="Pick the licenses people can buy" value={selling} onChange={setSelling} disabled={posting} testID="editor-sell" />
+        {selling ? <LicenseEditor tiers={tiers} onChange={setTiers} options={licenseOptions} onOptionsChange={setLicenseOptions} /> : null}
+        <RightsFields value={rights} onChange={(next) => { setRights(next); setRightsError(null); }} disabled={posting} error={rightsError} testID="editor-rights" />
 
         {failed ? (
           <View accessibilityRole="alert" testID="editor-save-error">
@@ -218,16 +158,10 @@ export default function BeatEditor() {
         ) : null}
       </KeyboardAwareScrollView>
       <FooterBar style={styles.footer}>
-        {poster.available ? (
-          <>
-            {poster.progress === null ? null : <UploadBar progress={poster.progress} testID="editor-progress" />}
-            {poster.error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="editor-post-error">{poster.error}</AppText> : null}
-            <Button label={poster.error ? "Try again" : "Post beat"} icon="send" fullWidth loading={posting} disabled={Boolean(priceIssue) || saving} onPress={() => void post()} testID="editor-post" />
-            <Button label="Save details as a draft" variant="ghost" fullWidth loading={saving} disabled={posting} onPress={() => void save()} testID="editor-save" />
-          </>
-        ) : (
-          <Button label="Save beat draft" icon="save-outline" fullWidth loading={saving} onPress={() => void save()} testID="editor-save" />
-        )}
+        {poster.progress === null ? null : <UploadBar progress={poster.progress} testID="editor-progress" />}
+        {poster.error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="editor-post-error">{poster.error}</AppText> : null}
+        <Button label={poster.error ? "Try again" : "Post beat"} icon="send" fullWidth loading={posting} disabled={Boolean(priceIssue) || saving} onPress={() => void post()} testID="editor-post" />
+        <Button label="Save details as a draft" variant="ghost" fullWidth loading={saving} disabled={posting} onPress={() => void save()} testID="editor-save" />
       </FooterBar>
     </SafeArea>
   );
@@ -240,12 +174,6 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   group: { gap: spacing.xs },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  covers: { flexDirection: "row", gap: spacing.sm },
-  cover: { padding: 2, borderRadius: 10, borderWidth: 2, borderColor: color.transparent, minWidth: layout.minTouch, minHeight: layout.minTouch },
-  coverOn: { borderColor: color.primary },
   sectionHead: { marginTop: spacing.lg },
-  pricing: { gap: spacing.md, marginTop: spacing.lg },
-  pricingSlot: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: color.panel },
-  pricingText: { flex: 1 },
   footer: { paddingHorizontal: layout.gutter, paddingTop: spacing.sm, paddingBottom: spacing.sm, gap: spacing.xs },
 });

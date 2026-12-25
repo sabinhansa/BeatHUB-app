@@ -2,7 +2,7 @@ import type { AudioSource } from "expo-audio";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { loadPostFile } from "@/src/feed/postFiles";
-import { postAsset } from "@/src/feed/postMedia";
+import { hasOwnFiles, postAsset } from "@/src/feed/postMedia";
 import { usePostFileDeps } from "@/src/feed/useLivePreview";
 import type { BeatInfo } from "@/src/hooks/useBeatInfo";
 import { cachedMedia } from "@/src/media/mediaCache";
@@ -24,7 +24,7 @@ export function useBeatSound(beat: Pick<BeatInfo, "post" | "durationSec"> | unde
   const deps = usePostFileDeps();
   const post = beat?.post;
   const asset = post && postAsset(post);
-  const remote = !asset && sandboxAuth !== null ? post : undefined;
+  const remote = post && hasOwnFiles(post, sandboxAuth !== null) ? post : undefined;
   const latest = useRef(remote);
   latest.current = remote;
   const path = remote?.audio.path;

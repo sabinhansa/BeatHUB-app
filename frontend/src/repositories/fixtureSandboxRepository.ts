@@ -1,5 +1,6 @@
 import type { ErrorCode, Lane, Page, PageOptions, Post, Session } from "@/src/contracts/m1";
 import { FIXTURE_BEATS, FIXTURE_DEMOS, FIXTURE_KAIYO_POSTS, FIXTURE_PROFILES, FIXTURE_VIEWER_STATE } from "@/src/data/sandboxFixtures";
+import type { DeviceMedia } from "@/src/repositories/deviceMedia";
 import { DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, SandboxRepository, SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
 
 export type FixtureScenario =
@@ -13,6 +14,8 @@ export interface FixtureOptions {
   posts?: Post[];
   /** Number of upcoming reads that fail with a retryable network error. */
   failNext?: number;
+  /** Keeps what the person posts on this device, on top of the seeded posts. */
+  device?: DeviceMedia;
 }
 
 export interface FixtureSandboxRepository extends SandboxRepository {
@@ -30,8 +33,9 @@ function decodeCursor(cursor: string): { createdAt: string; id: string } {
 const newestFirst = (a: Post, b: Post) => (a.createdAt === b.createdAt ? (a.id < b.id ? 1 : -1) : a.createdAt < b.createdAt ? 1 : -1);
 
 export function createFixtureSandboxRepository(options: FixtureOptions): FixtureSandboxRepository {
-  const { scenario } = options;
-  const source = (options.posts ?? [...FIXTURE_BEATS, ...FIXTURE_DEMOS, ...FIXTURE_KAIYO_POSTS]).slice().sort(newestFirst);
+  const { scenario, device } = options;
+  const seeded = (options.posts ?? [...FIXTURE_BEATS, ...FIXTURE_DEMOS, ...FIXTURE_KAIYO_POSTS]).slice().sort(newestFirst);
+  const everything = async () => (device ? [...await device.posts(), ...seeded].sort(newestFirst) : seeded);
   let pendingFailures = options.failNext ?? 0;
 
   const profile = scenario.kind === "tester" ? FIXTURE_PROFILES.find((item) => item.id === scenario.profileId) : undefined;
@@ -52,7 +56,7 @@ export function createFixtureSandboxRepository(options: FixtureOptions): Fixture
   };
 
   // Only the caller's own viewer flags are visible; counts stay server-derived.
-  const present = (post: Post, viewerId: string): Post => {
+  const present = (post: Post, viewerId: string, source: Post[]): Post => {
     const demos = post.kind === "beat" ? source.filter((item) => item.kind === "demo" && item.beatId === post.id).length : post.counts.demos;
     return {
       ...post,
@@ -62,7 +66,7 @@ export function createFixtureSandboxRepository(options: FixtureOptions): Fixture
     };
   };
 
-  const paged = (viewerId: string, posts: Post[], { cursor, limit = DEFAULT_PAGE_LIMIT }: PageOptions = {}): Page<Post> => {
+  const paged = (viewerId: string, source: Post[], posts: Post[], { cursor, limit = DEFAULT_PAGE_LIMIT }: PageOptions = {}): Page<Post> => {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_LIMIT) throw new SandboxRepositoryError("not_found");
     let rest = posts;
     if (cursor) {
@@ -71,27 +75,31 @@ export function createFixtureSandboxRepository(options: FixtureOptions): Fixture
     }
     const items = rest.slice(0, limit);
     const nextCursor = rest.length > limit ? encodeCursor(items[items.length - 1]) : null;
-    return { items: items.map((post) => present(post, viewerId)), nextCursor };
+    return { items: items.map((post) => present(post, viewerId, source)), nextCursor };
   };
 
   return {
+    media: device,
     failNext: (count) => { pendingFailures = count; },
     async getSession() { return session; },
     async listPosts(lane: Lane, opts) {
       const viewerId = authorize();
       const kind = lane === "beats" ? "beat" : lane === "demos" ? "demo" : null;
-      return paged(viewerId, kind ? source.filter((post) => post.kind === kind) : source, opts);
+      const source = await everything();
+      return paged(viewerId, source, kind ? source.filter((post) => post.kind === kind) : source, opts);
     },
     async getPost(id) {
       const viewerId = authorize();
+      const source = await everything();
       const post = source.find((item) => item.id === id);
       if (!post) throw new SandboxRepositoryError("not_found");
-      return present(post, viewerId);
+      return present(post, viewerId, source);
     },
     async listDemosForBeat(beatId, opts) {
       const viewerId = authorize();
+      const source = await everything();
       if (!source.some((item) => item.id === beatId && item.kind === "beat")) throw new SandboxRepositoryError("not_found");
-      return paged(viewerId, source.filter((post) => post.kind === "demo" && post.beatId === beatId), opts);
+      return paged(viewerId, source, source.filter((post) => post.kind === "demo" && post.beatId === beatId), opts);
     },
   };
 }

@@ -69,6 +69,7 @@ export function usePostBeat() {
         } satisfies ListingDraft);
         const { id } = await publishListing(listing.current);
         await declareListingRights(id, rights);
+        await media.linkListing(posted.current.id, id);
       }
       return posted.current;
     } catch (cause) {

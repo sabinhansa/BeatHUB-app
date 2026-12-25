@@ -104,8 +104,8 @@ export function addTag(caption: string, tag: string): string {
   return next.length > MAX_CAPTION ? caption : next;
 }
 
-/** Keeps a text clear of the lane labels above and of the caption and buttons below. */
-export function placeOverlay(x: number, y: number): { x: number; y: number } {
+/** Keeps a text inside the picture, clear of the lane labels above and of the caption and buttons below. `width` is the text's own share of the picture. */
+export function placeOverlay(x: number, y: number, width = 0): { x: number; y: number } {
   const round = (value: number) => Math.round(value * 1000) / 1000;
-  return { x: round(between(x, 0.1, 0.9)), y: round(between(y, 0.14, 0.66)) };
+  return { x: round(between(x, Math.min(0.5, width / 2 + 0.02), Math.max(0.5, 0.98 - width / 2))), y: round(between(y, 0.14, 0.66)) };
 }

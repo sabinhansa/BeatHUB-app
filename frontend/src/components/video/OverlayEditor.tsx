@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
@@ -29,17 +29,20 @@ export function OverlayEditor({ overlays, size, ...rest }: OverlayEditorProps) {
 }
 
 function Movable({ overlay, index, size, selected, onSelect, onMove }: Omit<OverlayEditorProps, "overlays"> & { overlay: VideoOverlay; index: number }) {
-  const latest = useRef({ overlay, size, onSelect, onMove, index });
-  latest.current = { overlay, size, onSelect, onMove, index };
+  const [width, setWidth] = useState(0);
+  const share = width / size.width;
+  const latest = useRef({ overlay, size, onSelect, onMove, index, share });
+  latest.current = { overlay, size, onSelect, onMove, index, share };
+  // Not a plain variable: gesture callbacks are compiled apart and each would keep its own copy.
+  const from = useRef(overlay);
   const gesture = useMemo(() => {
-    let from = { x: 0, y: 0 };
     const drag = Gesture.Pan()
       .runOnJS(true)
       .minDistance(4)
-      .onBegin(() => { from = latest.current.overlay; })
+      .onBegin(() => { from.current = latest.current.overlay; })
       .onUpdate((event) => {
         const now = latest.current;
-        const next = placeOverlay(from.x + event.translationX / now.size.width, from.y + event.translationY / now.size.height);
+        const next = placeOverlay(from.current.x + event.translationX / now.size.width, from.current.y + event.translationY / now.size.height, now.share);
         now.onMove(now.index, next.x, next.y);
       });
     const tap = Gesture.Tap().runOnJS(true).onEnd((_event, success) => { if (success) latest.current.onSelect(latest.current.index); });
@@ -51,6 +54,7 @@ function Movable({ overlay, index, size, selected, onSelect, onMove }: Omit<Over
         <View
           style={[styles.box, selected === index && styles.selected]}
           collapsable={false}
+          onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
           accessible
           accessibilityRole="button"
           accessibilityLabel={`Text: ${overlay.text}`}
@@ -59,7 +63,7 @@ function Movable({ overlay, index, size, selected, onSelect, onMove }: Omit<Over
           onAccessibilityAction={({ nativeEvent }) => {
             const by = MOVES[nativeEvent.actionName];
             if (!by) return onSelect(index);
-            const next = placeOverlay(overlay.x + by[0], overlay.y + by[1]);
+            const next = placeOverlay(overlay.x + by[0], overlay.y + by[1], share);
             return onMove(index, next.x, next.y);
           }}
           testID={`video-overlay-${index}`}

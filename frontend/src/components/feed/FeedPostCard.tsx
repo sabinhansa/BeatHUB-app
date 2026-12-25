@@ -408,7 +408,7 @@ function FeedPostCardBase({
           ) : null}
 
           {/* A listing of this very beat already names it. */}
-          {parentBeat && !(product && product.id === parentBeat.productId) ? (
+          {parentBeat && !(product?.type === "beat" && product.id === parentBeat.productId) ? (
             <Animated.View style={settleProduct}>
               <BeatTag beat={parentBeat} onPress={onOpenBeat ? (beat) => onOpenBeat(beat.id) : undefined} testID={`feed-beat-${post.id}`} />
             </Animated.View>

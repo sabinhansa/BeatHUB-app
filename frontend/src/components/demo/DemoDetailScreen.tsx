@@ -168,7 +168,7 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
           <Animated.View style={artistIn}><CreatorLine name={artist.name} handle={artist.handle} photo={artist.photo} onPress={artist.id && onOpenProfile ? () => onOpenProfile(artist.id!) : undefined} /></Animated.View>
           <Animated.View style={[styles.links, sourceIn]}>
             {chip ? <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" /> : null}
-            {beatId && !(chip && chip.id === beat?.productId) && !(chip && !post?.video) ? (
+            {beatId && !(chip?.type === "beat" && chip.id === beat?.productId) && !(chip && !post?.video) ? (
               <SourceBeat beat={beat} beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
             ) : null}
           </Animated.View>

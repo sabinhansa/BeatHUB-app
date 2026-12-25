@@ -276,7 +276,7 @@ function Filming({ camera, active, beat, sound, onRetrySound, onClip, top, issue
   }
 
   const tools: SideTool[] = [
-    { key: "flip", icon: "camera-reverse-outline", label: "Flip", name: front ? "Use the back camera" : "Use the front camera", onPress: () => { setReady(false); setFront(!front); setLight(false); } },
+    { key: "flip", icon: "camera-reverse-outline", label: "Flip", name: front ? "Use the back camera" : "Use the front camera", onPress: () => { setFront(!front); setLight(false); } },
     ...(front ? [] : [{ key: "light", icon: light ? "flash" : "flash-off-outline", label: "Light", active: light, onPress: () => setLight(!light) } as const]),
     { key: "timer", icon: "timer-outline", label: timer ? `${timer}s` : "Timer", name: timer ? `Timer, ${timer} seconds` : "Timer, off", active: timer > 0, onPress: () => setTimer(TIMERS[(TIMERS.indexOf(timer) + 1) % TIMERS.length]) },
     { key: "mic", icon: mic ? "mic" : "mic-off-outline", label: mic ? "Mic on" : "Mic off", active: mic, onPress: () => (micAllowed ? setMicChoice(!mic) : void Linking.openSettings()) },

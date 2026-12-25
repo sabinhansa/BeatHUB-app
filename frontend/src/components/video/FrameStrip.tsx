@@ -50,18 +50,17 @@ export function TrimBar({ frames, durationSec, edit, onChange }: { frames: strin
   const dragRef = useRef(drag);
   dragRef.current = drag;
 
+  // Not a plain variable: gesture callbacks are compiled apart and each would keep its own copy.
+  const from = useRef(edit);
   const gestures = useMemo(() => {
-    const make = (part: Part) => {
-      let from = latest.current.edit;
-      return Gesture.Pan()
+    const make = (part: Part) => Gesture.Pan()
         .runOnJS(true)
         .minDistance(0)
-        .onBegin(() => { from = latest.current.edit; })
+        .onBegin(() => { from.current = latest.current.edit; })
         .onUpdate((event) => {
           const now = latest.current;
-          if (now.width > 0) dragRef.current(part, from, (event.translationX / now.width) * now.durationSec);
+          if (now.width > 0) dragRef.current(part, from.current, (event.translationX / now.width) * now.durationSec);
         });
-    };
     return { start: make("start"), end: make("end"), all: make("all") };
   }, []);
 

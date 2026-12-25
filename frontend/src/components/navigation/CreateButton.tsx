@@ -37,7 +37,7 @@ export function CreateButton() {
     {
       key: "video",
       label: "Post a video",
-      hint: "Film or pick one, and add a beat",
+      hint: "Film or pick one, add a beat",
       icon: "videocam-outline",
       testID: "create-video",
       onPress: () => router.push(newVideoRoute() as Href),

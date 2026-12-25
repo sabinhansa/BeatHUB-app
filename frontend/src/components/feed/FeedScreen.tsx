@@ -161,6 +161,12 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     announce(next ? "Following" : "Unfollowed");
   }, [setFollowing]);
 
+  /** The tagged beat sells itself when the post carries no product of its own. */
+  const beatListing = (beat: Beat | null) => {
+    const listing = getPostProduct(beat?.productId);
+    return listing?.type === "beat" ? listing : undefined;
+  };
+
   // Only the post on screen can be tapped, so it is the one whose licence page opens.
   const openProduct = useCallback((listingId: string) => {
     if (currentActive) recordSignal({ kind: "license_open", postId: currentActive, source: following ? "following" : "drops" });
@@ -295,8 +301,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
           <FeedPostCard
             post={post}
             parentBeat={parentOf(post, source.parentBeats)}
-            // The tagged beat sells itself when the post carries no product of its own.
-            product={getPostProduct(post.productId) ?? getPostProduct(parentOf(post, source.parentBeats)?.productId) ?? null}
+            product={getPostProduct(post.productId) ?? beatListing(parentOf(post, source.parentBeats)) ?? null}
             height={info.height}
             index={info.index}
             scroll={info.scroll}

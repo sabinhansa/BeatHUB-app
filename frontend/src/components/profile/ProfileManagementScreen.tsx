@@ -231,7 +231,7 @@ export function ProfileManagementScreen() {
         </View>
 
         <AppText variant="meta" tone="muted" testID="profile-device-note">
-          {live ? "Your bio stays on this phone for now." : "Saved on this phone. Other people don't see your photo or bio yet."}
+          {live ? "Everyone on BeatHUB can see your photo, name and bio." : "Saved on this phone. Other people don't see your photo or bio yet."}
         </AppText>
 
         {failed ? (

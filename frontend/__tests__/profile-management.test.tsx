@@ -73,7 +73,7 @@ describe("Profile settings", () => {
     await act(async () => { fireEvent.press(screen.getByTestId("profile-save")); });
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
     const stored = await mockRepository.loadProfile(NEW_USER.id, UNIFIED_PROFILE_KEY);
-    expect(stored).toMatchObject({ displayName: "Nova Tester", handle: "nova_beats", bio: "Melodic trap from Bucharest.", avatarUri: "file:///photo.jpg" });
+    expect(stored).toMatchObject({ displayName: "Nova Tester", handle: "nova_beats", bio: "Melodic trap from Bucharest.", avatarUri: expect.stringMatching(/^file:\/\/\/documents\/beathub-files\/.+\.jpg$/) });
   });
 
   test("blocks a save with an empty name or a short handle and says why", async () => {

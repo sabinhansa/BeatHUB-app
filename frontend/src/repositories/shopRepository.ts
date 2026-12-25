@@ -1,3 +1,4 @@
+import { isOnDevice } from "@/src/media/deviceFiles";
 import { avatarTones } from "@/src/theme/palette";
 // Shop repository (lane D). Fixture catalog plus everything posted, carted and bought on this
 // device, persisted through the same storage the mock repository uses. Works offline. A live
@@ -174,8 +175,8 @@ export class ShopRepository {
       local: true,
       ...(isService ? {} : {
         audioId: draft.audioId ?? undefined,
-        // An uploaded preview is already cut to the chosen window.
-        previewStartSec: draft.upload ? 0 : Math.max(0, draft.previewStart),
+        // The server cuts an uploaded preview to the chosen window. A file kept on this device is whole.
+        previewStartSec: draft.upload && !isOnDevice(draft.upload.preview?.url) ? 0 : Math.max(0, draft.previewStart),
         previewLengthSec: draft.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH,
       }),
       ...(draft.upload ? { preview: draft.upload.preview ?? null, masterPath: draft.upload.master.path } : {}),

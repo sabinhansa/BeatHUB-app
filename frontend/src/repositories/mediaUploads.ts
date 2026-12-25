@@ -18,6 +18,8 @@ export type UploadErrorCode =
   | "forbidden"
   | "unavailable"
   | "offline"
+  /** This build has no upload address, so nothing can be sent. */
+  | "not_ready"
   | "cancelled";
 
 export class MediaUploadError extends Error {
@@ -82,8 +84,11 @@ export interface NewDemoPost extends NewPost, Pick<Demo, "beatId"> {
 
 export interface SandboxMedia {
   upload<Kind extends UploadKind>(request: UploadRequest<Kind>): Promise<UploadedFiles<Kind>>;
-  postBeat(input: NewBeatPost): Promise<Post>;
-  postDemo(input: NewDemoPost): Promise<Post>;
+  /** `author` is for posts kept on this device. A server knows who is signed in. */
+  postBeat(input: NewBeatPost, author?: Post["author"]): Promise<Post>;
+  postDemo(input: NewDemoPost, author?: Post["author"]): Promise<Post>;
+  /** Shows a listing on its post. Only for posts kept on this device: a server links the two by itself. */
+  linkListing?(postId: string, listingId: string): Promise<Post>;
 }
 
 const CODES: readonly UploadErrorCode[] = [
@@ -163,6 +168,7 @@ export function uploadMessage(cause: unknown): string {
     case "beat_unavailable": return "This beat is no longer available.";
     case "rate_limited": return "You've uploaded a lot in a short time. Try again later.";
     case "forbidden": return "You can't upload with this account right now.";
+    case "not_ready": return "Posting isn't switched on in this version yet. Nothing was uploaded.";
     case "offline": return "No connection. Check your internet and try again.";
     default: return "Something went wrong. Try again.";
   }

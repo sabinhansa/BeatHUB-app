@@ -6,7 +6,7 @@ import type { BlockedPerson, MyDecisions, RightsDeclaration } from "@/src/contra
 import { overlayInks } from "@/src/theme/overlayInks";
 import { LEGAL_VERSION } from "@/src/legal/content";
 import { sendFile, Transport } from "@/src/media/transport";
-import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
+import { createUploader, MediaUploadError, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
 import { createLiveMessaging, RealtimeClient } from "@/src/repositories/liveMessaging";
 import {
   AppleCredential,
@@ -116,7 +116,7 @@ export interface LiveOptions {
   client: LiveClient;
   /** Supabase API origin (for example `https://abc.supabase.co`). Relative media URLs resolve against it. */
   apiUrl: string;
-  /** Origin of the ingest service. Leave it out and `media` is undefined. */
+  /** Origin of the ingest service. Without it every upload is refused with `not_ready`. */
   ingestUrl?: string;
   send?: Transport;
 }
@@ -671,14 +671,14 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     return mapPost(await read("get_post_v1", { post_id: input.id }));
   };
 
-  const media: SandboxMedia | undefined = ingestUrl
-    ? {
-        upload: createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null }),
-        postBeat: (input) =>
-          guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
-        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId, ...(input.productId ? { listing_id: input.productId } : {}), ...(input.overlays?.length ? { overlays: input.overlays } : {}) })),
-      }
-    : undefined;
+  const media: SandboxMedia = {
+    upload: ingestUrl
+      ? createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null })
+      : async () => { throw new MediaUploadError("not_ready"); },
+    postBeat: (input) =>
+      guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
+    postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId, ...(input.productId ? { listing_id: input.productId } : {}), ...(input.overlays?.length ? { overlays: input.overlays } : {}) })),
+  };
 
   const getCard = async (id: string) => mapCard(await read("get_profile_v1", { profile_id: id }));
 

@@ -15,6 +15,7 @@ import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet"
 import { PostHubSheet } from "@/src/components/feed/PostHubSheet";
 import type { Beat, Post } from "@/src/contracts/m1";
 import * as focus from "@/src/feed/focus";
+import { isDevicePost } from "@/src/feed/postMedia";
 import { beatIdOf, shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
@@ -62,7 +63,7 @@ const parentOf = (post: Post | null, parents: Record<string, Beat>) => (post?.ki
 export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord, onMakeVideo, onSearch }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
-  const { withViewerState, setPostLiked, saveFromPost, unsavePost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare } = useData();
+  const { withViewerState, setPostLiked, saveFromPost, unsavePost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare, newPosts } = useData();
   const { user } = useApp();
   const [lane, setLane] = useState<FeedTab>(initialLane);
   const [height, setHeight] = useState(0);
@@ -286,6 +287,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         extraData={[selected, currentActive, audible, pausedId, source.parentBeats, reduceMotion, savedIds, commentsVersion, getPostProduct, isFollowing]}
         onEndReached={source.loadMore}
         onRefresh={source.refresh}
+        newPostId={tab === "for_you" ? newPosts[0]?.id : undefined}
         refreshing={source.refreshing}
         refreshOffset={laneTop + feedLayout.laneRowHeight}
         onActiveChange={(post) => onLaneActive(tab, post)}
@@ -302,7 +304,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             active={selected && post.id === currentActive}
             playing={selected && audible === post.id}
             paused={pausedId === post.id}
-            liveClock={sandboxAuth ? (selected && post.id === currentActive ? livePreview.clock : null) : undefined}
+            liveClock={sandboxAuth || isDevicePost(post) ? (selected && post.id === currentActive ? livePreview.clock : null) : undefined}
             onPlayed={onPlayed}
             reduceMotion={reduceMotion}
             saved={savedIds.has(beatIdOf(post) ?? "")}

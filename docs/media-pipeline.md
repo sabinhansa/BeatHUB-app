@@ -43,10 +43,12 @@ Converted files carry no metadata, so a photo's location is dropped. An upload t
 
 ## In the app
 
-- `src/repositories/mediaUploads.ts` sends files and creates posts. Screens use it through `DataContext` (`media`). It is null on fixtures, where the offline demo behaves as before.
+- `src/repositories/mediaUploads.ts` sends files and creates posts. Screens use it through `DataContext` (`media`). It is null only while nobody is signed in.
+- The offline demo answers the same interface with `src/repositories/deviceMedia.ts`. It copies the picked file into the app's documents folder, converts nothing, and keeps posts across restarts. Nobody else sees them. In a browser they last until the page closes. A take plays as voice and beat together from `voiceOver`, which only device posts have.
+- Open a picker only from a screen, or from `ModalSheet`'s `onDismissed`. On iOS a picker presented while a sheet is closing disappears with it and never answers.
 - `src/media/` holds file picking, the download cache, the recorder and the players.
 - The app chooses each post's id, so posting again after a lost reply cannot create two posts.
-- Set `EXPO_PUBLIC_BEATHUB_INGEST_URL` to the worker's address. Without it a live build plays media but has no uploads.
+- Set `EXPO_PUBLIC_BEATHUB_INGEST_URL` to the worker's address. Without it a live build plays media, and an upload is refused with `not_ready` and a sentence that says so.
 
 ## Hosting
 

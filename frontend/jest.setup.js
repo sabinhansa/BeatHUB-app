@@ -95,6 +95,7 @@ jest.mock("expo-file-system/legacy", () => {
     FileSystemUploadType: { BINARY_CONTENT: 0 },
     makeDirectoryAsync: jest.fn(async () => undefined),
     deleteAsync: jest.fn(async (uri) => { for (const file of [...present]) if (file.startsWith(uri)) present.delete(file); }),
+    copyAsync: jest.fn(async ({ to }) => { present.add(to); }),
     moveAsync: jest.fn(async ({ to }) => { present.add(to); }),
     getInfoAsync: jest.fn(async (uri) => ({ exists: present.has(uri) })),
     downloadAsync: jest.fn(async (_url, uri) => { present.add(uri); return { uri, status: 200 }; }),

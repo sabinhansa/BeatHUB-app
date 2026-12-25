@@ -12,17 +12,6 @@ import type { ListingDraft, ListingType, ServicePackage } from "@/src/types/shop
 import { color } from "@/src/theme";
 import { styles } from "./listingFormStyles";
 
-export const FILES: Record<ListingType, { name: string; size: string }> = {
-  beat: { name: "untitled_master.wav", size: "48 MB" },
-  acapella: { name: "lead_vocal_dry.wav", size: "62 MB" },
-  loop: { name: "loop_140bpm.wav", size: "9 MB" },
-  sample_pack: { name: "sample_pack.zip", size: "380 MB" },
-  drum_kit: { name: "drum_kit.zip", size: "240 MB" },
-  midi_kit: { name: "midi_kit.zip", size: "2 MB" },
-  preset: { name: "preset_bank.zip", size: "16 MB" },
-  service: { name: "portfolio_reel.mp3", size: "11 MB" },
-};
-
 export function OptionToggles({ draft, set, bulkOnly }: { draft: ListingDraft; set: (p: Partial<ListingDraft>) => void; bulkOnly?: boolean }) {
   return (
     <View style={styles.toggles}>
@@ -61,8 +50,8 @@ interface FilePickProps {
   type: ListingType;
   fileName: string | null;
   onPick: () => void;
-  /** The line under the name. Defaults to the offline demo's stand-in file. */
-  detail?: string;
+  /** The line under the name. */
+  detail: string;
   busy?: boolean;
   error?: string | null;
 }
@@ -73,7 +62,6 @@ export const isSoundType = (type: ListingType) => type === "beat" || type === "a
 export function FilePick({ type, fileName, onPick, detail, busy = false, error }: FilePickProps) {
   const fade = useCrossfade(fileName !== null);
   const label = type === "service" ? "Add a sample of your work" : isSoundType(type) ? "Choose audio file" : "Choose ZIP file";
-  const line = detail ?? (fileName ? `${FILES[type].size}  ·  Ready` : type === "service" ? "Optional. MP3 or WAV" : "Simulated picker for the demo");
   return (
     <View style={styles.field}>
       <PressableScale onPress={() => { haptic(); onPick(); }} disabled={busy} accessibilityRole="button" accessibilityLabel={fileName ? `File ${fileName} added. Choose another` : label} accessibilityState={{ busy, disabled: busy }} style={styles.file} testID="post-file">
@@ -83,7 +71,7 @@ export function FilePick({ type, fileName, onPick, detail, busy = false, error }
         </View>
         <View style={styles.flex}>
           <AppText variant="bodyStrong" numberOfLines={1}>{fileName ?? label}</AppText>
-          <AppText variant="meta" tone="secondary">{busy ? "Reading your file…" : line}</AppText>
+          <AppText variant="meta" tone="secondary">{busy ? "Reading your file…" : detail}</AppText>
         </View>
       </PressableScale>
       {error ? <AppText variant="caption" tone="error" accessibilityRole="alert" testID="post-file-error">{error}</AppText> : null}

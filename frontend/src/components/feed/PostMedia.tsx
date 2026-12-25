@@ -7,16 +7,20 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { FeedArtwork } from "@/src/components/feed/FeedArtwork";
 import { usePostFile } from "@/src/components/feed/usePostFile";
 import { AppText, Button } from "@/src/components/ui";
-import type { Post, VideoRef } from "@/src/contracts/m1";
+import type { Demo, Post, VideoEdit, VideoRef } from "@/src/contracts/m1";
 import { createEmitter, PlaybackClock } from "@/src/feed/clock";
 import { loadPostFile, streamPostFile } from "@/src/feed/postFiles";
-import { postAsset, postDuration } from "@/src/feed/postMedia";
+import { isDevicePost, postAsset, postDuration } from "@/src/feed/postMedia";
 import { useSoundFade } from "@/src/feed/soundFade";
 import { usePostFileDeps } from "@/src/feed/useLivePreview";
 import { isLandscape, MediaAsset } from "@/src/media/catalog";
 import { color, spacing, veil } from "@/src/theme";
+import { useBeatInfo } from "@/src/hooks/useBeatInfo";
+import { useBeatSound } from "@/src/media/useBeatSound";
+import { useTakePlayer } from "@/src/media/useTakePlayer";
 import { SHARED_SESSION } from "@/src/media/audioSession";
 import { duration, easing } from "@/src/motion";
+import { useVideoMix } from "@/src/video/useVideoMix";
 
 export { postAsset, postDuration };
 
@@ -47,6 +51,8 @@ export function PostMedia({ post, playing, artId, onClock, liveClock }: PostMedi
   const asset = postAsset(post);
   if (asset?.kind === "video") return <VideoMedia asset={asset} playing={playing} onClock={onClock} />;
   if (asset?.kind === "audio") return <AudioMedia asset={asset} playing={playing} artId={artId} onClock={onClock} />;
+  if (post.kind === "demo" && post.voiceOver) return <DeviceTakeMedia post={post} voiceOver={post.voiceOver} playing={playing} artId={artId} onClock={onClock} />;
+  if (post.video && post.edit && isDevicePost(post)) return <DeviceVideoMedia post={post} video={post.video} edit={post.edit} playing={playing} onClock={onClock} />;
   if (liveClock !== undefined && post.video) return <LiveVideoMedia post={post} video={post.video} playing={playing} onClock={onClock} />;
   if (liveClock !== undefined) return <LiveAudioMedia post={post} artId={artId} clock={liveClock} onClock={onClock} />;
   return <SimulatedMedia durationSec={postDuration(post)} playing={playing} artId={artId} onClock={onClock} />;
@@ -65,6 +71,7 @@ function VideoMedia({ asset, playing, onClock }: { asset: MediaAsset; playing: b
     // Bundled clips are local: start on the first decoded frames instead of waiting for a deep buffer.
     try { p.bufferOptions = { ...p.bufferOptions, minBufferForPlayback: 0.5, waitsToMinimizeStalling: false }; } catch { /* not supported here */ }
   });
+  useSoundFade(player, playing);
   return (
     <VideoStage
       id={asset.id}
@@ -85,37 +92,37 @@ interface VideoStageProps {
   durationSec: number;
   landscape: boolean;
   poster?: ImageSourcePropType;
+  /** Where the shown part begins in the file. */
+  startSec?: number;
   onClock?: PostMediaProps["onClock"];
 }
 
-/** Drives one video player and draws it, with its poster on top until the first frame. */
-function VideoStage({ id, player, playing, durationSec, landscape, poster: posterSource, onClock }: VideoStageProps) {
+/** Draws one video player, with its poster on top until the first frame, and gives it a clock. The caller starts and stops it. */
+function VideoStage({ id, player, playing, durationSec, landscape, poster: posterSource, startSec, onClock }: VideoStageProps) {
   const latestPlaying = useLatest(playing);
   const [frame, setFrame] = useState(false);
 
-  useSoundFade(player, playing);
-
   const emitter = useMemo(() => createEmitter(), []);
   useEffect(() => {
-    const sub = player.addListener("timeUpdate", ({ currentTime }) => emitter.emit(currentTime));
+    const sub = player.addListener("timeUpdate", ({ currentTime }) => emitter.emit(Math.max(0, currentTime - (startSec ?? 0))));
     return () => sub.remove();
-  }, [emitter, player]);
+  }, [emitter, player, startSec]);
 
   const clock = useMemo<PlaybackClock>(() => {
     return {
-      getDuration: () => (player.duration > 0 ? player.duration : durationSec),
-      getTime: () => player.currentTime ?? 0,
+      getDuration: () => (player.duration > 0 && startSec === undefined ? player.duration : durationSec),
+      getTime: () => Math.max(0, (player.currentTime ?? 0) - (startSec ?? 0)),
       subscribe: emitter.subscribe,
       hold: () => { try { player.pause(); } catch { /* released */ } },
       seek: (timeSec) => {
         try {
-          player.currentTime = timeSec;
+          player.currentTime = timeSec + (startSec ?? 0);
           if (latestPlaying.current) player.play();
           emitter.emit(timeSec);
         } catch { /* released */ }
       },
     };
-  }, [durationSec, emitter, latestPlaying, player]);
+  }, [durationSec, emitter, latestPlaying, player, startSec]);
   useEffect(() => {
     onClock?.(clock);
     return () => onClock?.(null);
@@ -166,6 +173,7 @@ function LiveVideoMedia({ post, video, playing, onClock }: { post: Post; video: 
     // The posts above and below load too. A short buffer is enough for them to start at once.
     try { p.bufferOptions = { ...p.bufferOptions, preferredForwardBufferDuration: 6 }; } catch { /* not supported here */ }
   });
+  useSoundFade(player, playing);
   const latest = useLatest({ post, playing });
   const [failed, setFailed] = useState(false);
   const resumeAt = useRef(0);
@@ -229,6 +237,27 @@ function LiveVideoMedia({ post, video, playing, onClock }: { post: Post; video: 
   );
 }
 
+/** A video kept on this device. Nothing converted the file, so its cut and its beat are played here. */
+function DeviceVideoMedia({ post, video, edit, playing, onClock }: { post: Post; video: VideoRef; edit: VideoEdit; playing: boolean; onClock?: PostMediaProps["onClock"] }) {
+  const { load } = useBeatInfo(edit.beatVolume > 0 ? edit.beatId : null);
+  const { sound } = useBeatSound(load.status === "ready" ? load.beat : undefined);
+  const beat = useMemo(() => (sound.status === "ready" ? { source: sound.source, durationSec: sound.durationSec } : null), [sound]);
+  const player = useVideoPlayer({ uri: video.url! }, (made) => { made.timeUpdateEventInterval = TICK_SEC; });
+  useVideoMix({ player, edit, beat, playing });
+  return (
+    <VideoStage
+      id={post.id}
+      player={player}
+      playing={playing}
+      durationSec={edit.lengthSec}
+      startSec={edit.startSec}
+      landscape={video.width > video.height}
+      poster={post.poster?.url ? { uri: post.poster.url } : undefined}
+      onClock={onClock}
+    />
+  );
+}
+
 /** A live beat or demo: its cover, or generated artwork. The sound comes from the shared preview player. */
 function LiveAudioMedia({ post, artId, clock, onClock }: { post: Post; artId: string; clock: PlaybackClock | null; onClock?: PostMediaProps["onClock"] }) {
   const cover = usePostFile(post, "cover");
@@ -251,6 +280,47 @@ function LiveAudioMedia({ post, artId, clock, onClock }: { post: Post; artId: st
       ) : null}
     </>
   );
+}
+
+/** A take kept on this device: the voice and its beat play together here, the way the server would mix them. */
+function DeviceTakeMedia({ post, voiceOver, playing, artId, onClock }: { post: Demo; voiceOver: NonNullable<Demo["voiceOver"]>; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {
+  const { load } = useBeatInfo(post.beatId);
+  const { sound } = useBeatSound(voiceOver.withBeat && load.status === "ready" ? load.beat : undefined);
+  const { url, durationSec } = post.audio;
+  const voice = useCallback(async () => url, [url]);
+  const lead = Math.max(0, voiceOver.leadMs) / 1000;
+  const waiting = voiceOver.withBeat && (load.status === "loading" || sound.status === "loading");
+  const take = useTakePlayer({ voice, beat: sound.status === "ready" ? sound.source : null, leadMs: voiceOver.leadMs, durationSec: (durationSec ?? postDuration(post)) + lead });
+  const { elapsed, issue, playFrom, stop, total } = take;
+
+  const wanted = playing && !waiting && issue === null;
+  // It starts over at its end, like every other post. `elapsed` is back at zero only then.
+  const ended = wanted && !take.playing && elapsed === 0;
+  const at = useLatest(elapsed);
+  const sounding = useLatest(take.playing);
+  useEffect(() => {
+    if (!wanted) stop();
+    else if (!sounding.current) void playFrom(at.current);
+  }, [at, ended, playFrom, sounding, stop, wanted]);
+
+  const emitter = useMemo(() => createEmitter(), []);
+  useEffect(() => { emitter.emit(elapsed); }, [elapsed, emitter]);
+  const latest = useLatest({ wanted, playFrom });
+  const clock = useMemo<PlaybackClock>(() => ({
+    getDuration: () => total,
+    getTime: () => at.current,
+    subscribe: emitter.subscribe,
+    hold: stop,
+    seek: (timeSec) => {
+      emitter.emit(timeSec);
+      if (latest.current.wanted) void latest.current.playFrom(timeSec);
+    },
+  }), [at, emitter, latest, stop, total]);
+  useEffect(() => {
+    onClock?.(clock);
+    return () => onClock?.(null);
+  }, [clock, onClock]);
+  return <FeedArtwork id={artId} />;
 }
 
 function AudioMedia({ asset, playing, artId, onClock }: { asset: MediaAsset; playing: boolean; artId: string; onClock?: PostMediaProps["onClock"] }) {

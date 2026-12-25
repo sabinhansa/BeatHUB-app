@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import { PostMedia } from "@/src/components/feed/PostMedia";
+import { VideoOverlays } from "@/src/components/video/OverlayText";
 import type { Post } from "@/src/contracts/m1";
 import type { PlaybackClock } from "@/src/feed/clock";
+import { hasOwnFiles } from "@/src/feed/postMedia";
 import { useLivePreview } from "@/src/feed/useLivePreview";
 import { useSimulatedPlayback } from "@/src/hooks/useSimulatedPlayback";
 import { useData } from "@/src/store/DataContext";
@@ -26,7 +28,7 @@ const PREVIEW_ISSUE = { offline: "Can't load the sound. Check your connection.",
 /** The player on a post's own page. A live post plays its uploaded sound or video; fixtures play bundled media. */
 export function useDetailPlayer(post: Post | undefined, durationSec: number, artId: string): DetailPlayer {
   const { sandboxAuth } = useData();
-  const live = sandboxAuth !== null && post !== undefined && !post.media;
+  const live = post !== undefined && hasOwnFiles(post, sandboxAuth !== null);
   const simulated = useSimulatedPlayback(durationSec);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -51,6 +53,11 @@ export function useDetailPlayer(post: Post | undefined, durationSec: number, art
   const total = Math.max(1, clock?.getDuration() ?? durationSec);
   return {
     playing, elapsed, total, progress: Math.min(1, elapsed / total), toggle, stop, issue,
-    media: <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={preview.clock} />,
+    media: (
+      <>
+        <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={preview.clock} />
+        {post.video && post.overlays?.length ? <VideoOverlays overlays={post.overlays} testID="detail-overlays" /> : null}
+      </>
+    ),
   };
 }

@@ -240,9 +240,9 @@ function Local({ demo, saveDemo, ...shared }: SharedProps & { demo: Demo; saveDe
 
   const [progress, setProgress] = useState<number | null>(null);
   const [postIssue, setPostIssue] = useState<string | null>(null);
-  // Without a server behind the app, posting only marks the draft.
+  // A draft from before takes were recorded has no file to send, so posting only marks it.
   const post = async () => {
-    if (!media) return persist({ ...demo, status: "posted" });
+    if (!media || !demo.take) return persist({ ...demo, status: "posted" });
     if (progress !== null) return;
     recorded.stop();
     setStatus("idle");

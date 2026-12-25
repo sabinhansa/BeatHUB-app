@@ -6,6 +6,7 @@ import type { Post } from "@/src/contracts/m1";
 import type { ListenSource } from "@/src/contracts/social";
 import { createListenTracker, Listen } from "@/src/feed/listening";
 import { audiblePost, feedPlayer } from "@/src/feed/playback";
+import { isDevicePost } from "@/src/feed/postMedia";
 import { useLivePreview } from "@/src/feed/useLivePreview";
 
 /** Keeps the app's foreground state, so the feed pauses when the app goes to the background. */
@@ -40,8 +41,9 @@ export function useFeedPlayback(posts: Post[], byId: Map<string, Post>, focused:
   useEffect(() => () => feedPlayer.stop(), []);
 
   // Live sessions play the private preview (its link is renewed once); fixtures play bundled media.
-  const next = live && currentActive ? posts[posts.findIndex((post) => post.id === currentActive) + 1] ?? null : null;
-  const livePreview = useLivePreview(live, audible ? byId.get(audible) ?? null : null, { next });
+  const uploads = live || posts.some(isDevicePost);
+  const next = uploads && currentActive ? posts[posts.findIndex((post) => post.id === currentActive) + 1] ?? null : null;
+  const livePreview = useLivePreview(uploads, audible ? byId.get(audible) ?? null : null, { next });
 
   const report = useRef(onListen);
   report.current = onListen;

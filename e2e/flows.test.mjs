@@ -53,14 +53,15 @@ after(async () => {
 });
 
 /**
- * After a block the server answers "not found" for the chat, which PostgREST sends as a 500. A phone
- * that still has the chat open may ask for it again at any moment.
+ * After a block the server answers "not found" for the chat and the other person's posts, which
+ * PostgREST sends as a 500. A phone that still has the chat open may ask for it again at any moment,
+ * and a purchase asks for its beat to offer recording over it.
  */
-const CHAT_REFUSED =
-  /^500 .*\/rpc\/(send_message|list_messages|get_conversation|mark_conversation)_v1$/;
+const REFUSED_AFTER_BLOCK =
+  /^500 .*\/rpc\/(send_message|list_messages|get_conversation|mark_conversation|get_post)_v1$/;
 let blocked = false;
 const problemsOf = (phone) =>
-  phone.problems.filter((line) => !(blocked && CHAT_REFUSED.test(line)));
+  phone.problems.filter((line) => !(blocked && REFUSED_AFTER_BLOCK.test(line)));
 
 /** Stops at the first broken step: the later ones need it. */
 let broken = null;

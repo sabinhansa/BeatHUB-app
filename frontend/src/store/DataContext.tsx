@@ -12,6 +12,7 @@ import { beatIdOf } from "@/src/feed/postText";
 import { photoFile } from "@/src/media/files";
 import { clearMediaCache, loadMedia } from "@/src/media/mediaCache";
 import { forgetTakes } from "@/src/media/takes";
+import { dropVideoDraft } from "@/src/video/drafts";
 import { selectSandboxRepository } from "@/src/repositories";
 import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
@@ -509,7 +510,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       signInWithApple: (credential) => enter(() => auth.signInWithApple(credential)),
       deleteAccount: async (proof) => {
         const result = await auth.deleteAccount(proof);
-        if (userId) await Promise.all([mockRepository.forgetUser(userId), forgetTakes(userId)]).catch(() => undefined);
+        if (userId) await Promise.all([mockRepository.forgetUser(userId), forgetTakes(userId), dropVideoDraft(userId)]).catch(() => undefined);
         // The account is gone. If this device can't drop the session, the retirement gate offers Retry.
         await signOut().catch(() => undefined);
         return result;

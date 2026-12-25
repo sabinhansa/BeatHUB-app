@@ -40,7 +40,7 @@ const join = (parts: (string | number | null | undefined)[]) => parts.filter((pa
  * its source beat), then the prototype catalogue that older demos and producer beats still use.
  * A network failure is `error` (retryable); an unknown id is `missing`.
  */
-export function useBeatInfo(id: string): { load: BeatLoad; retry: () => void } {
+export function useBeatInfo(id: string | null): { load: BeatLoad; retry: () => void } {
   const { ready, getPost, getBeat, sandboxAuth } = useData();
   const live = sandboxAuth !== null;
   // The lookups change identity whenever any data changes; read them through a ref so only the id,
@@ -53,6 +53,7 @@ export function useBeatInfo(id: string): { load: BeatLoad; retry: () => void } {
 
   useEffect(() => {
     if (!ready) return;
+    if (id === null) return setLoad({ status: "missing" });
     let alive = true;
     setLoad({ status: "loading" });
     const legacy = () => {

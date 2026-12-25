@@ -8,13 +8,11 @@ import { DetailState } from "@/src/components/beat/StatePanels";
 import { BeatCover } from "@/src/components/feed/BeatCover";
 import { RecordButton } from "@/src/components/record/RecordButton";
 import { TakeTiming } from "@/src/components/record/TakeTiming";
-import { VideoDemo } from "@/src/components/record/VideoDemo";
 import { Toggle } from "@/src/components/shop/common";
 import { AppText, Button, ClampedTitle, GlideFill, Header } from "@/src/components/ui";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { BeatInfo, useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { clock } from "@/src/hooks/useSimulatedPlayback";
-import { LocalFile, MAX_VIDEO_SECONDS, pickVideo } from "@/src/media/files";
 import { keepTake } from "@/src/media/takes";
 import { useBeatSound } from "@/src/media/useBeatSound";
 import { useTakePlayer } from "@/src/media/useTakePlayer";
@@ -29,8 +27,8 @@ export interface RecordScreenProps {
   onBack: () => void;
   /** The take was kept as a draft: open it. */
   onKept: (demoId: string) => void;
-  /** A video was posted: open the post. */
-  onPosted?: (postId: string) => void;
+  /** Opens the video screen with this beat in it. */
+  onVideo?: (beatId: string) => void;
 }
 
 type Saving = "no" | "saving" | "failed" | "saved";
@@ -74,11 +72,11 @@ export function RecordScreen({ id, onBack, ...next }: RecordScreenProps) {
   return <Recorder beat={load.beat} onBack={onBack} {...next} />;
 }
 
-function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "id"> & { beat: BeatInfo }) {
+function Recorder({ beat, onBack, onKept, onVideo }: Omit<RecordScreenProps, "id"> & { beat: BeatInfo }) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { user } = useApp();
-  const { media, saveDemo, track } = useData();
+  const { saveDemo, track } = useData();
   const { sound, retry: retrySound } = useBeatSound(beat);
   // A take can't be longer than the part of the beat there is to record over.
   const limit = sound.status === "ready" ? Math.min(MAX_TAKE_SECONDS, Math.max(1, Math.floor(sound.durationSec))) : MAX_TAKE_SECONDS;
@@ -87,8 +85,6 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
   const [headphones, setHeadphones] = useState(true);
   const [nudge, setNudge] = useState(0);
   const [saving, setSaving] = useState<Saving>("no");
-  const [video, setVideo] = useState<LocalFile | null>(null);
-  const [videoError, setVideoError] = useState(false);
   const pulse = usePulse();
   const handoff = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (handoff.current) clearTimeout(handoff.current); }, []);
@@ -146,14 +142,6 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
       setSaving("failed");
     }
   };
-  const chooseVideo = async () => {
-    setVideoError(false);
-    try {
-      setVideo(await pickVideo());
-    } catch {
-      setVideoError(true);
-    }
-  };
 
   const shownSeconds = review && player.playing ? player.elapsed : review ? player.total : seconds;
   const status = (() => {
@@ -168,7 +156,6 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
     : issue ? ISSUES[issue]
     : sound.status === "failed" ? "Couldn't load the beat."
     : player.issue ? "Couldn't play this take. You can still keep it."
-    : videoError ? "Couldn't open your videos. Try again."
     : null;
 
   return (
@@ -182,84 +169,78 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
         </View>
       </View>
 
-      {video ? (
-        <VideoDemo beat={beat} file={video} bottom={insets.bottom + spacing.lg} onCancel={() => setVideo(null)} onPosted={(postId) => onPosted?.(postId)} />
-      ) : (
-        <>
-          <View style={styles.stage}>
-            <View style={styles.meter} accessible accessibilityRole="progressbar" accessibilityLabel="Input level" testID="record-meter">
-              {levels.map((reading, index) => {
-                // Some browsers report no level: the bars rest at one height instead of pretending.
-                const shown = recording ? (level === null ? 0.3 : reduceMotion ? level : reading) : review ? Math.max(0.12, reading) : 0.06;
-                return (
-                  <MeterBar
-                    key={index}
-                    height={4 + (METER_HEIGHT - 4) * shown}
-                    glide={!reduceMotion}
-                    tint={recording ? color.primary : review ? color.textSecondary : color.divider}
-                  />
-                );
-              })}
-            </View>
-            <View style={styles.readout}>
-              {recording ? <View style={styles.live} accessible={false} /> : null}
-              <AppText variant="title" accessibilityLiveRegion="polite" testID="record-timer" style={numericStyle} accessibilityLabel={`${recording ? "Recording" : review ? "Take length" : "Ready"}, ${clock(shownSeconds)}`}>
-                {clock(shownSeconds)}
-              </AppText>
-              <AppText variant="caption" tone="muted" style={numericStyle}>/ {clock(review ? player.total : limit)}</AppText>
-            </View>
-            <View style={styles.progress} accessible={false}>
-              <GlideFill progress={review ? player.progress : Math.min(1, seconds / limit)} tickMs={review ? METER_TICK_MS : 1000} style={styles.progressFill} />
-            </View>
-            <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite" testID="record-status">{status}</AppText>
-            {problem ? (
-              <View style={styles.problem}>
-                <AppText variant="caption" tone="error" align="center" accessibilityRole="alert" testID="record-error">{problem}</AppText>
-                {issue === "blocked" && Platform.OS !== "web" ? <Button label="Open Settings" variant="link" size="sm" onPress={() => void Linking.openSettings()} testID="record-settings" /> : null}
-                {sound.status === "failed" ? <Button label="Try again" variant="link" size="sm" onPress={retrySound} testID="record-sound-retry" /> : null}
-              </View>
-            ) : null}
+      <View style={styles.stage}>
+        <View style={styles.meter} accessible accessibilityRole="progressbar" accessibilityLabel="Input level" testID="record-meter">
+          {levels.map((reading, index) => {
+            // Some browsers report no level: the bars rest at one height instead of pretending.
+            const shown = recording ? (level === null ? 0.3 : reduceMotion ? level : reading) : review ? Math.max(0.12, reading) : 0.06;
+            return (
+              <MeterBar
+                key={index}
+                height={4 + (METER_HEIGHT - 4) * shown}
+                glide={!reduceMotion}
+                tint={recording ? color.primary : review ? color.textSecondary : color.divider}
+              />
+            );
+          })}
+        </View>
+        <View style={styles.readout}>
+          {recording ? <View style={styles.live} accessible={false} /> : null}
+          <AppText variant="title" accessibilityLiveRegion="polite" testID="record-timer" style={numericStyle} accessibilityLabel={`${recording ? "Recording" : review ? "Take length" : "Ready"}, ${clock(shownSeconds)}`}>
+            {clock(shownSeconds)}
+          </AppText>
+          <AppText variant="caption" tone="muted" style={numericStyle}>/ {clock(review ? player.total : limit)}</AppText>
+        </View>
+        <View style={styles.progress} accessible={false}>
+          <GlideFill progress={review ? player.progress : Math.min(1, seconds / limit)} tickMs={review ? METER_TICK_MS : 1000} style={styles.progressFill} />
+        </View>
+        <AppText variant="caption" tone="secondary" accessibilityLiveRegion="polite" testID="record-status">{status}</AppText>
+        {problem ? (
+          <View style={styles.problem}>
+            <AppText variant="caption" tone="error" align="center" accessibilityRole="alert" testID="record-error">{problem}</AppText>
+            {issue === "blocked" && Platform.OS !== "web" ? <Button label="Open Settings" variant="link" size="sm" onPress={() => void Linking.openSettings()} testID="record-settings" /> : null}
+            {sound.status === "failed" ? <Button label="Try again" variant="link" size="sm" onPress={retrySound} testID="record-sound-retry" /> : null}
           </View>
+        ) : null}
+      </View>
 
-          <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }]}>
-            {!review ? (
-              <>
-                {stage === "idle" && sound.status === "ready" ? (
-                  <Toggle
-                    label="I'm wearing headphones"
-                    hint={headphones ? "Only your voice is recorded. We add the beat." : "The microphone picks up the beat from your speaker."}
-                    value={headphones}
-                    onChange={setHeadphones}
-                    testID="record-headphones"
-                  />
-                ) : null}
-                <View style={styles.capture}>
-                  <RecordButton
-                    recording={recording}
-                    disabled={stage === "starting" || stage === "stopping" || (!recording && (sound.status === "loading" || sound.status === "failed"))}
-                    onPress={recording ? () => void recorder.stop() : start}
-                    testID={recording ? "record-stop" : "record-start"}
-                  />
-                  <AppText variant="meta" tone="secondary">{recording ? "Tap to stop" : "Tap to record"}</AppText>
-                </View>
-                {media && stage === "idle" ? (
-                  <Button label="Post a video instead" variant="ghost" icon="videocam-outline" fullWidth onPress={() => void chooseVideo()} accessibilityHint={`Up to ${MAX_VIDEO_SECONDS} seconds from your library`} testID="record-video" />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Animated.View style={[styles.saved, pulse.style]} pointerEvents="none">
-                  {saving === "saved" ? <Ionicons name="checkmark-circle" size={28} color={color.primary} accessibilityLabel="Saved" /> : null}
-                </Animated.View>
-                {withBeat ? <TakeTiming value={nudge} onChange={setNudge} disabled={saving === "saving" || saving === "saved"} /> : null}
-                <Button label={player.playing ? "Pause take" : "Play take"} variant="secondary" icon={player.playing ? "pause" : "play"} fullWidth onPress={player.toggle} testID="record-play" />
-                <Button label={saving === "failed" ? "Try again" : "Keep take"} icon="checkmark" fullWidth loading={saving === "saving"} onPress={() => void keep()} testID="record-keep" />
-                <Button label="Retake" variant="ghost" icon="refresh" fullWidth onPress={retake} disabled={saving === "saved"} testID="record-retake" />
-              </>
-            )}
-          </View>
-        </>
-      )}
+      <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }]}>
+        {!review ? (
+          <>
+            {stage === "idle" && sound.status === "ready" ? (
+              <Toggle
+                label="I'm wearing headphones"
+                hint={headphones ? "Only your voice is recorded. We add the beat." : "The microphone picks up the beat from your speaker."}
+                value={headphones}
+                onChange={setHeadphones}
+                testID="record-headphones"
+              />
+            ) : null}
+            <View style={styles.capture}>
+              <RecordButton
+                recording={recording}
+                disabled={stage === "starting" || stage === "stopping" || (!recording && (sound.status === "loading" || sound.status === "failed"))}
+                onPress={recording ? () => void recorder.stop() : start}
+                testID={recording ? "record-stop" : "record-start"}
+              />
+              <AppText variant="meta" tone="secondary">{recording ? "Tap to stop" : "Tap to record"}</AppText>
+            </View>
+            {onVideo && stage === "idle" ? (
+              <Button label="Make a video instead" variant="ghost" icon="videocam-outline" fullWidth onPress={() => onVideo(beat.id)} accessibilityHint="Film or pick a video with this beat in it" testID="record-video" />
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Animated.View style={[styles.saved, pulse.style]} pointerEvents="none">
+              {saving === "saved" ? <Ionicons name="checkmark-circle" size={28} color={color.primary} accessibilityLabel="Saved" /> : null}
+            </Animated.View>
+            {withBeat ? <TakeTiming value={nudge} onChange={setNudge} disabled={saving === "saving" || saving === "saved"} /> : null}
+            <Button label={player.playing ? "Pause take" : "Play take"} variant="secondary" icon={player.playing ? "pause" : "play"} fullWidth onPress={player.toggle} testID="record-play" />
+            <Button label={saving === "failed" ? "Try again" : "Keep take"} icon="checkmark" fullWidth loading={saving === "saving"} onPress={() => void keep()} testID="record-keep" />
+            <Button label="Retake" variant="ghost" icon="refresh" fullWidth onPress={retake} disabled={saving === "saved"} testID="record-retake" />
+          </>
+        )}
+      </View>
     </View>
   );
 }

@@ -7,7 +7,7 @@ import { CloseGlyph, PlayGlyph } from "@/src/components/navigation/CreateGlyphs"
 import { AnchorRect, Menu, MenuItem, useAnchor } from "@/src/components/ui/Popover";
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, useVisibility } from "@/src/motion";
-import { beatEditorRoute, ROUTES } from "@/src/navigation/routes";
+import { beatEditorRoute, newVideoRoute, ROUTES } from "@/src/navigation/routes";
 import { color, layout, radius } from "@/src/theme";
 
 /** Post a listing (lane D owns the screen). */
@@ -15,7 +15,7 @@ export const SHOP_NEW_ROUTE = "/shop/new";
 
 /**
  * The centre Create button of the tab bar: a compact volt pill with a play glyph ("make some
- * music"). It opens a small menu that scales out of the button (Record a demo, Post a beat, Post to
+ * music"). It opens a small menu that scales out of the button (Post a video, Record a demo, Post a beat, Post to
  * Shop), the same for everybody; the play glyph turns and fades into a close glyph while the menu is
  * open.
  */
@@ -34,6 +34,14 @@ export function CreateButton() {
   };
 
   const items: MenuItem[] = [
+    {
+      key: "video",
+      label: "Post a video",
+      hint: "Film or pick one, and add a beat",
+      icon: "videocam-outline",
+      testID: "create-video",
+      onPress: () => router.push(newVideoRoute() as Href),
+    },
     {
       key: "record",
       label: "Record a demo",
@@ -67,7 +75,7 @@ export function CreateButton() {
         haptics="light"
         accessibilityRole="button"
         accessibilityLabel="Create"
-        accessibilityHint="Record a demo, post a beat or post to the Shop."
+        accessibilityHint="Post a video, record a demo, post a beat or post to the Shop."
         accessibilityState={{ expanded: open }}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         testID="tab-create"

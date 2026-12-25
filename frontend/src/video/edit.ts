@@ -50,12 +50,15 @@ export function newProject(file: LocalFile, durationSec: number, beat: { id: str
   };
 }
 
-/**
- * Tags a beat. A clip somebody filmed keeps its own sound under the beat, because a cook-up video
- * usually has the beat in it already: the person raises the level when they want it mixed in.
- */
-export function tagBeat(edit: VideoEdit, beatId: string | null, mix: boolean): VideoEdit {
-  return { ...edit, beatId, beatStartSec: 0, beatVolume: beatId && mix ? 1 : 0, voiceVolume: beatId ? edit.voiceVolume : 1 };
+/** Tags a beat and plays it under the video, or takes the beat off. Without one the video needs its own sound back. */
+export function tagBeat(edit: VideoEdit, beatId: string | null): VideoEdit {
+  return { ...edit, beatId, beatStartSec: 0, beatVolume: beatId ? 1 : 0, voiceVolume: beatId ? edit.voiceVolume : 1 };
+}
+
+/** Where a beat stood when filming began, from where it stood when filming stopped `lengthSec` later. */
+export function beatStartFrom(stoppedAtSec: number, lengthSec: number, beatSec: number): number {
+  if (!(beatSec > 0)) return 0;
+  return Math.round((((stoppedAtSec - lengthSec) % beatSec) + beatSec) % beatSec * 100) / 100;
 }
 
 /** Where the beat is when the video is at `videoSec`. It starts over when it runs out. */
@@ -99,4 +102,10 @@ export function suggestTags(beat: Pick<Beat, "genre" | "mood" | "bpm" | "tags"> 
 export function addTag(caption: string, tag: string): string {
   const next = `${caption}${caption && !/\s$/.test(caption) ? " " : ""}#${tag} `;
   return next.length > MAX_CAPTION ? caption : next;
+}
+
+/** Keeps a text clear of the lane labels above and of the caption and buttons below. */
+export function placeOverlay(x: number, y: number): { x: number; y: number } {
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return { x: round(between(x, 0.1, 0.9)), y: round(between(y, 0.14, 0.66)) };
 }

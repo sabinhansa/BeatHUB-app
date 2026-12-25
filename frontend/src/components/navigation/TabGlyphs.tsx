@@ -7,10 +7,7 @@ import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { useCrossfade } from "@/src/motion";
 import { color, tabGlyph } from "@/src/theme";
 
-import { GlyphLayer, TAB_GLYPH_SETS, TabGlyphName } from "./tabGlyphShapes";
-
-/** The set in use. The other two are kept until one is picked for good. */
-const SET: keyof typeof TAB_GLYPH_SETS = "studio";
+import { GlyphLayer, TAB_GLYPHS, TabGlyphName } from "./tabGlyphShapes";
 
 function Glyph({ layers, tones, size }: { layers: readonly GlyphLayer[]; tones: Record<GlyphLayer["tone"], string>; size: number }) {
   return (
@@ -29,7 +26,7 @@ function Glyph({ layers, tones, size }: { layers: readonly GlyphLayer[]; tones: 
 /** A tab's glyph. It crossfades from its slate tones to its lit blue ones as the tab is selected. */
 export function TabGlyph({ name, focused, size }: { name: TabGlyphName; focused: boolean; size: number }) {
   const { onStyle, offStyle } = useCrossfade(focused);
-  const layers = TAB_GLYPH_SETS[SET][name];
+  const layers = TAB_GLYPHS[name];
   return (
     <View style={{ width: size, height: size }}>
       <Animated.View style={[StyleSheet.absoluteFill, offStyle]}><Glyph layers={layers} tones={tabGlyph.off} size={size} /></Animated.View>

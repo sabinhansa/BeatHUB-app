@@ -158,4 +158,4 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 ## Look
 
 - **Blue leads, accents mean something.** Coral records, pink likes, lime is money and amber is kept or on offer. Filters and sorting use the same set as labels. This replaces the rule that every shade shares one hue. [Accents](frontend-architecture.md#night-volt-theme-and-primitives)
-- **The tab bar has its own drawings and your photo.** Stock icons are gone from it. Three sets exist in `tabGlyphShapes.ts` until the owner picks one.
+- **The tab bar has its own drawings and your photo.** Stock icons are gone from it. The owner picked the studio set (turntable, record crate, phone) over 3D blocks and two-tone shapes.

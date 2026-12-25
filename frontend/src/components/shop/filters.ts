@@ -1,5 +1,7 @@
+import type { IconName } from "@/src/components/ui/IconButton";
 import { startingPrice } from "@/src/data/shopPricing";
 import { matchesQuery, sortListings } from "@/src/repositories/shopRepository";
+import { accent, listingAccent } from "@/src/theme";
 import type { Listing, ListingType, ShopFilters, ShopSort } from "@/src/types/shop";
 
 export const BPM_RANGE: [number, number] = [60, 180];
@@ -18,19 +20,19 @@ export const DEFAULT_FILTERS: ShopFilters = {
 };
 
 /** Home category chips: few, broad groups (Hick's law). Finer types live in the filter sheet. */
-export const CATEGORIES: { id: string; label: string; types: ListingType[] }[] = [
+export const CATEGORIES: { id: string; label: string; types: ListingType[]; accent?: string }[] = [
   { id: "all", label: "All", types: [] },
-  { id: "beats", label: "Beats", types: ["beat"] },
-  { id: "kits", label: "Kits and packs", types: ["drum_kit", "sample_pack", "loop", "midi_kit", "preset"] },
-  { id: "vocals", label: "Vocals", types: ["acapella"] },
-  { id: "services", label: "Services", types: ["service"] },
+  { id: "beats", label: "Beats", types: ["beat"], accent: listingAccent.beat },
+  { id: "kits", label: "Kits and packs", types: ["drum_kit", "sample_pack", "loop", "midi_kit", "preset"], accent: listingAccent.sample_pack },
+  { id: "vocals", label: "Vocals", types: ["acapella"], accent: listingAccent.acapella },
+  { id: "services", label: "Services", types: ["service"], accent: listingAccent.loop },
 ];
 
-export const SORTS: { id: ShopSort; label: string }[] = [
-  { id: "popular", label: "Most played" },
-  { id: "newest", label: "Newest" },
-  { id: "price_low", label: "Price, low to high" },
-  { id: "price_high", label: "Price, high to low" },
+export const SORTS: { id: ShopSort; label: string; icon: IconName; accent: string }[] = [
+  { id: "popular", label: "Most played", icon: "flame", accent: accent.coral },
+  { id: "newest", label: "Newest", icon: "time", accent: accent.mint },
+  { id: "price_low", label: "Price, low to high", icon: "trending-up", accent: accent.lime },
+  { id: "price_high", label: "Price, high to low", icon: "trending-down", accent: accent.amber },
 ];
 
 /** How many filter groups differ from the defaults (shown on the filter button). */

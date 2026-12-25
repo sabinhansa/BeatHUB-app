@@ -79,7 +79,7 @@ export function RecordButton({ recording, disabled = false, onPress, testID }: {
     >
       <Animated.View pointerEvents="none" style={[styles.pulse, pulse]} />
       <View style={styles.ring} pointerEvents="none">
-        <Animated.View style={[styles.core, { backgroundColor: recording ? color.error : color.primary }, core]} />
+        <Animated.View style={[styles.core, { backgroundColor: color.record }, core]} />
       </View>
     </Pressable>
   );
@@ -88,7 +88,7 @@ export function RecordButton({ recording, disabled = false, onPress, testID }: {
 const styles = StyleSheet.create({
   target: { width: SIZE + 16, height: SIZE + 16, alignItems: "center", justifyContent: "center" },
   ring: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, borderWidth: 3, borderColor: color.text, alignItems: "center", justifyContent: "center" },
-  pulse: { position: "absolute", width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: color.error },
+  pulse: { position: "absolute", width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: color.record },
   core: {},
   off: { opacity: 0.4 },
 });

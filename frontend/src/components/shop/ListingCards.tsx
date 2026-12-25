@@ -43,7 +43,7 @@ export function ListingRow({ listing, index = 0, rank, showProducer = true }: { 
         <View style={styles.text}>
           <AppText variant="bodyStrong" numberOfLines={1}>{listing.title}</AppText>
           <AppText variant="meta" tone="secondary" numberOfLines={1}>{metaLine(listing, showProducer)}</AppText>
-          <AppText variant="meta" tone={price === "Free" ? "primary" : "default"} style={styles.price}>{price}</AppText>
+          <AppText variant="meta" tone="money" style={styles.price}>{price}</AppText>
         </View>
         {listing.type !== "service" ? <PlayButton listing={listing} /> : null}
       </PressableScale>
@@ -77,10 +77,10 @@ export function ListingTile({ listing, index = 0, width = 136, showProducer = tr
         <AppText variant="bodyStrong" numberOfLines={1}>{listing.title}</AppText>
         {showProducer ? (
           <AppText variant="meta" tone="secondary" numberOfLines={1}>
-            {listing.producerName}  ·  <AppText variant="meta" tone={price === "Free" ? "primary" : "default"}>{price}</AppText>
+            {listing.producerName}  ·  <AppText variant="meta" tone="money">{price}</AppText>
           </AppText>
         ) : (
-          <AppText variant="meta" tone={price === "Free" ? "primary" : "default"} numberOfLines={1}>{price}</AppText>
+          <AppText variant="meta" tone="money" numberOfLines={1}>{price}</AppText>
         )}
       </PressableScale>
     </Animated.View>
@@ -106,7 +106,7 @@ export function ServiceCard({ listing, index = 0 }: { listing: Listing; index?: 
         <View style={styles.text}>
           <AppText variant="bodyStrong" numberOfLines={1}>{listing.title}</AppText>
           <AppText variant="meta" tone="secondary" numberOfLines={1}>{listing.producerName}</AppText>
-          <AppText variant="meta" numberOfLines={1}>{priceLabel(listing)}  ·  {fastest} {fastest === 1 ? "day" : "days"}</AppText>
+          <AppText variant="meta" numberOfLines={1}><AppText variant="meta" tone="money">{priceLabel(listing)}</AppText>  ·  {fastest} {fastest === 1 ? "day" : "days"}</AppText>
         </View>
       </PressableScale>
     </Animated.View>

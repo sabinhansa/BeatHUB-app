@@ -15,6 +15,8 @@ export interface RangeSliderProps {
   value: [number, number];
   onChange: (value: [number, number]) => void;
   format: (value: number) => string;
+  /** Colour of the track and the knobs' rims. */
+  tint?: string;
   testID?: string;
 }
 
@@ -25,7 +27,7 @@ const TARGET = layout.minTouch;
  * Dual-knob range slider. Knobs stretch 12% along the track while dragged, rubber band a little
  * past the ends and settle back. Each knob is an adjustable control for assistive tech.
  */
-export function RangeSlider({ label, min, max, step, value, onChange, format, testID }: RangeSliderProps) {
+export function RangeSlider({ label, min, max, step, value, onChange, format, tint = color.primary, testID }: RangeSliderProps) {
   const [width, setWidth] = useState(0);
   const [live, setLive] = useState(value);
   const reduce = useReducedMotion();
@@ -116,7 +118,7 @@ export function RangeSlider({ label, min, max, step, value, onChange, format, te
       </View>
       <View style={styles.trackArea} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
         <View style={styles.track} />
-        <Animated.View style={[styles.fill, fill]} />
+        <Animated.View style={[styles.fill, { backgroundColor: tint }, fill]} />
         {[lowPan, highPan].map((pan, i) => (
           <GestureDetector key={i} gesture={pan}>
             <Animated.View
@@ -129,7 +131,7 @@ export function RangeSlider({ label, min, max, step, value, onChange, format, te
               onAccessibilityAction={(e) => nudge(i as 0 | 1, e.nativeEvent.actionName === "increment" ? 1 : -1)}
               testID={testID ? `${testID}-${i === 0 ? "min" : "max"}` : undefined}
             >
-              <View style={styles.knob} />
+              <View style={[styles.knob, { borderColor: tint }]} />
             </Animated.View>
           </GestureDetector>
         ))}
@@ -143,7 +145,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", marginBottom: spacing.xs },
   trackArea: { height: TARGET, justifyContent: "center", marginHorizontal: KNOB / 2 },
   track: { height: 4, borderRadius: 2, backgroundColor: color.divider },
-  fill: { position: "absolute", height: 4, borderRadius: 2, backgroundColor: color.primary },
+  fill: { position: "absolute", height: 4, borderRadius: 2 },
   knobTarget: { position: "absolute", left: 0, width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
-  knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: color.text, borderWidth: 2, borderColor: color.primary },
+  knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: color.text, borderWidth: 2 },
 });

@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 
+import { accent } from "./accents";
 import { palette, tone } from "./palette";
 
 /** Semantic roles shared across the Expo app. */
@@ -23,10 +24,15 @@ export const color = {
 
   primary: palette.cyan,
   onPrimary: palette.black,
+  /** Accents with one meaning each (accents.ts). */
+  record: accent.coral,
+  like: accent.pink,
+  money: accent.lime,
+  keep: accent.amber,
   accent: tone.ocean,
   onAccent: palette.white,
-  // Errors retain their icons and labels, with a bright ice tint distinct from actions.
-  error: tone.frost,
+  // Always beside an icon or a sentence. Lighter than the record coral, so it reads as a warning.
+  error: "#FF8E80",
   onError: palette.black,
 
   scrim: "rgba(0, 0, 0, 0.70)",
@@ -136,7 +142,7 @@ export const layout = {
   /** Thin tab bar body above the bottom safe-area inset (PM review: 52 dp, 48 dp targets). */
   tabBarHeight: 52,
   /** Tab bar glyphs (PM review: 22 to 24 dp). */
-  tabIconSize: 24,
+  tabIconSize: 26,
   /** Slim header height. */
   headerHeight: 44,
   /** Primary pill height (`Button` size md). */
@@ -233,4 +239,10 @@ export const motion = {
   fastMs: 150,
   baseMs: 200,
   pressScale: 0.97,
+} as const;
+
+/** The tab bar's drawings: slate at rest, lit blue when selected. `ground` cuts through to the bar. */
+export const tabGlyph = {
+  off: { main: "#8AA3B3", shade: "#456073", detail: "#E3EEF4", ground: palette.black },
+  on: { main: palette.cyan, shade: "#00739C", detail: palette.white, ground: palette.black },
 } as const;

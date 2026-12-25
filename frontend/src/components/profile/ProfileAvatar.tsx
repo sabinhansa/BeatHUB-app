@@ -34,6 +34,8 @@ export function ProfileAvatar({ name, seed, uri, size = 88, testID }: { name: st
       </View>
     );
   }
+  // Tab-bar size: one letter, no grooves.
+  const small = size < 28;
   const ring = (inset: number) => ({ top: inset, left: inset, right: inset, bottom: inset, borderRadius: size });
   return (
     <View
@@ -42,9 +44,9 @@ export function ProfileAvatar({ name, seed, uri, size = 88, testID }: { name: st
       style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: tone }]}
       testID={testID}
     >
-      <View style={[styles.groove, ring(size * 0.1)]} />
-      <View style={[styles.groove, ring(size * 0.22)]} />
-      <AppText variant="title" style={styles.letters}>{initials(name)}</AppText>
+      {small ? null : <View style={[styles.groove, ring(size * 0.1)]} />}
+      {small ? null : <View style={[styles.groove, ring(size * 0.22)]} />}
+      <AppText variant="title" allowFontScaling={!small} style={[styles.letters, small && styles.lettersSmall]}>{small ? initials(name).slice(0, 1) : initials(name)}</AppText>
     </View>
   );
 }
@@ -53,4 +55,5 @@ const styles = StyleSheet.create({
   disc: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   groove: { position: "absolute", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.14)" },
   letters: { color: color.white, letterSpacing: 0.5 },
+  lettersSmall: { fontSize: 12, lineHeight: 16, letterSpacing: 0 },
 });

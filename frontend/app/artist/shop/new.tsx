@@ -12,7 +12,6 @@ import { RightsFields } from "@/src/components/safety/RightsFields";
 import { LicenseEditor, LicenseOptions, PriceInput } from "@/src/components/shop/LicenseEditor";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 import { PreviewWindowEditor } from "@/src/components/shop/PreviewWindowEditor";
-import { AUDIO, mediaById, type MediaAsset } from "@/src/media/catalog";
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, IconButton, FooterBar } from "@/src/components/ui";
@@ -25,7 +24,7 @@ import { EMPTY_RIGHTS, rightsIssue, toDeclaration } from "@/src/safety/rights";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, listingAccent, radius } from "@/src/theme";
 import type { ListingDraft, ListingType } from "@/src/types/shop";
-import { ChipGroup, Field, FilePick, FILES, isSoundType, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
+import { ChipGroup, Field, FilePick, isSoundType, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
 import { styles } from "@/src/components/shop/listingFormStyles";
 
 const TYPES: { type: ListingType; hint: string }[] = [
@@ -41,21 +40,10 @@ const TYPES: { type: ListingType; hint: string }[] = [
 
 const STEPS = ["Type", "Details", "Look", "Price"] as const;
 const ARTWORKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => artworkFor(i));
-/** The picker is simulated: each type stands in one of the owner's beats as the picked file. */
-const FILE_AUDIO: Record<ListingType, MediaAsset> = {
-  beat: AUDIO.george,
-  acapella: AUDIO.swagItOut,
-  loop: AUDIO.stepTeam141,
-  sample_pack: AUDIO.doamnaDiriginta,
-  drum_kit: AUDIO.veryMuchBass,
-  midi_kit: AUDIO.darkForest,
-  preset: AUDIO.contagious,
-  service: AUDIO.george,
-};
 
 const blank = (): ListingDraft => ({
   type: "beat", title: "", fileName: null, tags: "", bpm: "", musicalKey: "", genre: "", mood: "", description: "",
-  artwork: ARTWORKS[0], previewStart: 30, previewLengthSec: DEFAULT_PREVIEW_LENGTH, audioId: AUDIO.george.id, licenses: defaultLicenseTiers(), price: "", packages: defaultServicePackages(),
+  artwork: ARTWORKS[0], previewStart: 0, previewLengthSec: DEFAULT_PREVIEW_LENGTH, audioId: null, licenses: defaultLicenseTiers(), price: "", packages: defaultServicePackages(),
   freeDownload: false, offersEnabled: false, bulkDeal: false, exclusiveAvailable: false,
 });
 
@@ -70,17 +58,16 @@ export default function PostToShop() {
   const [publishing, setPublishing] = useState(false);
   const success = usePulse(1.06);
   const set = (patch: Partial<ListingDraft>) => setDraft((d) => ({ ...d, ...patch }));
-  // Live sessions pick and upload a real file. Without a preview (a ZIP) there is no window to choose.
+  // Without a preview (a ZIP) there is no window to choose.
   const picked = usePickedSound(({ file, track }) => {
     const lengthSec = track ? Math.min(DEFAULT_PREVIEW_LENGTH, Math.floor(track.durationSec)) : DEFAULT_PREVIEW_LENGTH;
     set({ fileName: file.name, previewLengthSec: lengthSec, previewStart: track ? defaultPreviewStart(track.durationSec, lengthSec) : 0 });
   });
   const [progress, setProgress] = useState<number | null>(null);
-  // Live sessions declare the rights to what they sell.
   const [rights, setRights] = useState(EMPTY_RIGHTS);
-  const missingRights = media ? rightsIssue(rights) : null;
+  const missingRights = rightsIssue(rights);
   const uploaded = useRef<ListingDraft | null>(null);
-  const draftAudio = media ? picked.sound?.track : (draft.audioId ? mediaById(draft.audioId) : undefined) ?? FILE_AUDIO[draft.type];
+  const draftAudio = picked.sound?.track;
   useStopPreviewOnBlur();
 
   const audio = draft.type !== "service" && draft.type !== "midi_kit" && draft.type !== "preset" && draft.type !== "drum_kit" && draft.type !== "sample_pack";
@@ -98,7 +85,7 @@ export default function PostToShop() {
     setPublishing(true);
     try {
       const listing = await publishListing(await withUpload());
-      if (media) await declareListingRights(listing.id, toDeclaration(rights));
+      await declareListingRights(listing.id, toDeclaration(rights));
       success.pulse();
       showToast("Live in the Shop", "success");
       setTimeout(() => router.replace(routes.listing(listing.id)), duration.pulse);
@@ -170,18 +157,14 @@ export default function PostToShop() {
               </View>
             ) : step === 1 ? (
               <>
-                {media ? (
-                  <FilePick
-                    type={draft.type}
-                    fileName={draft.fileName}
-                    onPick={() => void picked.pick({ zip: !isSoundType(draft.type) })}
-                    detail={picked.sound ? soundDetail(picked.sound) : draft.type === "service" ? "Optional. WAV, MP3 or M4A" : isSoundType(draft.type) ? "WAV, MP3 or M4A, up to 50 MB" : "Up to 50 MB"}
-                    busy={picked.reading}
-                    error={picked.error}
-                  />
-                ) : (
-                  <FilePick type={draft.type} fileName={draft.fileName} onPick={() => set({ fileName: FILES[draft.type].name })} />
-                )}
+                <FilePick
+                  type={draft.type}
+                  fileName={draft.fileName}
+                  onPick={() => void picked.pick({ zip: !isSoundType(draft.type) })}
+                  detail={picked.sound ? soundDetail(picked.sound) : draft.type === "service" ? "Optional. WAV, MP3 or M4A" : isSoundType(draft.type) ? "WAV, MP3 or M4A, up to 50 MB" : "Up to 50 MB"}
+                  busy={picked.reading}
+                  error={picked.error}
+                />
                 <Field label="Title" value={draft.title} onChange={(title) => set({ title })} placeholder={draft.type === "service" ? "Mixing and mastering" : "Name it"} testID="post-title" />
                 {audio || draft.type === "beat" ? (
                   <View style={styles.pair}>
@@ -218,7 +201,7 @@ export default function PostToShop() {
                     audio={draftAudio}
                     startSec={draft.previewStart}
                     lengthSec={draft.previewLengthSec ?? DEFAULT_PREVIEW_LENGTH}
-                    onChange={({ startSec, lengthSec }) => set({ previewStart: startSec, previewLengthSec: lengthSec, audioId: draftAudio.id })}
+                    onChange={({ startSec, lengthSec }) => set({ previewStart: startSec, previewLengthSec: lengthSec })}
                     testID="post-preview-window"
                   />
                 ) : null}
@@ -248,7 +231,7 @@ export default function PostToShop() {
                   </View>
                 )}
                 {draft.type === "service" ? <OptionToggles draft={draft} set={set} bulkOnly /> : null}
-                {media ? <RightsFields value={rights} onChange={setRights} disabled={publishing} testID="post-rights" /> : null}
+                <RightsFields value={rights} onChange={setRights} disabled={publishing} testID="post-rights" />
                 {/* Guidance, not an error: Publish stays disabled until the price is set. */}
                 {priceIssues.length && draft.type !== "beat" ? <AppText variant="meta" tone="secondary">{priceIssues[0]}</AppText> : missingRights ? <AppText variant="meta" tone="secondary">{missingRights}</AppText> : null}
               </>
@@ -277,9 +260,5 @@ export default function PostToShop() {
   );
 }
 
-/** Picking a type resets the file and fits the preview window to that type's stand-in track. */
-function typeDefaults(type: ListingType): Partial<ListingDraft> {
-  const audio = FILE_AUDIO[type];
-  const lengthSec = Math.min(DEFAULT_PREVIEW_LENGTH, Math.floor(audio.durationSec));
-  return { type, fileName: null, audioId: audio.id, previewLengthSec: lengthSec, previewStart: defaultPreviewStart(audio.durationSec, lengthSec) };
-}
+/** Picking a type drops the file of the last one. The preview window is set when a file is picked. */
+const typeDefaults = (type: ListingType): Partial<ListingDraft> => ({ type, fileName: null, audioId: null, previewLengthSec: DEFAULT_PREVIEW_LENGTH, previewStart: 0 });

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { Beat, ErrorCode, Lane, Post } from "@/src/contracts/m1";
 import type { FeedName } from "@/src/contracts/social";
@@ -6,6 +6,7 @@ import { toRepoError } from "@/src/repositories/sandboxRepository";
 import { useData } from "@/src/store/DataContext";
 
 export const FEED_PAGE_SIZE = 8;
+const NONE: Post[] = [];
 
 export type FeedStatus = "loading" | "ready" | "error";
 
@@ -29,7 +30,7 @@ export interface FeedLaneState {
 // adapter is behind it, so #22 and #23 can reuse it with the live adapter unchanged. While `enabled`
 // is false nothing is read; turning it on reads the lane from the top.
 export function useFeedLane(lane: Lane | FeedName, { pageSize = FEED_PAGE_SIZE, enabled = true } = {}): FeedLaneState {
-  const { listPosts, listFeed, getPost } = useData();
+  const { listPosts, listFeed, getPost, newPosts } = useData();
   const read = useCallback(
     (options: { cursor?: string; limit: number }) => (lane === "drops" || lane === "following" ? listFeed(lane, options) : listPosts(lane, options)),
     [lane, listFeed, listPosts]);
@@ -145,5 +146,14 @@ export function useFeedLane(lane: Lane | FeedName, { pageSize = FEED_PAGE_SIZE, 
     );
   }, [cursor, pageSize, read, resolveParents, status]);
 
-  return { posts, status, errorCode, loadingMore, hasMore: cursor !== null, parentBeats, loadMore, retry: loadFirst, refresh, refreshing };
+  // Your own new post is there the moment you come back to Drops, whatever the ranking would say.
+  const fresh = lane === "drops" && status === "ready" ? newPosts : NONE;
+  useEffect(() => resolveParents(fresh), [fresh, resolveParents]);
+  const shown = useMemo(() => {
+    if (fresh.length === 0) return posts;
+    const ids = new Set(fresh.map((post) => post.id));
+    return [...fresh, ...posts.filter((post) => !ids.has(post.id))];
+  }, [fresh, posts]);
+
+  return { posts: shown, status, errorCode, loadingMore, hasMore: cursor !== null, parentBeats, loadMore, retry: loadFirst, refresh, refreshing };
 }

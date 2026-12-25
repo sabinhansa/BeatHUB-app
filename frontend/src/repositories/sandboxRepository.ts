@@ -131,7 +131,8 @@ export interface SandboxModeration {
 /** Everything a caller needs to play a private media object: the absolute URL and the session header. */
 export interface MediaRequest {
   uri: string;
-  headers: { Authorization: string };
+  /** Empty for a file that is already on this device. */
+  headers: { Authorization?: string };
 }
 
 export interface ProfileInput {

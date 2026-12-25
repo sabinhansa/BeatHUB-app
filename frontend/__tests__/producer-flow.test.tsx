@@ -130,12 +130,10 @@ describe("walkthrough", () => {
     expect(screen.getByText("Add a beat title.")).toBeTruthy();
     expect(screen.getByTestId("beat-editor")).toBeTruthy();
 
-    // Fix it, pick a bundled cover and preview, save.
+    // Fix it, save.
     fireEvent.changeText(screen.getByTestId("editor-title"), "Walkthrough Beat");
     fireEvent.changeText(screen.getByTestId("editor-bpm"), "128");
     fireEvent.press(screen.getByTestId("editor-genre-Trap"));
-    fireEvent.press(screen.getByTestId("editor-cover-3"));
-    fireEvent.press(screen.getByTestId("editor-preview-slow-burn"));
     fireEvent.press(screen.getByTestId("editor-save"));
 
     await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Draft saved.", "success"));
@@ -150,8 +148,6 @@ describe("walkthrough", () => {
     await waitFor(() => expect(screen.getByTestId("beat-editor")).toBeTruthy());
     expect(screen.getByTestId("editor-title").props.value).toBe("Walkthrough Beat");
     expect(screen.getByTestId("editor-bpm").props.value).toBe("128");
-    expect(screen.getByTestId("editor-cover-3")).toHaveProp("accessibilityState", { checked: true });
-    expect(screen.getByTestId("editor-preview-slow-burn")).toHaveProp("accessibilityState", { checked: true, disabled: false });
     fireEvent.press(screen.getByRole("button", { name: "Back" }));
     await waitFor(() => expect(screen.getByTestId("profile-posts")).toBeTruthy());
 

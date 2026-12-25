@@ -215,7 +215,7 @@ export function ProfileScreen({ initialTab = "posts", profileId, onBack }: { ini
     if (!id) return [];
     const published = profilePosts(id).map((post) => ({ ...post, durationLabel: undefined as string | undefined }));
     const mine = own
-      ? demos.filter((demo) => demo.status === "posted").map((demo) => ({
+      ? demos.filter((demo) => demo.status === "posted" && !published.some((post) => post.id === demo.postId)).map((demo) => ({
         id: demo.id,
         kind: "demo" as const,
         title: demo.beatTitle,

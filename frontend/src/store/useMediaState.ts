@@ -18,6 +18,8 @@ export interface MediaActions {
   upload: <Kind extends UploadKind>(kind: Kind, file: LocalFile, options: UploadOptions<Kind>, onProgress?: UploadProgress) => Promise<UploadedFiles<Kind>>;
   postBeat: (input: NewBeatPost) => Promise<Post>;
   postDemo: (input: NewDemoPost) => Promise<Post>;
+  /** Called once a posted beat is in the Shop, so its post shows the listing. */
+  linkListing: (postId: string, listingId: string) => Promise<void>;
   /** Uploads a kept take, posts it over its beat and marks the draft as posted. */
   postTake: (demo: Demo, onProgress?: UploadProgress) => Promise<Post>;
 }
@@ -42,16 +44,19 @@ interface Started {
 interface Deps {
   media: SandboxMedia | undefined;
   userId: string | undefined;
+  /** Who posts, for posts kept on this device. */
+  author?: Post["author"];
   saveDemo: (demo: Demo) => Promise<void>;
   /** Runs a call for the current session only and ends the session when access was refused. */
   inSession: (run: () => Promise<Post>) => Promise<Post>;
 }
 
-
-
-export function useMediaState({ media, userId, saveDemo, inSession }: Deps): MediaActions | null {
+export function useMediaState({ media, userId, author, saveDemo, inSession }: Deps): MediaActions | null {
   const started = useRef<{ userId?: string; uploads: Map<string, Started> }>({ uploads: new Map() });
   if (started.current.userId !== userId) started.current = { userId, uploads: new Map() };
+
+  const authorRef = useRef(author);
+  authorRef.current = author;
 
   return useMemo<MediaActions | null>(() => {
     if (!media || !userId) return null;
@@ -79,12 +84,15 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
       return files;
     };
 
-    const postDemo: MediaActions["postDemo"] = (input) => inSession(() => media.postDemo(input));
+    const postDemo: MediaActions["postDemo"] = (input) => inSession(() => media.postDemo(input, authorRef.current));
 
     return {
       upload,
-      postBeat: (input) => inSession(() => media.postBeat(input)),
+      postBeat: (input) => inSession(() => media.postBeat(input, authorRef.current)),
       postDemo,
+      linkListing: async (postId, listingId) => {
+        if (media.linkListing) await inSession(() => media.linkListing!(postId, listingId));
+      },
       postTake: async (demo, onProgress) => {
         const { take } = demo;
         const uri = take && (await takeUri(userId, take.file));
@@ -92,7 +100,7 @@ export function useMediaState({ media, userId, saveDemo, inSession }: Deps): Med
         // Kept with the draft, so posting again after the app was closed cannot post twice.
         const postId = demo.postId ?? uuid();
         if (!demo.postId) await saveDemo({ ...demo, postId });
-        const file: LocalFile = { uri, name: `take.${take.extension}`, mimeType: mimeOf(`take.${take.extension}`), bytes: null };
+        const file: LocalFile = { uri, name: `take.${take.extension}`, mimeType: mimeOf(`take.${take.extension}`), bytes: null, durationSec: Math.max(0, take.durationSec - Math.max(0, take.leadMs) / 1000) };
         const files = await upload("take", file, { beatId: demo.beatId, leadMs: take.leadMs, withBeat: take.withBeat }, onProgress);
         const audio: MediaRef = files.audio;
         // The screen says so next to Post: a take is the person's own recording over a BeatHUB beat.

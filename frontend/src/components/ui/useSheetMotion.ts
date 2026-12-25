@@ -11,8 +11,6 @@ interface SheetMotionOptions {
   /** The sheet's height, which is how far it travels. */
   height: number;
   onClose: () => void;
-  /** Runs once the sheet has fully gone. */
-  onClosed: () => void;
   /** Vertical travel before a drag takes over from taps. */
   activeOffsetY?: number;
   testID: string;
@@ -26,13 +24,13 @@ const GLIDE = Easing.bezier(...curve.glide);
  * sheet's real place, also while it is dragged. Reduce Motion shows and hides it at once.
  * It runs on React Native's Animated, because the drag and the glide are added together.
  */
-export function useSheetMotion({ visible, height, onClose, onClosed, activeOffsetY = 10, testID }: SheetMotionOptions) {
+export function useSheetMotion({ visible, height, onClose, activeOffsetY = 10, testID }: SheetMotionOptions) {
   const reduceMotion = useReduceMotion();
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
-  const latest = useRef({ onClose, onClosed, visible, height });
-  latest.current = { onClose, onClosed, visible, height };
+  const latest = useRef({ onClose, visible, height });
+  latest.current = { onClose, visible, height };
 
   useEffect(() => {
     if (visible) {
@@ -47,7 +45,6 @@ export function useSheetMotion({ visible, height, onClose, onClosed, activeOffse
     const finish = () => {
       if (latest.current.visible) return; // reopened while closing
       setMounted(false);
-      latest.current.onClosed();
     };
     progress.stopAnimation();
     if (reduceMotion) {

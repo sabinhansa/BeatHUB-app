@@ -9,6 +9,7 @@ Update this list after each completion. Link implementation evidence and the Git
 | Completed | Apply the schema to the hosted Supabase project. | Nineteen migrations, up to demo signups, each identical to its file. [Hosted project](hosted-supabase.md). |
 | Completed | Sign-in on the hosted project. | A real sign-up with an emailed code from the iPhone app on 24 December. [State](hosted-supabase.md). |
 | Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
+| Completed locally | Fix the photo library that never opened from a sheet, and use real files instead of stand-ins in the offline demo. | [In the app](media-pipeline.md#in-the-app). Jest and a browser run with real files. The iPhone check is open. |
 | Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |
 | Completed locally | Checkout, licences, paid files, refunds, the fee and producer payouts. | [Contract](payments.md). The commerce verifier, app tests and a browser walkthrough passed against a local stand-in for Stripe. |
 | Awaiting | Run payments against Stripe's test mode, then deploy the function, webhooks and schedule. | Needs a Stripe test key and the owner's choices. [List](payments.md#before-real-money). |

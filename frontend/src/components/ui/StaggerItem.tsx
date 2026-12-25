@@ -2,7 +2,7 @@ import React, { createContext, useContext, useRef, useState } from "react";
 import { StyleProp, ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { stagger as staggerTokens, useStaggeredEntrance } from "@/src/motion";
+import { EntranceProvider, stagger as staggerTokens, useStaggeredEntrance } from "@/src/motion";
 
 interface Scope {
   next: () => number;
@@ -13,12 +13,12 @@ const ScopeCtx = createContext<Scope | null>(null);
 /**
  * Hands out stagger indexes in render order to every `StaggerItem` / `SheetRow` mounted inside it,
  * so a sheet or menu staggers its rows without each caller counting. Mount a fresh scope when the
- * container opens (ModalSheet and Menu already do).
+ * container opens (ModalSheet and Menu already do). They stagger even on a page that arrived complete.
  */
 export function StaggerScope({ children }: { children: React.ReactNode }) {
   const counter = useRef(0);
   const [scope] = useState<Scope>(() => ({ next: () => counter.current++ }));
-  return <ScopeCtx.Provider value={scope}>{children}</ScopeCtx.Provider>;
+  return <ScopeCtx.Provider value={scope}><EntranceProvider value>{children}</EntranceProvider></ScopeCtx.Provider>;
 }
 
 /** The explicit index, else the next index from the nearest StaggerScope, else null (no stagger). */

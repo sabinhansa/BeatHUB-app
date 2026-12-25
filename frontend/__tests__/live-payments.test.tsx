@@ -191,7 +191,7 @@ test("a slow payment is checked again until the server says it is paid", async (
   expect(screen.getByText("You own it")).toBeTruthy();
   expect(checks).toBe(3);
   await press("order-open"); // one thing bought: its files are one tap away
-  expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/artist/shop/purchases/[id]", params: { id: "i1" } });
+  expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/shop/purchases/[id]", params: { id: "i1" } });
   jest.useRealTimers();
 });
 

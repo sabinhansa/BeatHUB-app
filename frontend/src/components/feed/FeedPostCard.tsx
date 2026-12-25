@@ -39,6 +39,8 @@ export interface FeedPostCardProps {
   bottomInset: number;
   active: boolean;
   playing: boolean;
+  /** The viewer paused this post. A post that is only silent, because another screen is on top, shows no icon. */
+  paused?: boolean;
   /** Live sessions: the shared preview player's clock on the active post, null on the others. */
   liveClock?: PlaybackClock | null;
   /** Runs each time the playing post's player has moved on. Measures how long it was heard. */
@@ -157,6 +159,7 @@ function FeedPostCardBase({
   bottomInset,
   active,
   playing,
+  paused = !playing,
   liveClock,
   onPlayed,
   reduceMotion,
@@ -351,7 +354,7 @@ function FeedPostCardBase({
         />
       </GestureDetector>
 
-      <PlayGlyph postId={post.id} active={active} playing={playing} />
+      <PlayGlyph postId={post.id} active={active} playing={!paused} />
 
       {/* Copy on the 70% bottom scrim. */}
       <View style={[styles.bottom, { pointerEvents: "box-none" }]}>

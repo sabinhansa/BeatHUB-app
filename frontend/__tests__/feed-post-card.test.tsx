@@ -144,6 +144,11 @@ describe("post copy: creator, product, caption (lane S social post model)", () =
     }
   });
 
+  test("a post that is silent because another screen is on top shows no icon", () => {
+    card(SHORT_BEAT, { playing: false, paused: false });
+    expect(screen.queryByTestId(`feed-paused-${SHORT_BEAT.id}`, { includeHiddenElements: true })).toBeNull();
+  });
+
   test("the paused indicator only appears on the active post while paused", () => {
     card(SHORT_BEAT, { playing: false });
     expect(screen.getByTestId(`feed-paused-${SHORT_BEAT.id}`, { includeHiddenElements: true })).toBeTruthy();

@@ -11,7 +11,7 @@ import { beatEditorRoute, ROUTES } from "@/src/navigation/routes";
 import { color, layout, radius } from "@/src/theme";
 
 /** Post a listing (lane D owns the screen). */
-export const SHOP_NEW_ROUTE = "/artist/shop/new";
+export const SHOP_NEW_ROUTE = "/shop/new";
 
 /**
  * The centre Create button of the tab bar: a compact volt pill with a play glyph ("make some

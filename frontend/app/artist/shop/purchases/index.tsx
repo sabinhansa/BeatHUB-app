@@ -27,7 +27,7 @@ export default function Purchases() {
   latest.current = refresh;
   // Deliveries and refunds happen elsewhere, so coming back reads them again.
   useFocusEffect(useCallback(() => { void latest.current?.(); }, []));
-  const back = () => (router.canGoBack() ? router.back() : router.replace(routes.home));
+  const back = () => (router.canGoBack() ? router.back() : router.dismissTo(routes.home));
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="shop-purchases">
       <Header title="Purchases" onBack={back} />
@@ -39,7 +39,7 @@ export default function Purchases() {
         ListEmptyComponent={
           commerce && !commerce.purchasesReady ? <LoadingState label="Loading your purchases…" />
           : commerce?.purchasesFailed ? <ErrorState title="Couldn't load your purchases" message="Check your connection and try again." action={{ label: "Try again", onPress: () => void commerce.refreshPurchases() }} />
-          : <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+          : <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
         }
       />
     </SafeAreaView>

@@ -676,7 +676,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
         upload: createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null }),
         postBeat: (input) =>
           guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
-        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId, listing_id: input.productId ?? null, overlays: input.overlays?.length ? input.overlays : null })),
+        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId, ...(input.productId ? { listing_id: input.productId } : {}), ...(input.overlays?.length ? { overlays: input.overlays } : {}) })),
       }
     : undefined;
 

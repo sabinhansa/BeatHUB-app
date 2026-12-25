@@ -51,8 +51,7 @@ function BeatRow({ beat, listing, hint, onPick }: { beat: Beat; listing?: Listin
 
 /**
  * Choose a beat, to record over or to put in a video. Your own come first, then the ones you saved,
- * because those come first because those are the
- * ones you meant to write to, then the newest ones. Each row can be heard before it is picked.
+ * because those are the ones you meant to use, then the newest ones. Each row can be heard before it is picked.
  */
 export function PickBeatScreen({ onBack, onPick, hint = "Opens the recorder with this beat" }: PickBeatScreenProps) {
   const { savedPosts, getListing, getPostProduct } = useData();

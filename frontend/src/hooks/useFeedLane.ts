@@ -46,14 +46,15 @@ export function useFeedLane(lane: Lane | FeedName, { pageSize = FEED_PAGE_SIZE, 
 
   const resolveParents = useCallback((items: Post[]) => {
     for (const item of items) {
-      if (item.kind !== "demo" || parentsRequested.current.has(item.beatId)) continue;
-      parentsRequested.current.add(item.beatId);
+      const beatId = item.kind === "demo" ? item.beatId : null;
+      if (!beatId || parentsRequested.current.has(beatId)) continue;
+      parentsRequested.current.add(beatId);
       const mine = token.current;
-      getPost(item.beatId).then(
+      getPost(beatId).then(
         (beat) => {
           if (mine === token.current && beat.kind === "beat") setParentBeats((current) => ({ ...current, [beat.id]: beat }));
         },
-        () => parentsRequested.current.delete(item.beatId),
+        () => parentsRequested.current.delete(beatId),
       );
     }
   }, [getPost]);

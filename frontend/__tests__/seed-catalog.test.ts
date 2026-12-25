@@ -95,7 +95,7 @@ function buildSeed() {
       listingId: post.productId ? uuid("listing", post.productId) : null,
       ...(post.kind === "beat"
         ? { bpm: post.bpm, musicalKey: post.musicalKey, genre: post.genre, mood: post.mood, tags: post.tags, beatId: null }
-        : { bpm: null, musicalKey: null, genre: null, mood: null, tags: null, beatId: uuid("post", post.beatId) }),
+        : { bpm: null, musicalKey: null, genre: null, mood: null, tags: null, beatId: uuid("post", post.beatId!) }),
     })),
   };
 }

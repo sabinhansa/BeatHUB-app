@@ -1,8 +1,9 @@
 import type { ListingOption, ListingRecord, ListingRejection, ProfileCard } from "@/src/contracts/catalog";
 import { MessagingError, MessagingRejection, SandboxMessaging } from "@/src/contracts/messages";
 import type { CartQuote, CommerceProblem, ListingFile, OrderRecord, PayoutSummary, PurchaseRecord, SaleRecord } from "@/src/contracts/commerce";
-import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, VideoRef } from "@/src/contracts/m1";
+import type { Beat, Demo, ErrorCode, Lane, MediaRef, Page, PageOptions, Post, Profile, Session, OverlayInk, VideoOverlay, VideoRef } from "@/src/contracts/m1";
 import type { BlockedPerson, MyDecisions, RightsDeclaration } from "@/src/contracts/safety";
+import { overlayInks } from "@/src/theme/overlayInks";
 import { LEGAL_VERSION } from "@/src/legal/content";
 import { sendFile, Transport } from "@/src/media/transport";
 import { createUploader, NewBeatPost, NewDemoPost, SandboxMedia } from "@/src/repositories/mediaUploads";
@@ -231,6 +232,12 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
     return video && typeof width === "number" && typeof height === "number" ? { ...video, width, height } : null;
   };
 
+  /** An ink this version does not know shows as white. */
+  const mapOverlays = (value: unknown): VideoOverlay[] => (Array.isArray(value) ? value : []).flatMap((item: Json) =>
+    (typeof item?.text === "string" && typeof item.x === "number" && typeof item.y === "number"
+      ? [{ text: item.text, x: item.x, y: item.y, ink: (typeof item.ink === "string" && item.ink in overlayInks ? item.ink : "white") as OverlayInk, filled: item.filled === true }]
+      : []));
+
   const mapPost = (value: unknown): Post => {
     const p = (value ?? {}) as Json;
     const audio = mapMedia(p.audio);
@@ -247,7 +254,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       createdAt: p.createdAt as string,
       audio,
       cover: mapMedia(p.cover),
-      ...(p.video ? { video: mapVideo(p.video), poster: mapMedia(p.poster) } : {}),
+      ...(p.video ? { video: mapVideo(p.video), poster: mapMedia(p.poster), overlays: mapOverlays(p.overlays) } : {}),
       counts: { likes: Number(counts.likes ?? 0), saves: Number(counts.saves ?? 0), demos: Number(counts.demos ?? 0), ...feedCounts(counts) },
       viewer: { liked: viewer.liked === true, saved: viewer.saved === true },
       ...(p.productId === undefined ? {} : { productId: typeof p.productId === "string" ? p.productId : null }),
@@ -265,8 +272,8 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
       };
       return beat;
     }
-    if (p.kind === "demo" && typeof p.beatId === "string") {
-      const demo: Demo = { ...base, kind: "demo", beatId: p.beatId };
+    if (p.kind === "demo" && (typeof p.beatId === "string" || p.video)) {
+      const demo: Demo = { ...base, kind: "demo", beatId: typeof p.beatId === "string" ? p.beatId : null };
       return demo;
     }
     return reject("not_found");
@@ -669,7 +676,7 @@ export function createLiveSandboxRepository({ client, apiUrl, ingestUrl, send = 
         upload: createUploader({ ingestUrl, send, accessToken: async () => (await currentSession())?.access_token ?? null }),
         postBeat: (input) =>
           guard(() => createPost("beats", input, { bpm: input.bpm, musical_key: input.musicalKey, genre: input.genre, mood: input.mood, tags: input.tags })),
-        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId })),
+        postDemo: (input) => guard(() => createPost("demos", input, { beat_id: input.beatId, listing_id: input.productId ?? null, overlays: input.overlays?.length ? input.overlays : null })),
       }
     : undefined;
 

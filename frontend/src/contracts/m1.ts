@@ -44,6 +44,34 @@ export interface PostMedia {
   assetId: string;
 }
 
+/**
+ * How an uploaded video is finished. The server bakes it in. Seconds are positions in the picked file,
+ * except `beatStartSec`, which is one in the beat. Volumes go from 0 to 1.
+ */
+export interface VideoEdit {
+  startSec: number;
+  lengthSec: number;
+  /** The picture people see before the video plays. */
+  coverSec: number;
+  /** The beat mixed under the video. A shorter beat starts over. */
+  beatId: string | null;
+  beatStartSec: number;
+  voiceVolume: number;
+  beatVolume: number;
+}
+
+export type OverlayInk = "white" | "black" | "blue" | "yellow" | "pink" | "green";
+
+/** Text on a video. `x` and `y` place its middle, from 0 to 1 of the picture's box. */
+export interface VideoOverlay {
+  text: string;
+  x: number;
+  y: number;
+  ink: OverlayInk;
+  /** Drawn on a filled box in `ink`. */
+  filled: boolean;
+}
+
 export interface PostBase {
   id: string;
   author: Pick<Profile, "id" | "handle" | "displayName" | "avatar">;
@@ -61,6 +89,10 @@ export interface PostBase {
   video?: VideoRef | null;
   /** The video's first picture. */
   poster?: MediaRef | null;
+  /** Text drawn over the video. */
+  overlays?: VideoOverlay[];
+  /** Only on posts kept on this device: nothing converted their file, so the player applies the edit. */
+  edit?: VideoEdit;
   /** Optional Shop listing attached to the post (one product). */
   productId?: string | null;
 }
@@ -74,7 +106,8 @@ export interface Beat extends PostBase {
 }
 export interface Demo extends PostBase {
   kind: "demo";
-  beatId: string; // audio.durationSec <= 60
+  /** The beat it was recorded on, or the one tagged on a video. Only a video can go without. */
+  beatId: string | null; // audio.durationSec <= 60
 }
 export type Post = Beat | Demo;
 

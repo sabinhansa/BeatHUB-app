@@ -8,6 +8,7 @@ import { OWNER_LISTINGS } from "@/src/data/ownerListings";
 import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
+import { beatIdOf } from "@/src/feed/postText";
 import { photoFile } from "@/src/media/files";
 import { clearMediaCache, loadMedia } from "@/src/media/mediaCache";
 import { forgetTakes } from "@/src/media/takes";
@@ -408,7 +409,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const saveFromPost = useCallback((id: string): SaveFromPostResult => {
     const post = knownRef.current[id];
     if (!post) return { outcome: "not_a_beat", beatId: null };
-    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    const beatId = beatIdOf(post);
+    if (!beatId) return { outcome: "not_a_beat", beatId: null };
     return { outcome: savePost(beatId), beatId };
   }, [savePost]);
 

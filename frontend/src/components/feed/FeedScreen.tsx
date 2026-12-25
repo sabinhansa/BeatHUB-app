@@ -13,9 +13,9 @@ import { FeedPostCard, HubSource, LikeSource } from "@/src/components/feed/FeedP
 import { FeedEmpty, FeedError, FeedLoading } from "@/src/components/feed/FeedStates";
 import { ReportSheet, ReportSubject } from "@/src/components/safety/ReportSheet";
 import { PostHubSheet } from "@/src/components/feed/PostHubSheet";
-import type { Post } from "@/src/contracts/m1";
+import type { Beat, Post } from "@/src/contracts/m1";
 import * as focus from "@/src/feed/focus";
-import { shareMessage } from "@/src/feed/postText";
+import { beatIdOf, shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
 import { useApp } from "@/src/store/AppContext";
@@ -39,6 +39,8 @@ interface FeedScreenProps {
   onShareInChat?: (post: Post) => void;
   /** Opens the recorder on a beat (a demo records over its source beat). */
   onRecord?: (beatId: string) => void;
+  /** Starts a video with this beat already in it. */
+  onMakeVideo?: (beatId: string) => void;
   onSearch?: () => void;
 }
 
@@ -53,8 +55,11 @@ function announce(message: string) {
   void AccessibilityInfo.announceForAccessibility(message);
 }
 
+/** The beat a demo or video carries, once it has loaded. */
+const parentOf = (post: Post | null, parents: Record<string, Beat>) => (post?.kind === "demo" && post.beatId ? parents[post.beatId] ?? null : null);
+
 /** Home plays only the focused, visible post while the app is in the foreground. */
-export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord, onSearch }: FeedScreenProps) {
+export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you", onOpenDetails, onOpenProfile, onOpenDemo, onOpenProduct, onShareInChat, onRecord, onMakeVideo, onSearch }: FeedScreenProps) {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const { withViewerState, setPostLiked, saveFromPost, unsavePost, isReported, savedPosts, sandboxAuth, removedPostIds, commentCountFor, commentsVersion, isFollowing, setFollowing, getPostProduct, followingOnServer, recordSignal, recordShare } = useData();
@@ -122,7 +127,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const savedIds = useMemo(() => new Set(savedPosts.map((beat) => beat.id)), [savedPosts]);
 
   const onToggleSave = useCallback((post: Post) => {
-    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    const beatId = beatIdOf(post);
+    if (!beatId) return;
     if (savedIds.has(beatId)) {
       unsavePost(beatId);
       announce("Removed from Saved");
@@ -135,7 +141,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
 
   const onSharePost = useCallback((post: Post) => {
     if (onShareInChat) return onShareInChat(post);
-    const parent = post.kind === "demo" ? feed.parentBeats[post.beatId] ?? null : null;
+    const parent = parentOf(post, feed.parentBeats);
     Share.share({ message: shareMessage(post, parent) }).then(
       ({ action }) => { if (action === Share.sharedAction) recordShare(post.id, "system"); },
       () => announce("Sharing isn't available here."),
@@ -147,7 +153,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
     else onOpenDetails?.(post.id);
   }, [onOpenDemo, onOpenDetails]);
 
-  const recordOver = useCallback((post: Post) => onRecord?.(post.kind === "demo" ? post.beatId : post.id), [onRecord]);
+  const recordOver = useCallback((post: Post) => { const beatId = beatIdOf(post); if (beatId) onRecord?.(beatId); }, [onRecord]);
 
   const onFollow = useCallback((profileId: string, next: boolean) => {
     setFollowing(profileId, next, () => announce("Couldn't update that follow. Try again."));
@@ -200,8 +206,8 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
 
   // Post hub ---------------------------------------------------------------------------------
   const hubPost = hub ? byId.get(hub.id) ?? null : null;
-  const hubParent = hubPost?.kind === "demo" ? feed.parentBeats[hubPost.beatId] ?? null : null;
-  const hubBeatId = hubPost ? (hubPost.kind === "demo" ? hubPost.beatId : hubPost.id) : null;
+  const hubParent = parentOf(hubPost, feed.parentBeats);
+  const hubBeatId = hubPost ? beatIdOf(hubPost) : null;
   const hubSaved = !!hubBeatId && savedPosts.some((beat) => beat.id === hubBeatId);
 
   const setStatus = useCallback((status: string) => {
@@ -243,6 +249,10 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
       afterDismiss.current = () => { setReportSubject({ type: "post", id, person: author }); setReportOpen(true); };
       closeHub();
     } : undefined,
+    onMakeVideo: hubBeatId && onMakeVideo ? () => {
+      afterDismiss.current = () => onMakeVideo(hubBeatId);
+      closeHub();
+    } : undefined,
     onOpenDetails: () => {
       if (!hubPost) return;
       const target = hubPost;
@@ -282,7 +292,9 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
         renderPost={(post, info) => (
           <FeedPostCard
             post={post}
-            product={getPostProduct(post.productId) ?? null}
+            parentBeat={parentOf(post, source.parentBeats)}
+            // The tagged beat sells itself when the post carries no product of its own.
+            product={getPostProduct(post.productId) ?? getPostProduct(parentOf(post, source.parentBeats)?.productId) ?? null}
             height={info.height}
             index={info.index}
             scroll={info.scroll}
@@ -293,7 +305,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             liveClock={sandboxAuth ? (selected && post.id === currentActive ? livePreview.clock : null) : undefined}
             onPlayed={onPlayed}
             reduceMotion={reduceMotion}
-            saved={savedIds.has(post.kind === "demo" ? post.beatId : post.id)}
+            saved={savedIds.has(beatIdOf(post) ?? "")}
             onTogglePlay={onTogglePlay}
             onLike={onLike}
             onOpenHub={onOpenHub}
@@ -305,6 +317,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
             following={post.author.id === user?.id ? undefined : isFollowing(post.author.id)}
             onFollow={onFollow}
             onOpenProduct={onOpenProduct ? openProduct : undefined}
+            onOpenBeat={onOpenDetails}
             onOpenDetails={openPostDetails}
             onOpenProfile={onOpenProfile}
             onGestureLock={info.setGestureLock}

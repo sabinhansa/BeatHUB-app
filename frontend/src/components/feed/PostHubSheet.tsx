@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 
 import { AppText, ModalSheet, SheetRow } from "@/src/components/ui";
 import type { Beat, Post } from "@/src/contracts/m1";
-import { creatorLine, metadataLine, tagLine } from "@/src/feed/postText";
+import { beatIdOf, creatorLine, metadataLine, tagLine } from "@/src/feed/postText";
 import { useScreenReader } from "@/src/hooks/useAccessibilitySettings";
 import { color, layout, spacing } from "@/src/theme";
 
@@ -13,6 +13,8 @@ export interface PostHubActions {
   onSave: () => void;
   /** Absent on the viewer's own post. */
   onReport?: () => void;
+  /** Absent on a video without a beat. */
+  onMakeVideo?: () => void;
   onOpenDetails: () => void;
 }
 
@@ -33,7 +35,7 @@ interface PostHubSheetProps extends PostHubActions {
 
 /**
  * The post hub (issue 33): one compact sheet from a 450 ms hold or the rail's More button. Rows are
- * Share, Save beat (Save source beat on a demo), Report and Open details; below them the full title,
+ * Share, Save beat (Save source beat on a demo), Make a video with this beat, Report and Open details; below them the full title,
  * caption, tags and metadata the feed clamps or leaves out. Like stays in the rail; with a screen
  * reader running it is also the first row here. Closes on swipe down, scrim tap or Back.
  */
@@ -56,14 +58,17 @@ export function PostHubSheet({ post, parentBeat, visible, saved, reported, statu
         />
       ) : null}
       <SheetRow icon="share-outline" label="Share" onPress={actions.onShare} accessibilityHint="Opens the system share sheet" testID="post-hub-share" />
-      <SheetRow
-        icon={saved ? "bookmark" : "bookmark-outline"}
-        active={saved}
-        label={saveLabel}
-        onPress={actions.onSave}
-        accessibilityHint={isDemo ? "Saves the beat this demo was recorded on to Profile" : "Saves this beat to Profile"}
-        testID="post-hub-save"
-      />
+      {beatIdOf(post) ? (
+        <SheetRow
+          icon={saved ? "bookmark" : "bookmark-outline"}
+          active={saved}
+          label={saveLabel}
+          onPress={actions.onSave}
+          accessibilityHint={isDemo ? "Saves the beat this post uses to Profile" : "Saves this beat to Profile"}
+          testID="post-hub-save"
+        />
+      ) : null}
+      {actions.onMakeVideo ? <SheetRow icon="videocam-outline" label="Make a video with this beat" onPress={actions.onMakeVideo} testID="post-hub-video" /> : null}
       {actions.onReport ? (
         <SheetRow
           icon={reported ? "flag" : "flag-outline"}

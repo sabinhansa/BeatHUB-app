@@ -17,6 +17,8 @@ export const ROUTES = {
   beatEditor: "/beat-editor",
   /** Pick a beat to record over: the first step of Create > Record a demo. */
   pickBeat: "/record",
+  /** Film or pick a video, finish it and post it. Opens over the tabs from the Create menu or a beat. */
+  newVideo: "/new-video",
   /** Likes, comments, offers and sales. Pushed over the tabs from the bell in Messages. */
   notifications: "/notifications",
   /** Search posts and people, or browse what is trending. Opened from the feed. */
@@ -52,6 +54,9 @@ export const demoRoute = (id: string): RouteTarget => ({ pathname: "/demo/[id]",
 export const postRoute = (id: string): RouteTarget => ({ pathname: "/post/[id]", params: { id } });
 /** Beat Editor. Without an id it creates a new draft; with one it edits that beat. */
 export const beatEditorRoute = (id?: string): RouteTarget => ({ pathname: ROUTES.beatEditor, params: id ? { id } : {} });
+
+/** A new video, on this beat when one is given. */
+export const newVideoRoute = (beatId?: string): RouteTarget => ({ pathname: ROUTES.newVideo, params: beatId ? { beatId } : {} });
 
 /** One response (demo) on one of your beats. */
 export const responseRoute = (id: string): RouteTarget => ({ pathname: "/response/[id]", params: { id } });

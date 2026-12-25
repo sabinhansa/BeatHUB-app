@@ -92,7 +92,7 @@ describe("local feed actions in DataContext", () => {
       const page = await load(result);
       const demo = page.items.find((p) => p.kind === "demo" && p.beatId !== "beat_fx_24")!;
       expect(demo.kind).toBe("demo");
-      const parentId = demo.kind === "demo" ? demo.beatId : "";
+      const parentId = (demo.kind === "demo" && demo.beatId) || "";
       await act(async () => { await result.current.getPost(parentId); });
 
       let first!: ReturnType<typeof result.current.saveFromPost>;

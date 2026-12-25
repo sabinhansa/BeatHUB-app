@@ -67,7 +67,7 @@ export function useBeatInfo(id: string): { load: BeatLoad; retry: () => void } {
     (async () => {
       try {
         let post = await lookups.current.getPost(id);
-        if (post.kind === "demo") post = await lookups.current.getPost(post.beatId);
+        if (post.kind === "demo" && post.beatId) post = await lookups.current.getPost(post.beatId);
         if (post.kind !== "beat") return legacy();
         return {
           status: "ready",

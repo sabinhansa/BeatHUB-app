@@ -6,6 +6,8 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 
+import { BeatTag } from "@/src/components/feed/BeatTag";
+import { VideoOverlays } from "@/src/components/video/OverlayText";
 import { FeedProgress } from "@/src/components/feed/FeedProgress";
 import { AvatarPhoto } from "@/src/components/profile/AvatarPhoto";
 import { PostMedia, postDuration } from "@/src/components/feed/PostMedia";
@@ -16,7 +18,7 @@ import { Burst, HeartBurst } from "@/src/components/feed/HeartBurst";
 import type { Beat, Post } from "@/src/contracts/m1";
 import type { PlaybackClock } from "@/src/feed/clock";
 import { formatCount, pluralize } from "@/src/feed/format";
-import { commentCount, initialOf } from "@/src/feed/postText";
+import { beatIdOf, commentCount, initialOf } from "@/src/feed/postText";
 import { duration, useCrossfade, useVisibility } from "@/src/motion";
 import { artShadow, color, easedFade, feedLayout, hangingQuote, scrimAlpha, spacing, textStyles, veil, weight } from "@/src/theme";
 import type { Listing } from "@/src/types";
@@ -27,7 +29,7 @@ export type HubSource = "hold" | "more" | "comments" | "accessibility";
 export interface FeedPostCardProps {
   /** Viewer-adjusted post: `viewer` and `counts` already include local likes and saves. */
   post: Post;
-  /** The beat a demo answers, when known. Kept for callers; the card shows the attached product instead. */
+  /** The beat a demo was recorded on or a video carries, once known. */
   parentBeat?: Beat | null;
   /** The Shop product attached to the post (`post.productId`), when it resolves. */
   product?: Listing | null;
@@ -64,6 +66,8 @@ export interface FeedPostCardProps {
   onFollow?: (profileId: string, following: boolean) => void;
   /** The product chip opens the attached listing. */
   onOpenProduct?: (listingId: string) => void;
+  /** The beat line opens the beat. */
+  onOpenBeat?: (beatId: string) => void;
   onOpenDetails?: (post: Post) => void;
   /** The creator's name and avatar open their public profile. */
   onOpenProfile?: (profileId: string) => void;
@@ -152,6 +156,7 @@ function PlayGlyph({ postId, active, playing }: { postId: string; active: boolea
  */
 function FeedPostCardBase({
   post,
+  parentBeat = null,
   product = null,
   height,
   index,
@@ -175,6 +180,7 @@ function FeedPostCardBase({
   following,
   onFollow,
   onOpenProduct,
+  onOpenBeat,
   onOpenDetails,
   onOpenProfile,
   onGestureLock,
@@ -254,7 +260,8 @@ function FeedPostCardBase({
 
   // A post reads as its caption; posts without one (older sandbox posts) fall back to their title.
   const caption = post.caption?.trim() || post.title;
-  const artId = post.kind === "demo" ? post.beatId : post.id;
+  const artId = beatIdOf(post) ?? post.id;
+  const hasBeat = beatIdOf(post) !== null;
   const comments = commentTotal ?? commentCount(post);
 
   const settleCreator = useArrival(index, scroll, 0, reduceMotion);
@@ -293,7 +300,8 @@ function FeedPostCardBase({
       onPress: () => (onOpenComments ? onOpenComments(post) : onOpenHub(post, "comments")),
       testID: `feed-comments-${post.id}`,
     },
-    {
+    // Saving and recording are about the beat, so a video without one offers neither.
+    ...(hasBeat ? [{
       key: "save",
       icon: "bookmark-outline",
       activeIcon: "bookmark",
@@ -302,7 +310,7 @@ function FeedPostCardBase({
       caption: saved ? "Saved" : "Save",
       onPress: () => onToggleSave?.(post),
       testID: `feed-save-${post.id}`,
-    },
+    } as const] : []),
     {
       key: "share",
       icon: "arrow-redo-outline",
@@ -313,7 +321,7 @@ function FeedPostCardBase({
     },
   ];
   // Buying lives on the product chip, so the rail's filled action is the thing only BeatHUB does.
-  if (onRecord) {
+  if (onRecord && hasBeat) {
     actions.push({
       key: "record",
       icon: "mic",
@@ -331,6 +339,8 @@ function FeedPostCardBase({
   return (
     <View style={[styles.card, { height }]} testID={`feed-card-${post.id}`}>
       <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={liveClock} />
+
+      {post.video && post.overlays?.length ? <VideoOverlays overlays={post.overlays} testID={`feed-overlays-${post.id}`} /> : null}
 
       {/* The artwork is the gesture surface and the post's accessible Play / Pause control. */}
       {/* touchAction (web only) keeps vertical scrolling native so paging still works from the artwork. */}
@@ -397,11 +407,18 @@ function FeedPostCardBase({
             </Animated.View>
           ) : null}
 
+          {/* A listing of this very beat already names it. */}
+          {parentBeat && !(product && product.id === parentBeat.productId) ? (
+            <Animated.View style={settleProduct}>
+              <BeatTag beat={parentBeat} onPress={onOpenBeat ? (beat) => onOpenBeat(beat.id) : undefined} testID={`feed-beat-${post.id}`} />
+            </Animated.View>
+          ) : null}
+
           <Animated.View style={[styles.captionRow, settleCaption]}>
             <Pressable
               onPress={() => onOpenDetails?.(post)}
               accessibilityRole="button"
-              accessibilityLabel={[post.author.displayName, caption].join(". ")}
+              accessibilityLabel={[post.author.displayName, caption, ...(post.overlays ?? []).map((overlay) => overlay.text)].join(". ")}
               accessibilityHint="Opens details"
               style={styles.captionPress}
               testID={`feed-open-${post.id}`}

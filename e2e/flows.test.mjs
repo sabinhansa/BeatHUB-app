@@ -172,6 +172,10 @@ step("they message each other and both see it live", async () => {
   await artist.tap("composer-send");
   await artist.read(`Love this one ${run}`);
 
+  // The payouts, the listing and the new beat lie on top of the tabs, in that order.
+  await producer.tap("app-header-back");
+  await producer.tap("listing-back");
+  await producer.see("beat-detail");
   await producer.tap("app-header-back");
   await producer.tap("tab-messages");
   await producer.tapText(`Love this one ${run}`);

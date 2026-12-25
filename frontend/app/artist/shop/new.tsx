@@ -91,7 +91,7 @@ export default function PostToShop() {
   const back = () => {
     if (step > 0) return setStep(step - 1);
     if (router.canGoBack()) router.back();
-    else router.replace(routes.home);
+    else router.dismissTo(routes.home);
   };
 
   const publish = async () => {

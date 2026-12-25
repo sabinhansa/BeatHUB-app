@@ -52,7 +52,7 @@ export default function ListingScreen() {
   useEffect(() => { if (listing) setOption(defaultOptionId(listing)); }, [listing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useStopPreviewOnBlur();
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace(routes.home));
+  const back = () => (router.canGoBack() ? router.back() : router.dismissTo(routes.home));
 
   if (!listing) {
     return (
@@ -61,7 +61,7 @@ export default function ListingScreen() {
         {lookup === "loading" ? <LoadingState label="Loading listing" /> : lookup === "failed" ? (
           <ErrorState title="Couldn't load this listing" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: look, testID: "listing-retry" }} />
         ) : (
-          <EmptyState fill icon="pricetag-outline" title="This listing is not in the Shop" message="The creator may have taken it down." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+          <EmptyState fill icon="pricetag-outline" title="This listing is not in the Shop" message="The creator may have taken it down." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
         )}
       </SafeAreaView>
     );

@@ -51,7 +51,7 @@ export function LiveOrderStatus({ orderId, opened }: { orderId: string; opened: 
   const cancel = () => setRound(({ id }) => ({ id: id + 1, leave: true }));
   useTabReturn(() => { if ((state === "checking" || state === "waiting") && Date.now() - lastCheck.current > 1000) again(); });
 
-  const shop = { label: "Back to the Shop", onPress: () => router.replace(routes.home) };
+  const shop = { label: "Back to the Shop", onPress: () => router.dismissTo(routes.home) };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.canvas }} testID="shop-order-status">
       {state === "checking" ? (

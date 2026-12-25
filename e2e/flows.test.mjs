@@ -172,6 +172,10 @@ step("they message each other and both see it live", async () => {
   await artist.tap("composer-send");
   await artist.read(`Love this one ${run}`);
 
+  // The payouts, the listing and the new beat lie on top of the tabs, in that order.
+  await producer.tap("app-header-back");
+  await producer.tap("listing-back");
+  await producer.see("beat-detail");
   await producer.tap("app-header-back");
   await producer.tap("tab-messages");
   await producer.tapText(`Love this one ${run}`);
@@ -258,6 +262,10 @@ step("the producer sees the sale", async () => {
 step(
   "the producer reports and blocks the artist, who keeps what they bought",
   async () => {
+    // The listing was opened from a post, so going back ends on that post.
+    await artist.tap("app-header-back");
+    await artist.tap("listing-back");
+    await artist.see("artist-feed");
     await artist.tap("tab-messages");
     await artist.tapText(`Thank you ${run}`);
     await artist.see("conversation");
@@ -295,6 +303,9 @@ step(
 
     // The purchase stays, the producer's posts are gone.
     await artist.tap("tab-shop");
+    await artist.see("shop-home");
+    await artist.tap("shop-purchases");
+    await artist.tapStart("purchase-");
     const file = await artist.download("Download full.mp3");
     assert.ok(file.equals(MP3));
     await artist.tap("tab-home");

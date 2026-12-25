@@ -8,7 +8,7 @@ Every move of a whole page follows one of these rules. Pages and sheets share on
 
 | Move | What happens | Where |
 | --- | --- | --- |
-| Between neighbours, sideways | Pages sit side by side and follow the finger. A tap slides the same way, and the indicator moves with the pages. | Drops and Following, Profile tabs, Shop categories (`SwipePages`, `PageSlot`), bottom tabs (`tabSlide`, tap only) |
+| Between neighbours, sideways | Pages sit side by side and follow the finger. A tap slides the same way, and the indicator moves with the pages. | Drops and Following, Profile tabs, Shop categories (`SwipePages`, `PageSlot`), bottom tabs (`TabScene`, tap only) |
 | Deeper | The new page covers the old one from the right. The old one moves back. Swipe from the left edge to return. | Profiles, posts, listings, chats, settings (`DEEPER`) |
 | A creator's profile from the feed | The same, pulled in by the finger from the right edge (`PageCover`). | Feed |
 | A task | Rises from the bottom. | Record, beat editor, Post to Shop, share in a chat (`TASK`), every sheet (`useSheetMotion`) |
@@ -18,6 +18,8 @@ Every move of a whole page follows one of these rules. Pages and sheets share on
 - Screen transitions live in `src/navigation/transitions.ts`. Don't write an `animation` in a layout.
 - A released page starts at the finger's speed (`settlePage`), so a fast flick finishes sooner.
 - A page that slides in arrives complete: `EntranceProvider value={false}` turns off its staggered entrances.
+- Tabs and Following are built shortly after launch, before anyone opens them, so they don't slide in empty.
+- A listing or purchase opened from outside the Shop sits on top of the app (`app/shop`), like a profile or a post. Never push into another tab: it slides sideways, can't be swiped back, and leaves that tab on the pushed page.
 - Name `index` first in a `Stack`. The first screen named there is the one it opens on.
 - With Reduce Motion, pages change without a slide.
 - Browsers don't play the `DEEPER` and `TASK` transitions. Check those on a phone.

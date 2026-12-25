@@ -2,9 +2,8 @@
 // rises from the bottom, and only a change of session fades.
 import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
-import { Easing } from "react-native";
 
-import { curve, duration } from "@/src/motion";
+import { duration } from "@/src/motion";
 
 /** Going deeper: a profile, a post, a listing, a chat. The iOS push, and its look-alike on Android. */
 export const DEEPER = { animation: "ios_from_right" } as const satisfies NativeStackNavigationOptions;
@@ -18,14 +17,13 @@ export const SESSION = { animation: "fade", animationDuration: duration.slow } a
 /** The page is on screen already: a swipe pulled it in. */
 export const ARRIVED = { animation: "none" } as const satisfies NativeStackNavigationOptions;
 
-/** The bottom tabs sit side by side, so the screens slide the way the tabs are laid out. */
-export function tabSlide(width: number, reduceMotion: boolean): BottomTabNavigationOptions {
-  if (reduceMotion) return { animation: "none" };
-  return {
-    animation: "shift",
-    transitionSpec: { animation: "timing", config: { duration: duration.page, easing: Easing.bezier(...curve.glide) } },
-    sceneStyleInterpolator: ({ current }) => ({
-      sceneStyle: { transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-width, 0, width] }) }] },
-    }),
-  };
-}
+/**
+ * `TabScene` slides the bottom tabs, so the navigator's own animation is empty. It is still named,
+ * because without one the navigator hides the tab being left at once.
+ */
+export const TAB_SCENES = {
+  animation: "shift",
+  transitionSpec: { animation: "timing", config: { duration: 0 } },
+  sceneStyleInterpolator: () => ({ sceneStyle: {} }),
+  sceneStyle: { backgroundColor: "transparent" },
+} as const satisfies BottomTabNavigationOptions;

@@ -42,7 +42,7 @@ export default function Checkout() {
   }, [cart, getListing, params.listingId, params.optionId]);
   const totals = priceCart(items, listings);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace(routes.home));
+  const back = () => (router.canGoBack() ? router.back() : router.dismissTo(routes.home));
 
   const pay = async () => {
     haptic();
@@ -61,7 +61,7 @@ export default function Checkout() {
     return (
       <SafeAreaView style={styles.root} edges={["top"]}>
         <Header title="Checkout" onBack={back} />
-        <EmptyState fill icon="bag-outline" title="Nothing to check out" message="Add a license or kit to your cart, then come straight back." action={{ label: "Browse the Shop", onPress: () => router.replace(routes.home) }} />
+        <EmptyState fill icon="bag-outline" title="Nothing to check out" message="Add a license or kit to your cart, then come straight back." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
       </SafeAreaView>
     );
   }

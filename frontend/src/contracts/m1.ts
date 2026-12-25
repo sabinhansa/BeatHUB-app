@@ -75,6 +75,8 @@ export interface Beat extends PostBase {
 export interface Demo extends PostBase {
   kind: "demo";
   beatId: string; // audio.durationSec <= 60
+  /** Only a take kept on this device: `audio` is the voice alone, played over the beat. The server mixes the two. */
+  voiceOver?: { leadMs: number; withBeat: boolean };
 }
 export type Post = Beat | Demo;
 

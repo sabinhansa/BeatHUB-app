@@ -83,7 +83,7 @@ test("posting a take sends its timing, and a repeat keeps the post id and the up
   expect(media.upload).toHaveBeenCalledTimes(1);
   expect(media.upload).toHaveBeenCalledWith(expect.objectContaining({ kind: "take", options: { beatId: "beat_1", leadMs: 40, withBeat: true } }));
   expect(media.postDemo.mock.calls.map(([input]) => input.id)).toEqual([saved.postId, saved.postId]);
-  expect(media.postDemo).toHaveBeenLastCalledWith(expect.objectContaining({ beatId: "beat_1", caption: "Hook idea", audio: FILES.audio }));
+  expect(media.postDemo).toHaveBeenLastCalledWith(expect.objectContaining({ beatId: "beat_1", caption: "Hook idea", audio: FILES.audio }), expect.anything());
   expect(view.result.current.data.demos.find((item) => item.id === "d1")!.status).toBe("posted");
 });
 

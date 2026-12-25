@@ -84,5 +84,5 @@ export function useTakePlayer({ voice, beat, leadMs, durationSec }: TakeSource) 
   useEffect(() => release, [release]);
 
   const toggle = useCallback(() => { if (playing) stop(); else void play(elapsed); }, [elapsed, play, playing, stop]);
-  return { playing, elapsed, total, progress: Math.min(1, elapsed / total), issue, toggle, stop };
+  return { playing, elapsed, total, progress: Math.min(1, elapsed / total), issue, toggle, stop, playFrom: play };
 }

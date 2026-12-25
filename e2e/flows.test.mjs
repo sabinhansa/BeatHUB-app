@@ -53,14 +53,14 @@ after(async () => {
 });
 
 /**
- * After a block the server answers "not found" for the chat, which PostgREST sends as a 500. A phone
- * that still has the chat open may ask for it again at any moment.
+ * After a block the server answers "not found" for the chat and the posts, which PostgREST sends as a
+ * 500. A phone that still has the chat or a post open may ask for it again at any moment.
  */
-const CHAT_REFUSED =
-  /^500 .*\/rpc\/(send_message|list_messages|get_conversation|mark_conversation)_v1$/;
+const REFUSED =
+  /^500 .*\/rpc\/(send_message|list_messages|get_conversation|mark_conversation|get_post)_v1$/;
 let blocked = false;
 const problemsOf = (phone) =>
-  phone.problems.filter((line) => !(blocked && CHAT_REFUSED.test(line)));
+  phone.problems.filter((line) => !(blocked && REFUSED.test(line)));
 
 /** Stops at the first broken step: the later ones need it. */
 let broken = null;
@@ -172,6 +172,10 @@ step("they message each other and both see it live", async () => {
   await artist.tap("composer-send");
   await artist.read(`Love this one ${run}`);
 
+  // The payouts, the listing and the new beat lie on top of the tabs, in that order.
+  await producer.tap("app-header-back");
+  await producer.tap("listing-back");
+  await producer.see("beat-detail");
   await producer.tap("app-header-back");
   await producer.tap("tab-messages");
   await producer.tapText(`Love this one ${run}`);

@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
@@ -14,6 +13,7 @@ import { linkedPlatforms } from "@/src/components/profile/musicLinks";
 import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { useToast } from "@/src/components/ToastProvider";
 import { AppText, Button, Header, ModalSheet, SheetRow, FooterBar } from "@/src/components/ui";
+import { CameraDeniedError, pickPhoto, takePhoto } from "@/src/media/files";
 import { usePressScale } from "@/src/motion";
 import { ROUTES } from "@/src/navigation/routes";
 import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads";
@@ -131,19 +131,11 @@ export function ProfileManagementScreen() {
   const pick = async (source: "library" | "camera") => {
     setPhotoError(null);
     try {
-      if (source === "camera") {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          setPhotoError(permission.canAskAgain ? "BeatHUB needs camera access to take a photo." : "Camera access is off. Turn it on in Settings.");
-          return;
-        }
-      }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
-      const result = source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if (result.canceled || !result.assets?.[0]?.uri) return;
-      set("avatarUri", result.assets[0].uri);
-    } catch {
-      setPhotoError("Couldn't open your photos. Try again.");
+      const photo = await (source === "camera" ? takePhoto() : pickPhoto());
+      if (photo) set("avatarUri", photo.uri);
+    } catch (cause) {
+      if (cause instanceof CameraDeniedError) setPhotoError(cause.blocked ? "Camera access is off. Turn it on in Settings." : "BeatHUB needs camera access to take a photo.");
+      else setPhotoError(source === "camera" ? "Couldn't open the camera. Try again." : "Couldn't open your photos. Try again.");
     }
   };
 
@@ -239,7 +231,7 @@ export function ProfileManagementScreen() {
         </View>
 
         <AppText variant="meta" tone="muted" testID="profile-device-note">
-          {live ? "Your bio stays on this phone for now." : "Saved on this phone. Other people don't see your photo or bio yet."}
+          {live ? "Everyone on BeatHUB can see your photo, name and bio." : "Saved on this phone. Other people don't see your photo or bio yet."}
         </AppText>
 
         {failed ? (

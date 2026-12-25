@@ -304,10 +304,12 @@ async function processed(req, res, id, query) {
     if (req.headers.expect === "100-continue") res.writeContinue();
     await receive(req, path, size);
     // From here the job finishes even if the phone goes away. Its next attempt gets the result.
-    const beat =
-      ticket.kind === "take" && ticket.options.withBeat
-        ? await fetchBeat(ticket.beat, join(directory, "beat"))
-        : undefined;
+    const { withBeat, beatId, beatVolume } = ticket.options;
+    const wantsBeat =
+      ticket.kind === "take" ? withBeat : beatId && beatVolume !== 0;
+    const beat = wantsBeat
+      ? await fetchBeat(ticket.beat, join(directory, "beat"))
+      : undefined;
     const files = await convert({ path, mime, directory, ticket, beat });
     const outcome = {};
     for (const [role, target] of Object.entries(ticket.outputs)) {

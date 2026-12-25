@@ -375,6 +375,7 @@ export type Database = {
           media_revision: number;
           mood: string | null;
           musical_key: string | null;
+          overlays: Json | null;
           poster_path: string | null;
           removed_at: string | null;
           tags: string[] | null;
@@ -398,6 +399,7 @@ export type Database = {
           media_revision?: number;
           mood?: string | null;
           musical_key?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           removed_at?: string | null;
           tags?: string[] | null;
@@ -420,6 +422,7 @@ export type Database = {
           media_revision?: number;
           mood?: string | null;
           musical_key?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           removed_at?: string | null;
           tags?: string[] | null;
@@ -502,6 +505,7 @@ export type Database = {
           listing_id: string | null;
           mood: string | null;
           musical_key: string | null;
+          overlays: Json | null;
           poster_path: string | null;
           tags: string[] | null;
           title: string;
@@ -521,6 +525,7 @@ export type Database = {
           listing_id?: string | null;
           mood?: string | null;
           musical_key?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           tags?: string[] | null;
           title?: string | null;
@@ -539,6 +544,7 @@ export type Database = {
           listing_id?: string | null;
           mood?: string | null;
           musical_key?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           tags?: string[] | null;
           title?: string | null;
@@ -572,6 +578,7 @@ export type Database = {
           id: string;
           kind: string;
           listing_id: string | null;
+          overlays: Json | null;
           poster_path: string | null;
           title: string;
           video_path: string | null;
@@ -587,6 +594,7 @@ export type Database = {
           id?: string | null;
           kind?: string | null;
           listing_id?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           title?: string | null;
           video_path?: string | null;
@@ -601,6 +609,7 @@ export type Database = {
           id?: string | null;
           kind?: string | null;
           listing_id?: string | null;
+          overlays?: Json | null;
           poster_path?: string | null;
           title?: string | null;
           video_path?: string | null;

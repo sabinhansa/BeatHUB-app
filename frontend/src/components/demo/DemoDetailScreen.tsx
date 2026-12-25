@@ -67,7 +67,7 @@ export function DemoDetailScreen({ id, onBack, onOpenBeat, onLicense, onRecord, 
       try {
         const post = await lookup.current(id);
         if (post.kind !== "demo") return { status: "missing" } as const;
-        const parent = await lookup.current(post.beatId).catch(() => null);
+        const parent = post.beatId ? await lookup.current(post.beatId).catch(() => null) : null;
         return { status: "ready", post, beat: parent && parent.kind === "beat" ? parent : null } as const;
       } catch (cause) {
         return toRepoError(cause).code === "network" ? ({ status: "error" } as const) : ({ status: "missing" } as const);
@@ -100,7 +100,8 @@ interface BodyProps extends SharedProps {
   artist: { name: string; handle?: string; id?: string; photo?: string | null };
   /** The source beat, once loaded: its uploaded cover. */
   beat?: Beat | null;
-  beatId: string;
+  /** Null on a video without a beat: nothing to record on, and only an attached product to license. */
+  beatId: string | null;
   beatTitle: string;
   producerName: string;
   player: DetailPlayer;
@@ -132,7 +133,7 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
   const { commerce, getListing, getPostProduct } = useData();
   // License sells the sound. The beat a post links wins over the source beat's own listing.
   const own = getPostProduct(beat?.productId);
-  const listing = product?.type === "beat" ? product : own?.type === "beat" ? own : getListing(beatId) ?? null;
+  const listing = product?.type === "beat" ? product : own?.type === "beat" ? own : (beatId && getListing(beatId)) || null;
   const chip = product && product.id !== beatId ? product : null;
   const titleIn = useStage(1);
   const artistIn = useStage(2);
@@ -148,7 +149,7 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
         showsVerticalScrollIndicator={false}
       >
         <DetailHero
-          artId={beatId}
+          artId={beatId ?? post?.id ?? ""}
           wide={isWidePost(post)}
           media={player.media}
           label={post ? `Post by ${artist.name}` : `Artwork for ${beatTitle}`}
@@ -165,12 +166,11 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
         <View style={styles.body}>
           <Animated.View style={titleIn}><ClampedTitle title={title} maxSize={17} testID="demo-title" /></Animated.View>
           <Animated.View style={artistIn}><CreatorLine name={artist.name} handle={artist.handle} photo={artist.photo} onPress={artist.id && onOpenProfile ? () => onOpenProfile(artist.id!) : undefined} /></Animated.View>
-          <Animated.View style={sourceIn}>
-            {chip ? (
-              <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" />
-            ) : (
+          <Animated.View style={[styles.links, sourceIn]}>
+            {chip ? <ProductChip listing={chip} tone="panel" onPress={(listingId) => { player.stop(); onLicense?.(listingId); }} testID="demo-product" /> : null}
+            {beatId && !(chip?.type === "beat" && chip.id === beat?.productId) && !(chip && !post?.video) ? (
               <SourceBeat beat={beat} beatId={beatId} beatTitle={beatTitle} producerName={producerName} onOpenBeat={onOpenBeat} />
-            )}
+            ) : null}
           </Animated.View>
           {children ? <Animated.View style={[styles.rest, restIn]}>{children}</Animated.View> : null}
         </View>
@@ -178,8 +178,8 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
       <DetailActions
         bottom={insetBottom + spacing.md}
         // Offline every beat has a sample listing. On a live session a beat may simply not be for sale.
-        onLicense={listing || !commerce ? () => { player.stop(); onLicense?.(listing?.id ?? beatId); } : undefined}
-        onRecord={() => { player.stop(); onRecord?.(beatId); }}
+        onLicense={listing || (!commerce && beatId) ? () => { player.stop(); onLicense?.(listing?.id ?? beatId!); } : undefined}
+        onRecord={beatId ? () => { player.stop(); onRecord?.(beatId); } : undefined}
         primaryLabel={licenseLabel(listing)}
         testIDPrefix="demo"
       />
@@ -189,7 +189,7 @@ function DemoBody({ title, post, beat, product = null, artist, beatId, beatTitle
 
 function FromFeed({ post, beat, ...shared }: SharedProps & { post: DemoPost; beat: Beat | null }) {
   const { getPostProduct, sandboxAuth } = useData();
-  const player = useDetailPlayer(post, postDuration(post), post.beatId);
+  const player = useDetailPlayer(post, postDuration(post), post.beatId ?? post.id);
   return (
     <DemoBody
       {...shared}
@@ -324,6 +324,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.canvas },
   content: { paddingTop: spacing.sm, paddingBottom: spacing.xl },
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.lg, gap: spacing.md },
+  links: { gap: spacing.sm },
   rest: { gap: spacing.sm },
   headerRight: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   status: { height: 24, paddingHorizontal: spacing.sm, borderRadius: radius.pill, justifyContent: "center" },

@@ -8,10 +8,12 @@ import { OWNER_LISTINGS } from "@/src/data/ownerListings";
 import type { ProfileCard } from "@/src/contracts/catalog";
 import type { Beat as SandboxBeat, Lane, MediaRef, Page, PageOptions, Post, Profile, Session } from "@/src/contracts/m1";
 import { stopAllPlayback } from "@/src/feed/playback";
+import { beatIdOf } from "@/src/feed/postText";
 import { currentUri, keepFile } from "@/src/media/deviceFiles";
 import { photoFile } from "@/src/media/files";
 import { clearMediaCache, loadMedia } from "@/src/media/mediaCache";
 import { forgetTakes } from "@/src/media/takes";
+import { dropVideoDraft } from "@/src/video/drafts";
 import { selectSandboxRepository } from "@/src/repositories";
 import { MediaRequest, ProfileInput, SandboxAuth, SandboxRepository, SandboxRepositoryError, toRepoError, withRetry } from "@/src/repositories/sandboxRepository";
 import { findProfile, postsBy, ProfilePost, PublicProfile, UNIFIED_PROFILE_KEY } from "@/src/repositories/profileRepository";
@@ -411,7 +413,8 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
   const saveFromPost = useCallback((id: string): SaveFromPostResult => {
     const post = knownRef.current[id];
     if (!post) return { outcome: "not_a_beat", beatId: null };
-    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    const beatId = beatIdOf(post);
+    if (!beatId) return { outcome: "not_a_beat", beatId: null };
     return { outcome: savePost(beatId), beatId };
   }, [savePost]);
 
@@ -510,7 +513,7 @@ export function DataProvider({ children, sandbox }: { children: React.ReactNode;
       signInWithApple: (credential) => enter(() => auth.signInWithApple(credential)),
       deleteAccount: async (proof) => {
         const result = await auth.deleteAccount(proof);
-        if (userId) await Promise.all([mockRepository.forgetUser(userId), forgetTakes(userId)]).catch(() => undefined);
+        if (userId) await Promise.all([mockRepository.forgetUser(userId), forgetTakes(userId), dropVideoDraft(userId)]).catch(() => undefined);
         // The account is gone. If this device can't drop the session, the retirement gate offers Retry.
         await signOut().catch(() => undefined);
         return result;

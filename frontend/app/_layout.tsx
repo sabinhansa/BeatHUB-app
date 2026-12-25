@@ -96,6 +96,8 @@ export default function RootLayout() {
                         <Stack.Screen name="profile/[id]" options={({ route }) => ((route.params as { arrived?: string } | undefined)?.arrived ? ARRIVED : DEEPER)} />
                         <Stack.Screen name="record/index" options={TASK} />
                         <Stack.Screen name="record/[id]" options={TASK} />
+                        {/* A swipe back would drop a video in progress, so only its own buttons close it. */}
+                        <Stack.Screen name="new-video" options={{ ...TASK, gestureEnabled: false }} />
                         <Stack.Screen name="beat-editor" options={TASK} />
                         <Stack.Screen name="shop/new" options={TASK} />
                       </Stack>

@@ -1,6 +1,6 @@
 // Uploading media and posting it. The ingest service (docs/media-pipeline.md) checks and converts
 // each file and answers with the finished objects; a post then refers to them by path.
-import type { Beat, Demo, MediaRef, Post } from "@/src/contracts/m1";
+import type { Beat, Demo, MediaRef, Post, VideoEdit, VideoOverlay } from "@/src/contracts/m1";
 import type { LocalFile } from "@/src/media/files";
 import type { Transport, TransportReply } from "@/src/media/transport";
 import type { RightsDeclaration } from "@/src/contracts/safety";
@@ -34,7 +34,8 @@ interface Uploads {
   master: { options: { previewStartSec: number; previewLengthSec: number }; files: { master: MediaRef; preview?: MediaRef } };
   /** A recorded voice. The server lines it up with the beat and mixes them. */
   take: { options: { beatId: string; leadMs: number; withBeat: boolean }; files: { audio: MediaRef } };
-  video: { options: Record<string, never>; files: { video: MediaRef; poster: MediaRef; audio: MediaRef } };
+  /** Cut, mixed and given its cover by the server. Without options the file is used as it is. */
+  video: { options: Partial<VideoEdit> & { beatId?: string }; files: { video: MediaRef; poster: MediaRef; audio: MediaRef } };
   avatar: { options: Record<string, never>; files: { avatar: MediaRef } };
   cover: { options: Record<string, never>; files: { cover: MediaRef } };
 }
@@ -73,7 +74,13 @@ interface NewPost {
   rights: RightsDeclaration;
 }
 export interface NewBeatPost extends NewPost, Pick<Beat, "bpm" | "musicalKey" | "genre" | "mood" | "tags"> {}
-export interface NewDemoPost extends NewPost, Pick<Demo, "beatId"> {}
+export interface NewDemoPost extends NewPost, Pick<Demo, "beatId"> {
+  /** The Shop listing it promotes. */
+  productId?: string | null;
+  overlays?: VideoOverlay[];
+  /** What the upload was asked to do. Only a post that stays on this device needs it. */
+  edit?: VideoEdit;
+}
 
 export interface SandboxMedia {
   upload<Kind extends UploadKind>(request: UploadRequest<Kind>): Promise<UploadedFiles<Kind>>;

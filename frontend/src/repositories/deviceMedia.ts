@@ -8,7 +8,10 @@ import { currentUri, keepFile } from "@/src/media/deviceFiles";
 import type { LocalFile } from "@/src/media/files";
 import type { NewBeatPost, NewDemoPost, SandboxMedia, UploadedFiles, UploadKind, UploadOptions } from "@/src/repositories/mediaUploads";
 import { SandboxRepositoryError } from "@/src/repositories/sandboxRepository";
+import { stillAt } from "@/src/video/frames";
 
+/** The height of the picture shown before a video plays. */
+const COVER_PIXELS = 1280;
 const KEY = "beathub:device-posts:v1";
 
 export interface DeviceMedia extends SandboxMedia {
@@ -70,6 +73,8 @@ export function createDeviceMedia(): DeviceMedia {
     posts: all,
     async upload<Kind extends UploadKind>({ kind, file, options, onProgress }: { kind: Kind; file: LocalFile; options: UploadOptions<Kind>; onProgress?: (fraction: number) => void }) {
       const url = await keepFile(file.uri, extensionOf(file));
+      const still = kind === "video" ? await stillAt(url, (options as UploadOptions<"video">).coverSec ?? 0, COVER_PIXELS).catch(() => null) : null;
+      const cover = still && (await keepFile(still, "jpg"));
       onProgress?.(1);
       const ref: MediaRef = { path: url, url, contentType: file.mimeType, bytes: file.bytes ?? 0, durationSec: file.durationSec ?? null };
       const files = (): UploadedFiles<UploadKind> => {
@@ -83,11 +88,14 @@ export function createDeviceMedia(): DeviceMedia {
             takes.set(ref.path, { leadMs, withBeat });
             return { audio: ref };
           }
-          case "video": return {
-            video: { ...ref, width: file.width ?? 9, height: file.height ?? 16 } as MediaRef,
-            poster: { ...ref, path: `${ref.path}#poster`, url: null, contentType: "image/jpeg", durationSec: null },
-            audio: ref,
-          };
+          case "video": {
+            const cut = { ...ref, durationSec: (options as UploadOptions<"video">).lengthSec ?? ref.durationSec };
+            return {
+              video: { ...cut, width: file.width ?? 9, height: file.height ?? 16 } as MediaRef,
+              poster: { ...ref, path: `${ref.path}#poster`, url: cover, contentType: "image/jpeg", durationSec: null },
+              audio: cut,
+            };
+          }
           case "avatar": return { avatar: ref };
           default: return { cover: ref };
         }

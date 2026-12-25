@@ -7,6 +7,7 @@ import { stopPreview, useStopPreviewOnBlur } from "@/src/components/shop/preview
 import { AppText, EmptyState, ErrorState, Header, LoadingState, PressableScale, SearchField } from "@/src/components/ui";
 import type { Beat } from "@/src/contracts/m1";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
+import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
 import { color, layout, radius, spacing } from "@/src/theme";
 import type { Listing } from "@/src/types";
@@ -14,6 +15,8 @@ import type { Listing } from "@/src/types";
 export interface PickBeatScreenProps {
   onBack: () => void;
   onPick: (beatId: string) => void;
+  /** What picking a row does, for screen readers. */
+  hint?: string;
 }
 
 const metaOf = (beat: Beat) => [beat.author.displayName, `${beat.bpm} BPM`, beat.musicalKey].filter(Boolean).join(" · ");
@@ -23,7 +26,7 @@ function matches(beat: Beat, query: string) {
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => text.includes(word));
 }
 
-function BeatRow({ beat, listing, onPick }: { beat: Beat; listing?: Listing; onPick: () => void }) {
+function BeatRow({ beat, listing, hint, onPick }: { beat: Beat; listing?: Listing; hint: string; onPick: () => void }) {
   return (
     <View style={styles.row}>
       <PressableScale
@@ -31,7 +34,7 @@ function BeatRow({ beat, listing, onPick }: { beat: Beat; listing?: Listing; onP
         haptics="selection"
         accessibilityRole="button"
         accessibilityLabel={`${beat.title}, ${metaOf(beat)}`}
-        accessibilityHint="Opens the recorder with this beat"
+        accessibilityHint={hint}
         style={styles.pick}
         testID={`pick-beat-${beat.id}`}
       >
@@ -47,23 +50,27 @@ function BeatRow({ beat, listing, onPick }: { beat: Beat; listing?: Listing; onP
 }
 
 /**
- * The first step of Record a demo: choose the beat. Beats you saved come first because those are the
- * ones you meant to write to, then the newest ones. Each row can be heard before it is picked.
+ * Choose a beat, to record over or to put in a video. Your own come first, then the ones you saved,
+ * because those are the ones you meant to use, then the newest ones. Each row can be heard before it is picked.
  */
-export function PickBeatScreen({ onBack, onPick }: PickBeatScreenProps) {
+export function PickBeatScreen({ onBack, onPick, hint = "Opens the recorder with this beat" }: PickBeatScreenProps) {
   const { savedPosts, getListing, getPostProduct } = useData();
+  const { user } = useApp();
   const feed = useFeedLane("beats");
   const [query, setQuery] = useState("");
   useStopPreviewOnBlur();
 
   const sections = useMemo(() => {
     const saved = new Set(savedPosts.map((beat) => beat.id));
-    const fresh = feed.posts.filter((post): post is Beat => post.kind === "beat" && !saved.has(post.id));
+    const rest = feed.posts.filter((post): post is Beat => post.kind === "beat" && !saved.has(post.id));
+    const own = rest.filter((beat) => beat.author.id === user?.id);
+    const fresh = rest.filter((beat) => beat.author.id !== user?.id);
     return [
+      { key: "own", title: "Your beats", data: own.filter((beat) => matches(beat, query)) },
       { key: "saved", title: "Saved", data: savedPosts.filter((beat) => matches(beat, query)) },
       { key: "new", title: "New beats", data: fresh.filter((beat) => matches(beat, query)) },
     ].filter((section) => section.data.length > 0);
-  }, [feed.posts, query, savedPosts]);
+  }, [feed.posts, query, savedPosts, user?.id]);
 
   /** The Shop listing that carries this beat's preview: its own, or the beat its post links. */
   const listingFor = (beat: Beat) => {
@@ -88,7 +95,7 @@ export function PickBeatScreen({ onBack, onPick }: PickBeatScreenProps) {
       <SectionList
         sections={sections}
         keyExtractor={(beat) => beat.id}
-        renderItem={({ item }) => <BeatRow beat={item} listing={listingFor(item)} onPick={() => { stopPreview(); onPick(item.id); }} />}
+        renderItem={({ item }) => <BeatRow beat={item} hint={hint} listing={listingFor(item)} onPick={() => { stopPreview(); onPick(item.id); }} />}
         renderSectionHeader={({ section }) => <AppText variant="heading" style={styles.heading}>{section.title}</AppText>}
         ListEmptyComponent={<View style={styles.empty}>{empty()}</View>}
         stickySectionHeadersEnabled={false}

@@ -212,3 +212,36 @@ describe("creator (lane U)", () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("videos: the tagged beat, text on the picture, and videos without a beat", () => {
+  const FILE = { path: "p", url: "https://example.test/v", contentType: "video/mp4", bytes: 1, durationSec: 12 };
+  const VIDEO: Demo = { ...LONG_DEMO, id: "video_1", media: undefined, productId: null, caption: "Cook up", video: { ...FILE, width: 720, height: 1280 }, overlays: [{ text: "FREE today", x: 0.5, y: 0.3, ink: "yellow", filled: true }] };
+
+  test("the beat is one line that opens it, unless the product already is that beat", () => {
+    const onOpenBeat = jest.fn();
+    card(VIDEO, { parentBeat: SHORT_BEAT, onOpenBeat });
+    fireEvent.press(screen.getByRole("button", { name: `Beat: ${SHORT_BEAT.title} by ${SHORT_BEAT.author.displayName}` }));
+    expect(onOpenBeat).toHaveBeenCalledWith(SHORT_BEAT.id);
+    screen.unmount();
+    // Another kind of product sits next to the beat.
+    card(VIDEO, { parentBeat: { ...SHORT_BEAT, productId: LISTING.id }, product: LISTING });
+    expect(screen.getByTestId("feed-beat-video_1")).toBeTruthy();
+    screen.unmount();
+    card(VIDEO, { parentBeat: { ...SHORT_BEAT, productId: LISTING.id }, product: { ...LISTING, type: "beat" } });
+    expect(screen.queryByTestId("feed-beat-video_1")).toBeNull();
+  });
+
+  test("text on the video is read out with the caption", () => {
+    card(VIDEO);
+    expect(screen.getByTestId("feed-overlays-video_1")).toHaveTextContent("FREE today");
+    expect(screen.getByTestId("feed-open-video_1").props.accessibilityLabel).toContain("FREE today");
+  });
+
+  test("a video without a beat has nothing to save or record on", () => {
+    card({ ...VIDEO, beatId: null }, { onRecord: noop });
+    expect(screen.queryByTestId("feed-save-video_1")).toBeNull();
+    expect(screen.queryByTestId("feed-record-video_1")).toBeNull();
+    expect(screen.getByTestId("feed-share-video_1")).toBeTruthy();
+    expect(metadataLine({ ...VIDEO, beatId: null }, null)).toMatch(/^Video · /);
+  });
+});

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 
 import { PostMedia } from "@/src/components/feed/PostMedia";
+import { VideoOverlays } from "@/src/components/video/OverlayText";
 import type { Post } from "@/src/contracts/m1";
 import type { PlaybackClock } from "@/src/feed/clock";
 import { hasOwnFiles } from "@/src/feed/postMedia";
@@ -52,6 +53,11 @@ export function useDetailPlayer(post: Post | undefined, durationSec: number, art
   const total = Math.max(1, clock?.getDuration() ?? durationSec);
   return {
     playing, elapsed, total, progress: Math.min(1, elapsed / total), toggle, stop, issue,
-    media: <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={preview.clock} />,
+    media: (
+      <>
+        <PostMedia post={post} playing={playing} artId={artId} onClock={setClock} liveClock={preview.clock} />
+        {post.video && post.overlays?.length ? <VideoOverlays overlays={post.overlays} testID="detail-overlays" /> : null}
+      </>
+    ),
   };
 }

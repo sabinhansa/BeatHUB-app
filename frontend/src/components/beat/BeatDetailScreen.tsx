@@ -12,6 +12,7 @@ import { useDetailPlayer } from "@/src/components/feed/useDetailPlayer";
 import { AppText, Button, ClampedTitle, Header, IconButton } from "@/src/components/ui";
 import type { Post } from "@/src/contracts/m1";
 import { isDevicePost } from "@/src/feed/postMedia";
+import { beatIdOf } from "@/src/feed/postText";
 import { BeatInfo, useBeatInfo } from "@/src/hooks/useBeatInfo";
 import { useStaggeredEntrance } from "@/src/motion";
 import type { Demo as LocalDemo, Listing } from "@/src/types";
@@ -216,7 +217,7 @@ function Loaded({ beat, listing, product, saved, onToggleSave, mine, others, onR
                   index={mine.length + index}
                   title={demo.title}
                   subtitle={demo.author.displayName}
-                  artId={demo.kind === "demo" ? demo.beatId : demo.id}
+                  artId={beatIdOf(demo) ?? demo.id}
                   label={`${demo.title} by ${demo.author.displayName}`}
                   onPress={() => onOpenDemo(demo.id)}
                   testID={`beat-demo-${demo.id}`}

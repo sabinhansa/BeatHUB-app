@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { haptic, ListingArt } from "@/src/components/shop/common";
 import { useShopRoutes } from "@/src/components/shop/routes";
@@ -85,7 +85,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
   const closed = quote && quote.totalCents > 0 && quote.checkout !== "open" ? quote.checkout : null;
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-checkout">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-checkout">
       <Header title="Checkout" onBack={onBack} />
       {failure ? (
         <ErrorState title="Couldn't load your order" message={failure} action={{ label: "Try again", onPress: () => void load() }} />
@@ -158,7 +158,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
           </FooterBar>
         </>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

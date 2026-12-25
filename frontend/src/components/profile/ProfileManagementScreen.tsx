@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { handleFromInput, profileInputMessage } from "@/src/components/auth/CreateProfileScreen";
 import { FormField } from "@/src/components/producer/FormField";
@@ -181,7 +181,7 @@ export function ProfileManagementScreen() {
   const seed = form.handle || user?.handle || "you";
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="profile-management">
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID="profile-management">
       <Header title="Edit profile" onBack={back} testID="profile-management-header" />
       <KeyboardAwareScrollView bottomOffset={64} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.photo}>
@@ -293,7 +293,7 @@ export function ProfileManagementScreen() {
       </ModalSheet>
 
       <EditLinksSheet visible={linksOpen} onClose={() => setLinksOpen(false)} />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

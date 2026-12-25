@@ -2,7 +2,7 @@ import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { RouteRecovery } from "@/src/components/navigation/RouteRecovery";
 import { ARTWORK_LOOKS } from "@/src/components/feed/FeedArtwork";
@@ -133,7 +133,7 @@ export default function BeatEditor() {
   const previewId = form.previewUrl?.startsWith(PREVIEW_PREFIX) ? form.previewUrl.slice(PREVIEW_PREFIX.length) : "";
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="beat-editor">
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID="beat-editor">
       <Header title={existing ? "Edit beat" : "New beat"} onBack={back} />
       <KeyboardAwareScrollView bottomOffset={64} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AppText variant="heading">Details</AppText>
@@ -229,7 +229,7 @@ export default function BeatEditor() {
           <Button label="Save beat draft" icon="save-outline" fullWidth loading={saving} onPress={() => void save()} testID="editor-save" />
         )}
       </FooterBar>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

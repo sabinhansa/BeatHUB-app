@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { messageWithRoute, threadRoute } from "@/src/components/messages/parts";
 import { NotificationBell } from "@/src/components/notifications/NotificationBell";
@@ -40,7 +40,7 @@ export function InboxScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="messages-inbox">
+    <SafeArea style={styles.root} edges={["top"]} testID="messages-inbox">
       <Header title="Messages" right={(
         <>
           <NotificationBell />
@@ -105,7 +105,7 @@ export function InboxScreen() {
         recentIds={all.map((s) => s.peer.id)}
         onDismissed={afterPicker}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

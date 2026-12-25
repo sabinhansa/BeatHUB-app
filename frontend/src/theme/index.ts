@@ -2,9 +2,11 @@ import { Platform } from "react-native";
 
 import { color } from "./tokens";
 
-export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, radius, spacing, TYPE_SCALE, weight } from "./tokens";
+export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, radius, spacing, tabGlyph, TYPE_SCALE, weight } from "./tokens";
 export { palette } from "./palette";
 export { overlayInks } from "./overlayInks";
+export { accent, listingAccent, wordAccent } from "./accents";
+export type { AccentName } from "./accents";
 export type { ColorRole } from "./tokens";
 export { codeFont, codeStyle, fitPostTitle, fitTitle, hangingQuote, numericStyle, POST_TITLE_STEPS, textStyles, TITLE_MAX_LINES, TITLE_STEPS, wordmarkStyle, wordmarkTracking } from "./typography";
 export type { FittedTitle, TextVariant } from "./typography";

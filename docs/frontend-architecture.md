@@ -31,6 +31,7 @@ The two role shells:
 - `app/artist/_layout.tsx` is a `Tabs` layout with **Home** (the `feed` route) and **Profile**. There is no Saved or Create tab (PM TikTok review): Saved lives in Profile, and Record starts from a post or a draft.
 - There is no producer shell (lane U). The Beat Editor, public profiles and responses are root stack routes pushed over the tabs.
 - Both layouts check the session first. With no session or no role they redirect to `/`, and a user with the other role is sent to that role's home. Until `DataContext` is ready they show `LoadingState`, or `RepositoryError` if loading fails.
+- The tab glyphs are BeatHUB's own drawings (`tabGlyphShapes.ts`, drawn by `TabGlyphs.tsx`). The Profile tab shows your photo, or your initial, in a circle outlined in blue.
 - Both tab bars use `NightVoltTabBar` (`src/components/navigation/TabBar.tsx`) with `ARTIST_TABS` or `PRODUCER_TABS`. To add or rename a tab, edit those arrays and the matching route file.
 - The Submit and Responses tabs no longer exist.
 
@@ -100,6 +101,17 @@ Two more app-wide providers live at the root (`app/_layout.tsx`):
 ## Night Volt theme and primitives
 
 All colours and other design tokens come from `src/theme/` (`tokens.ts`, `typography.ts` and `contrast.ts`, re-exported from `index.ts`). Screens never use raw hex values. Use flat fills only: no glow, bloom or decorative gradients. The one allowed gradient protects text over artwork, and it ends at the 70% scrim.
+
+**Accents (Dec 2026).** Blue leads. `src/theme/accents.ts` adds a wider set beside it, and `color` names the ones with a job:
+
+| Role | Colour | Use |
+| --- | --- | --- |
+| `record` | coral | The record button, every mic, demo news |
+| `like` | pink | Liked hearts and like news |
+| `money` | lime | Prices in lists, buying and paying, sales (`Button` variant `money`) |
+| `keep` | amber | Saves, deals and offers |
+
+Filters, sorting and lists use the whole set as labels: `listingAccent[type]` for what is sold and `wordAccent(word)` for genres and moods, through `Chip`'s `accent` (a dot while off, the fill while on). Accents are flat, always sit beside an icon or a word, and carry black ink at 7:1 or better, which `__tests__/theme-contrast.test.ts` checks. The table below lists the older roles.
 
 | Role (`color.*`) | Value | Use |
 | --- | --- | --- |

@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: "row", paddingHorizontal: spacing.xs, minHeight: layout.headerHeight },
   body: { paddingHorizontal: layout.gutter, paddingTop: spacing.xl, paddingBottom: layout.scrollEnd, gap: spacing.xl, alignItems: "stretch" },
-  badge: { alignSelf: "center", width: 80, height: 80, borderRadius: 40, backgroundColor: color.primary, alignItems: "center", justifyContent: "center" },
+  badge: { alignSelf: "center", width: 80, height: 80, borderRadius: 40, backgroundColor: color.money, alignItems: "center", justifyContent: "center" },
   center: { gap: spacing.xs, alignItems: "center" },
   list: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: color.panel },
   line: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 52 },

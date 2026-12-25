@@ -158,3 +158,8 @@ Reconcile the product tables and storage buckets with the authoritative Supabase
 - **The app slides the bottom tabs itself.** The navigator's own slide attaches and detaches native screens as it goes, and the Shop could come up blank on iOS. `TabScene` keeps every tab attached and moves it. The blank Shop was seen in the simulator, and its exact cause was not proven.
 - **The Shop has its screens twice.** The tab keeps its own stack, and anything opened from elsewhere sits on top of the app. Pushing into the tab replaced its front page and broke swipe back.
 - **The iPhone's audio session stays on.** Turning it off after each beat silenced the video that followed.
+
+## Look
+
+- **Blue leads, accents mean something.** Coral records, pink likes, lime is money and amber is kept or on offer. Filters and sorting use the same set as labels. This replaces the rule that every shade shares one hue. [Accents](frontend-architecture.md#night-volt-theme-and-primitives)
+- **The tab bar has its own drawings and your photo.** Stock icons are gone from it. The owner picked the studio set (turntable, record crate, phone) over 3D blocks and two-tone shapes.

@@ -10,7 +10,7 @@ import { ROUTES } from "@/src/navigation/routes";
 import { useData } from "@/src/store/DataContext";
 import { avatar, color, layout, radius, spacing, textStyles, weight } from "@/src/theme";
 import type { AppNotification } from "@/src/types/messages";
-import { hasActor, notificationIcon, notificationTarget, whatHappened, whoDidIt } from "./notificationText";
+import { hasActor, notificationIcon, notificationTarget, notificationTint, whatHappened, whoDidIt } from "./notificationText";
 import { PushPrompt } from "./PushPrompt";
 import { NotificationSettingsSheet } from "./NotificationSettingsSheet";
 
@@ -98,9 +98,9 @@ function Row({ item, fresh, onOpen, onFollowBack }: { item: AppNotification; fre
       >
         <View>
           {person && item.actor ? <Avatar profile={item.actor} size={avatar.md} /> : (
-            <View style={styles.badge}><Ionicons name={notificationIcon(item.kind)} size={20} color={color.primary} /></View>
+            <View style={styles.badge}><Ionicons name={notificationIcon(item.kind)} size={20} color={notificationTint(item.kind)} /></View>
           )}
-          {person ? <View style={styles.kind}><Ionicons name={notificationIcon(item.kind)} size={11} color={color.primary} /></View> : null}
+          {person ? <View style={styles.kind}><Ionicons name={notificationIcon(item.kind)} size={11} color={notificationTint(item.kind)} /></View> : null}
         </View>
         <Text style={styles.text} numberOfLines={3}>
           {person ? <Text style={styles.who}>{whoDidIt(item)} </Text> : null}

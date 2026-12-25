@@ -166,7 +166,7 @@ function CTAButton({ label, icon, primary, onPress, testID }: { label: string; i
       testID={testID}
     >
       <Animated.View style={[styles.cta, primary ? styles.ctaPrimary : styles.ctaSecondary, press.style]}>
-        <Ionicons name={icon} size={18} color={primary ? color.onPrimary : color.text} />
+        <Ionicons name={icon} size={18} color={primary ? color.onPrimary : color.record} />
         <Text style={[styles.ctaText, { color: primary ? color.onPrimary : color.text }]} numberOfLines={1}>{label}</Text>
       </Animated.View>
     </Pressable>
@@ -183,7 +183,7 @@ export function DetailActions({ onLicense, onRecord, bottom, testIDPrefix, prima
     <Animated.View style={[styles.footer, { paddingBottom: bottom }, stage]}>
       {onRecord ? (
         <View style={styles.footerSecondary}>
-          <CTAButton label={secondaryLabel} icon="mic-outline" onPress={onRecord} testID={`${testIDPrefix}-record`} />
+          <CTAButton label={secondaryLabel} icon="mic" onPress={onRecord} testID={`${testIDPrefix}-record`} />
         </View>
       ) : null}
       {onLicense ? (
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   footerPrimary: { flex: 1.7 },
   ctaTarget: { minHeight: 48 },
   cta: { height: 48, borderRadius: radius.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg },
-  ctaPrimary: { backgroundColor: color.primary },
+  ctaPrimary: { backgroundColor: color.money },
   ctaSecondary: { backgroundColor: color.panel },
   ctaText: { ...textStyles.label, fontSize: 15 },
 });

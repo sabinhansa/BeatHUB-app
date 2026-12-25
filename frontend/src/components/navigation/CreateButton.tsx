@@ -8,7 +8,7 @@ import { AnchorRect, Menu, MenuItem, useAnchor } from "@/src/components/ui/Popov
 import { PressableScale } from "@/src/components/ui/PressableScale";
 import { duration, useVisibility } from "@/src/motion";
 import { beatEditorRoute, newVideoRoute, ROUTES } from "@/src/navigation/routes";
-import { color, layout, radius } from "@/src/theme";
+import { accent, color, layout, radius } from "@/src/theme";
 
 /** Post a listing (lane D owns the screen). */
 export const SHOP_NEW_ROUTE = "/shop/new";
@@ -38,7 +38,8 @@ export function CreateButton() {
       key: "video",
       label: "Post a video",
       hint: "Film or pick one, add a beat",
-      icon: "videocam-outline",
+      icon: "videocam",
+      tint: accent.mint,
       testID: "create-video",
       onPress: () => router.push(newVideoRoute() as Href),
     },
@@ -46,7 +47,8 @@ export function CreateButton() {
       key: "record",
       label: "Record a demo",
       hint: "Pick a beat, then sing or rap",
-      icon: "mic-outline",
+      icon: "mic",
+      tint: color.record,
       testID: "create-record",
       onPress: () => router.push(ROUTES.pickBeat as Href),
     },
@@ -54,7 +56,8 @@ export function CreateButton() {
       key: "beat",
       label: "Post a beat",
       hint: "Upload a beat to your profile",
-      icon: "musical-notes-outline",
+      icon: "musical-notes",
+      tint: color.primary,
       testID: "create-beat",
       onPress: () => router.push(beatEditorRoute() as Href),
     },
@@ -62,7 +65,8 @@ export function CreateButton() {
       key: "shop",
       label: "Post to Shop",
       hint: "List a beat, kit or service",
-      icon: "pricetag-outline",
+      icon: "pricetag",
+      tint: color.money,
       testID: "create-shop",
       onPress: () => router.push(SHOP_NEW_ROUTE as Href),
     },

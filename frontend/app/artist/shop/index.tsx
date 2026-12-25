@@ -153,7 +153,7 @@ export default function ShopHome() {
       <FadeScroll scrollRef={chips} style={styles.chipsScroll} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {CATEGORIES.map((c) => (
           <View key={c.id} onLayout={(event) => { chipAt.current[c.id] = event.nativeEvent.layout.x; }}>
-            <Chip label={c.label} role="tab" selected={category === c.id} onPress={() => setCategory(c.id)} testID={`shop-cat-${c.id}`} />
+            <Chip label={c.label} role="tab" accent={c.accent} selected={category === c.id} onPress={() => setCategory(c.id)} testID={`shop-cat-${c.id}`} />
           </View>
         ))}
       </FadeScroll>

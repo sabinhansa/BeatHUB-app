@@ -50,10 +50,12 @@ export default function ArtistLayout() {
 
 /** Messages (lane M): unread count on the tab, and no tab bar inside a conversation. */
 function ArtistTabBar(props: BottomTabBarProps) {
-  const { unreadCount } = useData();
+  const { unreadCount, viewerProfile } = useData();
+  const { user } = useApp();
+  const name = viewerProfile?.displayName || user?.name || "Profile";
   usePrebuiltTabs(props.navigation as { preload?: (name: string) => void }, OTHER_TABS);
   if (inConversation(props.state)) return null;
-  return <NightVoltTabBar {...props} badges={{ messages: unreadCount }} specs={ARTIST_TABS} center={<CreateButton />} centerAfter={ARTIST_CENTER_AFTER} />;
+  return <NightVoltTabBar {...props} badges={{ messages: unreadCount }} person={{ name, seed: viewerProfile?.handle || name, uri: viewerProfile?.avatarUri }} specs={ARTIST_TABS} center={<CreateButton />} centerAfter={ARTIST_CENTER_AFTER} />;
 }
 
 const ArtistTabs = memo(function ArtistTabs() {

@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { UploadBar } from "@/src/components/media/UploadBar";
 import { soundDetail, usePickedSound } from "@/src/components/media/usePickedSound";
@@ -120,7 +120,7 @@ export default function PostToShop() {
   const bar = useAnimatedStyle(() => ({ width: `${fraction.value * 100}%` }));
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-post-flow">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-post-flow">
       <View style={styles.header}>
         <IconButton icon={step === 0 ? "close" : "chevron-back"} size={layout.headerIcon} label={step === 0 ? "Close" : "Back"} onPress={back} testID="post-back" />
         <AppText variant="title" style={styles.flex} numberOfLines={1}>{step === 0 ? "Post to Shop" : `${TYPE_LABEL[draft.type]}: ${STEPS[step].toLowerCase()}`}</AppText>
@@ -256,7 +256,7 @@ export default function PostToShop() {
           </FooterBar>
         ) : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

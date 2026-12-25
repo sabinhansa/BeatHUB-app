@@ -3,7 +3,7 @@ import { Href, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { ReportSheet } from "@/src/components/safety/ReportSheet";
 import { shareInChatRoute } from "@/src/components/messages/parts";
@@ -56,14 +56,14 @@ export default function ListingScreen() {
 
   if (!listing) {
     return (
-      <SafeAreaView style={styles.root} edges={["top"]}>
+      <SafeArea style={styles.root} edges={["top"]}>
         <View style={styles.header}><IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} /></View>
         {lookup === "loading" ? <LoadingState label="Loading listing" /> : lookup === "failed" ? (
           <ErrorState title="Couldn't load this listing" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: look, testID: "listing-retry" }} />
         ) : (
           <EmptyState fill icon="pricetag-outline" title="This listing is not in the Shop" message="The creator may have taken it down." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
         )}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -97,7 +97,7 @@ export default function ListingScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-listing">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-listing">
       <View style={styles.header}>
         <IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} testID="listing-back" />
         <View style={styles.flex} />
@@ -254,7 +254,7 @@ export default function ListingScreen() {
         onClose={() => setReporting(false)}
         onBlocked={back}
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

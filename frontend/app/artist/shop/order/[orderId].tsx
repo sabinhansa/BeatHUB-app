@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { ListingArt, PressableScale } from "@/src/components/shop/common";
 import { LiveOrderStatus } from "@/src/components/shop/LiveOrderStatus";
@@ -48,9 +48,9 @@ function OrderConfirmation() {
   if (!order && commerce) return <LiveOrderStatus orderId={String(orderId)} opened={payment === "opened"} />;
   if (!order) {
     return (
-      <SafeAreaView style={styles.root}>
+      <SafeArea style={styles.root}>
         <EmptyState fill icon="receipt-outline" title="Order not found" message="Your purchases are always in your library." action={{ label: "Open purchases", onPress: () => router.replace(routes.purchases) }} />
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -62,7 +62,7 @@ function OrderConfirmation() {
   const onlyListing = only ? getListing(only.listingId) : undefined;
   const paid = order.paymentMethod === "online" ? `Paid ${formatPrice(order.totalCents)}.` : `Paid ${formatPrice(order.totalCents)} with ${METHOD_LABEL[order.paymentMethod]}.`;
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="shop-order">
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID="shop-order">
       <View style={styles.header}>
         <View style={styles.flex} />
         <IconButton icon="close" size={24} label="Close" onPress={() => router.dismissTo(routes.home)} />
@@ -92,7 +92,7 @@ function OrderConfirmation() {
           <Button label="Keep shopping" variant="ghost" fullWidth onPress={() => router.dismissTo(routes.home)} />
         </Animated.View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

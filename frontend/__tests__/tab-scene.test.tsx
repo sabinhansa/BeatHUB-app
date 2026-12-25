@@ -6,6 +6,7 @@ import { Pressable, Text } from "react-native";
 
 import { TabScene, TabSceneProvider } from "@/src/components/navigation/TabScene";
 import { usePrebuiltTabs } from "@/src/components/navigation/usePrebuiltTabs";
+import { markLaunchPlayed, resetLaunchStateForTests } from "@/src/launch/launchDecision";
 import { TAB_SCENES } from "@/src/navigation/transitions";
 
 const Tab = createBottomTabNavigator();
@@ -27,11 +28,14 @@ const mount = () => render(
   </NavigationContainer>,
 );
 
-beforeEach(() => { jest.useFakeTimers(); });
+beforeEach(() => { jest.useFakeTimers(); resetLaunchStateForTests(); });
 afterEach(() => { jest.useRealTimers(); });
 
-test("the other tabs are built ahead, out of reach until they are opened", () => {
+test("the other tabs are built once the launch animation is over, out of reach until they are opened", () => {
   mount();
+  act(() => { jest.advanceTimersByTime(5000); });
+  expect(screen.queryByText("Page two", { includeHiddenElements: true })).toBeNull();
+  act(() => { markLaunchPlayed(); });
   expect(screen.queryByText("Page two", { includeHiddenElements: true })).toBeNull();
   act(() => { jest.advanceTimersByTime(3000); });
   for (const page of ["Page two", "Page three"]) {

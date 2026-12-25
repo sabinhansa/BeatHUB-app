@@ -2,7 +2,7 @@ import { Href, Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { RouteRecovery } from "@/src/components/navigation/RouteRecovery";
 import { UploadBar } from "@/src/components/media/UploadBar";
@@ -121,7 +121,7 @@ export default function BeatEditor() {
   const priceIssue = selling ? validateTiers(tiers)[0] : undefined;
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="beat-editor">
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID="beat-editor">
       <Header title={existing ? "Edit beat" : "New beat"} onBack={back} />
       <KeyboardAwareScrollView bottomOffset={64} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <AppText variant="heading">Details</AppText>
@@ -163,7 +163,7 @@ export default function BeatEditor() {
         <Button label={poster.error ? "Try again" : "Post beat"} icon="send" fullWidth loading={posting} disabled={Boolean(priceIssue) || saving} onPress={() => void post()} testID="editor-post" />
         <Button label="Save details as a draft" variant="ghost" fullWidth loading={saving} disabled={posting} onPress={() => void save()} testID="editor-save" />
       </FooterBar>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

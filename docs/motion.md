@@ -18,8 +18,9 @@ Every move of a whole page follows one of these rules. Pages and sheets share on
 - Screen transitions live in `src/navigation/transitions.ts`. Don't write an `animation` in a layout.
 - A released page starts at the finger's speed (`settlePage`), so a fast flick finishes sooner.
 - A page that slides in arrives complete: `EntranceProvider value={false}` turns off its staggered entrances.
-- Tabs and Following are built shortly after launch, before anyone opens them, so they don't slide in empty.
+- Tabs and Following are built right after the launch animation (`useAfterLaunch`), before anyone opens them, so they don't slide in empty.
 - A listing or purchase opened from outside the Shop sits on top of the app (`app/shop`), like a profile or a post. Never push into another tab: it slides sideways, can't be swiped back, and leaves that tab on the pushed page.
+- Use `SafeArea`, not the library's `SafeAreaView`, which moves the header during the slide.
 - Name `index` first in a `Stack`. The first screen named there is the one it opens on.
 - With Reduce Motion, pages change without a slide.
 - Browsers don't play the `DEEPER` and `TASK` transitions. Check those on a phone.

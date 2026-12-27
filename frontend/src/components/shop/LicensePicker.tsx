@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 
 import { haptic } from "@/src/components/shop/common";
 import { AppText, ModalSheet } from "@/src/components/ui";
@@ -14,45 +14,50 @@ const layoutMove = LinearTransition.duration(duration.base).easing(easing.move);
 const reveal = FadeIn.duration(duration.base).easing(easing.enter);
 const hide = FadeOut.duration(exit(duration.base)).easing(easing.exit);
 
-/** One-of-many tier list. The selected tier opens its terms underneath (progressive disclosure). */
+/**
+ * One-of-many tier list. The selected tier opens its terms underneath (progressive disclosure).
+ * The first terms are already open when the page slides in; later choices fade in.
+ */
 export function LicensePicker({ tiers, value, onChange }: { tiers: LicenseTier[]; value: string; onChange: (id: string) => void }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="License" style={styles.list}>
-      {tiers.map((t) => {
-        const selected = t.id === value;
-        return (
-          <Animated.View key={t.id} layout={layoutMove} style={[styles.tier, selected && styles.tierOn]}>
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: selected }}
-              accessibilityLabel={`${t.name}, ${formatPrice(t.priceCents)}, ${t.files.join(", ")}`}
-              onPress={() => { haptic(); onChange(t.id); }}
-              style={styles.tierHead}
-              testID={`tier-${t.id}`}
-            >
-              <View style={[styles.radio, selected && styles.radioOn]}>
-                {selected ? <View style={styles.radioDot} /> : null}
-              </View>
-              <View style={styles.flex}>
-                <AppText variant="bodyStrong">{t.name}</AppText>
-                <AppText variant="meta" tone="secondary">{t.files.join(", ")}</AppText>
-              </View>
-              <AppText variant="heading">{formatPrice(t.priceCents)}</AppText>
-            </Pressable>
-            {selected ? (
-              <Animated.View entering={reveal} exiting={hide} style={styles.terms}>
-                {termsSummary(t.terms).map((line) => (
-                  <View key={line} style={styles.termLine}>
-                    <Ionicons name={isLimit(line) ? "remove" : "checkmark"} size={14} color={isLimit(line) ? color.outline : color.primary} />
-                    <AppText variant="meta" tone={isLimit(line) ? "muted" : "secondary"}>{line}</AppText>
-                  </View>
-                ))}
-              </Animated.View>
-            ) : null}
-          </Animated.View>
-        );
-      })}
-    </View>
+    <LayoutAnimationConfig skipEntering>
+      <View accessibilityRole="radiogroup" accessibilityLabel="License" style={styles.list}>
+        {tiers.map((t) => {
+          const selected = t.id === value;
+          return (
+            <Animated.View key={t.id} layout={layoutMove} style={[styles.tier, selected && styles.tierOn]}>
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${t.name}, ${formatPrice(t.priceCents)}, ${t.files.join(", ")}`}
+                onPress={() => { haptic(); onChange(t.id); }}
+                style={styles.tierHead}
+                testID={`tier-${t.id}`}
+              >
+                <View style={[styles.radio, selected && styles.radioOn]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">{t.name}</AppText>
+                  <AppText variant="meta" tone="secondary">{t.files.join(", ")}</AppText>
+                </View>
+                <AppText variant="heading">{formatPrice(t.priceCents)}</AppText>
+              </Pressable>
+              {selected ? (
+                <Animated.View entering={reveal} exiting={hide} style={styles.terms}>
+                  {termsSummary(t.terms).map((line) => (
+                    <View key={line} style={styles.termLine}>
+                      <Ionicons name={isLimit(line) ? "remove" : "checkmark"} size={14} color={isLimit(line) ? color.outline : color.primary} />
+                      <AppText variant="meta" tone={isLimit(line) ? "muted" : "secondary"}>{line}</AppText>
+                    </View>
+                  ))}
+                </Animated.View>
+              ) : null}
+            </Animated.View>
+          );
+        })}
+      </View>
+    </LayoutAnimationConfig>
   );
 }
 
@@ -131,45 +136,47 @@ export function CompareSheet({ visible, tiers, onClose, onPick }: { visible: boo
 export function PackagePicker({ packages, value, onChange }: { packages: ServicePackage[]; value: string; onChange: (id: string) => void }) {
   const selected = packages.find((p) => p.id === value) ?? packages[0];
   return (
-    <View style={styles.list}>
-      <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Package">
-        {packages.map((p) => {
-          const on = p.id === selected.id;
-          return (
-            <Pressable
-              key={p.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={`${p.name}, ${formatPrice(p.priceCents)}`}
-              onPress={() => { haptic(); onChange(p.id); }}
-              style={[styles.segment, on && styles.segmentOn]}
-              testID={`package-${p.id}`}
-            >
-              <AppText variant="meta" tone={on ? "onPrimary" : "secondary"} style={on ? styles.bold : null}>{p.name}</AppText>
-              <AppText variant="bodyStrong" tone={on ? "onPrimary" : "default"}>{formatPrice(p.priceCents)}</AppText>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Animated.View key={selected.id} entering={reveal} style={styles.pkg}>
-        <View style={styles.pkgMeta}>
-          <View style={styles.termLine}>
-            <Ionicons name="time-outline" size={16} color={color.textSecondary} />
-            <AppText variant="body">{selected.deliveryDays} day delivery</AppText>
-          </View>
-          <View style={styles.termLine}>
-            <Ionicons name="refresh" size={16} color={color.textSecondary} />
-            <AppText variant="body">{selected.revisions} {selected.revisions === 1 ? "revision" : "revisions"}</AppText>
-          </View>
+    <LayoutAnimationConfig skipEntering>
+      <View style={styles.list}>
+        <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel="Package">
+          {packages.map((p) => {
+            const on = p.id === selected.id;
+            return (
+              <Pressable
+                key={p.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`${p.name}, ${formatPrice(p.priceCents)}`}
+                onPress={() => { haptic(); onChange(p.id); }}
+                style={[styles.segment, on && styles.segmentOn]}
+                testID={`package-${p.id}`}
+              >
+                <AppText variant="meta" tone={on ? "onPrimary" : "secondary"} style={on ? styles.bold : null}>{p.name}</AppText>
+                <AppText variant="bodyStrong" tone={on ? "onPrimary" : "default"}>{formatPrice(p.priceCents)}</AppText>
+              </Pressable>
+            );
+          })}
         </View>
-        {selected.includes.map((line) => (
-          <View key={line} style={styles.termLine}>
-            <Ionicons name="checkmark" size={14} color={color.primary} />
-            <AppText variant="meta" tone="secondary">{line}</AppText>
+        <Animated.View key={selected.id} entering={reveal} style={styles.pkg}>
+          <View style={styles.pkgMeta}>
+            <View style={styles.termLine}>
+              <Ionicons name="time-outline" size={16} color={color.textSecondary} />
+              <AppText variant="body">{selected.deliveryDays} day delivery</AppText>
+            </View>
+            <View style={styles.termLine}>
+              <Ionicons name="refresh" size={16} color={color.textSecondary} />
+              <AppText variant="body">{selected.revisions} {selected.revisions === 1 ? "revision" : "revisions"}</AppText>
+            </View>
           </View>
-        ))}
-      </Animated.View>
-    </View>
+          {selected.includes.map((line) => (
+            <View key={line} style={styles.termLine}>
+              <Ionicons name="checkmark" size={14} color={color.primary} />
+              <AppText variant="meta" tone="secondary">{line}</AppText>
+            </View>
+          ))}
+        </Animated.View>
+      </View>
+    </LayoutAnimationConfig>
   );
 }
 

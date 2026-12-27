@@ -18,10 +18,12 @@ export function RecordOver({ listing, label = "Record over it", testID = "listin
 function Recordable({ beatId, label, testID, style }: { beatId: string; label: string; testID: string; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const { load } = useBeatInfo(beatId);
-  if (load.status !== "ready") return null;
+  // Shown while the beat loads, so it does not arrive late and push the page down.
+  if (load.status !== "ready" && load.status !== "loading") return null;
+  const target = load.status === "ready" ? load.beat.id : beatId;
   return (
     <View style={style}>
-      <Button label={label} variant="secondary" icon="mic" iconColor={color.record} fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(load.beat.id) as Href)} testID={testID} />
+      <Button label={label} variant="secondary" icon="mic" iconColor={color.record} fullWidth accessibilityHint="Opens the recorder with this beat. No license needed for a demo." onPress={() => router.push(recordRoute(target) as Href)} testID={testID} />
     </View>
   );
 }

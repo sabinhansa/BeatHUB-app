@@ -93,9 +93,10 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     if (focused && active && status === "ready" && unread > 0) markRead(threadId);
   }, [active, focused, markRead, status, threadId, unread]);
 
-  // The composer rides the keyboard; the home-indicator inset folds away as it opens.
+  // The composer rides the keyboard; the home-indicator inset folds down to a small gap as it opens.
   const kb = useReanimatedKeyboardAnimation();
-  const spacer = useAnimatedStyle(() => ({ height: Math.max(0, Math.abs(kb.height.value) - insets.bottom) }));
+  const composerPad = Math.max(insets.bottom, spacing.sm);
+  const spacer = useAnimatedStyle(() => ({ height: Math.max(0, Math.abs(kb.height.value) + spacing.sm - composerPad) }));
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(MESSAGES_HOME));
 
@@ -257,7 +258,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         testID="conversation-list"
       />
 
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+      <View style={[styles.composer, { paddingBottom: composerPad }]}>
         <Composer ref={input} value={draft} onChange={write} onSend={sendDraft} onAttach={() => setAttach(true)} sentKey={sentKey} peerName={peer.name.split(" ")[0]} />
       </View>
       <Animated.View style={spacer} />

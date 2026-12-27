@@ -100,6 +100,8 @@ export interface MenuItem {
   key: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /** The icon's colour, when the action has one of its own. */
+  tint?: string;
   /** One short line under the label. */
   hint?: string;
   onPress: () => void;
@@ -128,7 +130,7 @@ export function Menu({ items, onClose, ...popover }: MenuProps) {
             testID={item.testID}
             style={styles.item}
           >
-            <Ionicons name={item.icon} size={22} color={color.text} />
+            <Ionicons name={item.icon} size={22} color={item.tint ?? color.text} />
             <View style={styles.itemText}>
               <Text style={styles.itemLabel} numberOfLines={1}>{item.label}</Text>
               {item.hint ? <Text style={styles.itemHint} numberOfLines={1}>{item.hint}</Text> : null}

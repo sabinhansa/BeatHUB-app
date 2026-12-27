@@ -5,6 +5,7 @@ import { StyleSheet, Text, ViewStyle } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ARTIST_TABS, NightVoltTabBar, TAB_PILL } from "@/src/components/navigation/TabBar";
+import { color } from "@/src/theme";
 import { CreateButton } from "@/src/components/navigation/CreateButton";
 import { RouteRecovery } from "@/src/components/navigation/RouteRecovery";
 import { WelcomeScreen } from "@/src/components/welcome/WelcomeScreen";
@@ -161,6 +162,21 @@ describe("Night Volt tab bar", () => {
     render(<NightVoltTabBar {...(props as any)} specs={ARTIST_TABS} center={<Text testID="centre">+</Text>} centerAfter={2} />);
     expect(screen.getByRole("tab", { name: "Messages, 3 unread" })).toBeTruthy();
     expect(screen.getByTestId("tab-messages-badge", { includeHiddenElements: true })).toHaveTextContent("3");
+  });
+
+  test("the Profile tab shows your photo in a circle outlined in blue, and your initial without one", () => {
+    const props = tabProps(["feed", "shop", "messages", "profile"], 0);
+    const bar = (uri?: string) => (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      <NightVoltTabBar {...(props as any)} specs={ARTIST_TABS} person={{ name: "Kaiyo West", seed: "kaiyo", uri }} />
+    );
+    const hidden = { includeHiddenElements: true };
+    render(bar("file:///me.jpg"));
+    expect(screen.getByTestId("tab-profile-avatar-image-photo", hidden)).toHaveProp("source", { uri: "file:///me.jpg" });
+    const ring = StyleSheet.flatten(screen.getByTestId("tab-profile-avatar", hidden).props.style) as ViewStyle;
+    expect(ring).toMatchObject({ borderColor: color.primary, borderWidth: 2, borderRadius: Number(ring.width) / 2 });
+    screen.rerender(bar());
+    expect(screen.getByTestId("tab-profile-avatar-image", hidden)).toHaveTextContent("K");
   });
 });
 

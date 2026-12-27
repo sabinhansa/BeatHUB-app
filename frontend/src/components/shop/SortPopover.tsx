@@ -47,8 +47,9 @@ export function SortPopover({ value, onChange }: { value: ShopSort; onChange: (n
         testID="shop-sort-trigger"
         style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
       >
-        <Ionicons name="swap-vertical" size={16} color={color.textSecondary} />
-        <AppText variant="meta" tone="secondary">{current.label}</AppText>
+        <Ionicons name={current.icon} size={16} color={current.accent} />
+        <AppText variant="bodyStrong">{current.label}</AppText>
+        <Ionicons name="chevron-down" size={14} color={color.textSecondary} />
       </Pressable>
       <Modal visible={mounted} transparent animationType="none" onRequestClose={() => setOpen(false)}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} accessibilityLabel="Close sort menu" accessibilityRole="button" />
@@ -68,8 +69,9 @@ export function SortPopover({ value, onChange }: { value: ShopSort; onChange: (n
                 onPress={() => { haptic(); onChange(s.id); setOpen(false); }}
                 style={({ pressed }) => [styles.item, pressed && styles.itemPressed]}
               >
+                <Ionicons name={s.icon} size={18} color={s.accent} />
                 <AppText variant={selected ? "bodyStrong" : "body"} style={styles.flex}>{s.label}</AppText>
-                {selected ? <Ionicons name="checkmark" size={18} color={color.primary} /> : null}
+                {selected ? <Ionicons name="checkmark" size={18} color={s.accent} /> : null}
               </Pressable>
             );
           })}
@@ -81,7 +83,7 @@ export function SortPopover({ value, onChange }: { value: ShopSort; onChange: (n
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  trigger: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: layout.minTouch, paddingLeft: spacing.sm },
+  trigger: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: layout.minTouch, paddingLeft: spacing.sm },
   pressed: { opacity: 0.6 },
   menu: { position: "absolute", width: 220, backgroundColor: color.panel, borderRadius: radius.lg, paddingVertical: spacing.xs },
   item: { flexDirection: "row", alignItems: "center", minHeight: layout.minTouch, paddingHorizontal: spacing.lg, gap: spacing.sm },

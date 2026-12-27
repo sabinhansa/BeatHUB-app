@@ -11,7 +11,7 @@ import { formatCount, pluralize } from "@/src/feed/format";
 import { useDiscovery, useSearch } from "@/src/hooks/useSearch";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius, spacing } from "@/src/theme";
+import { color, layout, radius, spacing, wordAccent } from "@/src/theme";
 
 export interface SearchScreenProps {
   onBack: () => void;
@@ -107,7 +107,7 @@ export function SearchScreen({ onBack, onOpenPost, onOpenProfile }: SearchScreen
     }
     return (
       <View style={styles.genres}>
-        {item.genres.map((genre) => <Chip key={genre.name} label={genre.name} onPress={() => setText(genre.name)} testID={`search-genre-${genre.name}`} />)}
+        {item.genres.map((genre) => <Chip key={genre.name} label={genre.name} accent={wordAccent(genre.name)} onPress={() => setText(genre.name)} testID={`search-genre-${genre.name}`} />)}
       </View>
     );
   };

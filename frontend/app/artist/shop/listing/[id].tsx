@@ -137,7 +137,7 @@ export default function ListingScreen() {
 
         {listing.bulkDeal ? (
           <View style={styles.deal}>
-            <Ionicons name="pricetag-outline" size={16} color={color.primary} />
+            <Ionicons name="pricetag-outline" size={16} color={color.keep} />
             <AppText variant="meta" style={styles.flex}>{dealLabel(listing.bulkDeal)} on everything from {listing.producerName}</AppText>
           </View>
         ) : null}
@@ -153,7 +153,7 @@ export default function ListingScreen() {
               </View>
               <LicensePicker tiers={tiers} value={option} onChange={setOption} />
               {exclusivePicked && listing.offersEnabled ? (
-                <Button label="Make an offer" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => setOffer(true)} testID="listing-offer" />
+                <Button label="Make an offer" variant="secondary" icon="chatbubble-ellipses" iconColor={color.keep} onPress={() => setOffer(true)} testID="listing-offer" />
               ) : null}
             </>
           ) : listing.type === "service" ? (
@@ -237,10 +237,10 @@ export default function ListingScreen() {
           {picked.priceCents > 0 ? (
             <>
               <Button label={inCart ? "In cart" : "Add to cart"} variant="secondary" icon={inCart ? "checkmark" : "bag-add-outline"} disabled={inCart} onPress={() => void add()} testID="listing-add" />
-              <Button label="Buy now" onPress={buyNow} testID="listing-buy" />
+              <Button label="Buy now" variant="money" onPress={buyNow} testID="listing-buy" />
             </>
           ) : (
-            <Button label="Get it free now" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
+            <Button label="Get it free now" variant="money" icon="download-outline" onPress={() => void free()} testID="listing-get-free" />
           )}
         </FooterBar>
       ) : null}

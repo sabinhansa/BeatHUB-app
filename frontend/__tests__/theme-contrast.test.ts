@@ -1,4 +1,4 @@
-import { color, colors, contrast, fitTitle, palette, overBlack, TITLE_STEPS } from "@/src/theme";
+import { accent, color, colors, contrast, fitTitle, palette, overBlack, TITLE_STEPS } from "@/src/theme";
 import { avatarTones, coverColors } from "@/src/theme/palette";
 import { scrimAlpha } from "@/src/theme/contrast";
 
@@ -61,6 +61,17 @@ describe("BeatHUB palette", () => {
     // The retired greens, greys and light palette are gone.
     const values = Object.values(colors).map((v) => v.toUpperCase());
     for (const retired of ["#CCFF00", "#8E2DE2", "#0F0A1A", "#55E36B", "#050807", "#F5F5F5", "#4A00E0", "#A1A1AA", "#71717A"]) expect(values).not.toContain(retired);
+  });
+});
+
+describe("accents", () => {
+  test("black ink reads on every accent fill, and every accent reads as text on the dark surfaces", () => {
+    for (const [name, fill] of Object.entries(accent)) {
+      expect({ name, ok: contrast(color.onPrimary, fill) >= 7 }).toEqual({ name, ok: true });
+      for (const surface of [color.canvas, color.panel, color.overlay]) {
+        expect({ name, surface, ok: contrast(fill, surface) >= TEXT }).toEqual({ name, surface, ok: true });
+      }
+    }
   });
 });
 

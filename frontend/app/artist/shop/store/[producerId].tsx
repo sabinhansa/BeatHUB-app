@@ -14,7 +14,7 @@ import { dealLabel, TYPE_LABEL_PLURAL } from "@/src/data/shopPricing";
 import { profileRoute } from "@/src/navigation/routes";
 import { useApp } from "@/src/store/AppContext";
 import { useData } from "@/src/store/DataContext";
-import { avatar, color, layout, spacing } from "@/src/theme";
+import { avatar, color, layout, listingAccent, spacing } from "@/src/theme";
 import type { ListingType } from "@/src/types/shop";
 import { useStopPreviewOnBlur } from "@/src/components/shop/preview";
 
@@ -78,14 +78,14 @@ export default function Storefront() {
         {producer.bio ? <AppText variant="body" tone="secondary" numberOfLines={3} style={styles.gutter}>{producer.bio}</AppText> : null}
         {deal ? (
           <View style={styles.deal}>
-            <Ionicons name="pricetag-outline" size={16} color={color.primary} />
+            <Ionicons name="pricetag-outline" size={16} color={color.keep} />
             <AppText variant="meta">{dealLabel(deal)} across their shop</AppText>
           </View>
         ) : null}
         {types.length > 1 ? (
           <FadeScroll contentContainerStyle={styles.chips}>
             <Chip label="All" role="tab" selected={type === "all"} onPress={() => setType("all")} />
-            {types.map((t) => <Chip key={t} label={TYPE_LABEL_PLURAL[t]} role="tab" selected={type === t} onPress={() => setType(t)} />)}
+            {types.map((t) => <Chip key={t} label={TYPE_LABEL_PLURAL[t]} accent={listingAccent[t]} role="tab" selected={type === t} onPress={() => setType(t)} />)}
           </FadeScroll>
         ) : null}
         <View>

@@ -149,7 +149,8 @@ describe("primitives stay on the type scale and keep 44 dp targets", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { problems, texts, targets } = audit(<NightVoltTabBar {...(props as any)} specs={ARTIST_TABS} />);
     expect(problems).toEqual([]);
-    expect(texts).toBe(ARTIST_TABS.length);
+    // One label each, plus the monogram that stands in for a missing profile photo.
+    expect(texts).toBe(ARTIST_TABS.length + 1);
     expect(targets).toBe(ARTIST_TABS.length);
   });
 });

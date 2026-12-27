@@ -8,6 +8,8 @@ const TONES = {
   secondary: color.textSecondary,
   muted: color.outline,
   primary: color.primary,
+  money: color.money,
+  keep: color.keep,
   onPrimary: color.onPrimary,
   error: color.error,
   art: color.artText,

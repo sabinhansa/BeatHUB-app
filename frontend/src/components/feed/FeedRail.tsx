@@ -24,7 +24,7 @@ export interface RailButtonProps {
   active?: boolean;
   /** Fill colour of the active glyph. Defaults to cyan. */
   activeColor?: string;
-  /** Draw the glyph inside a solid cyan disc (the rail's one main action). */
+  /** Draw the glyph inside a solid coral disc (the rail's one main action). */
   emphasis?: boolean;
   accessibilityValue?: string;
   accessibilityHint?: string;
@@ -133,6 +133,6 @@ const styles = StyleSheet.create({
   inner: { alignItems: "center", gap: 2 },
   glyph: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
   stack: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
-  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.primary, alignItems: "center", justifyContent: "center" },
+  disc: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.record, alignItems: "center", justifyContent: "center" },
   caption: { ...textStyles.count, color: color.artText, textAlign: "center" },
 });

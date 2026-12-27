@@ -116,7 +116,7 @@ export function HeartBurst({ burst, target, reduceMotion, onLand, onDone }: Hear
     <View style={[styles.anchor, { left: burst.x, top: burst.y, pointerEvents: "none" }]} accessible={false} importantForAccessibility="no-hide-descendants">
       {!reduceMotion ? Array.from({ length: PARTICLES }, (_, index) => <Particle key={index} index={index} progress={sparks} />) : null}
       <Animated.View style={[styles.heart, heart]}>
-        <Ionicons name="heart" size={SIZE * 0.6} color={color.primary} style={styles.shadow} />
+        <Ionicons name="heart" size={SIZE * 0.6} color={color.like} style={styles.shadow} />
       </Animated.View>
     </View>
   );
@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
   heart: { position: "absolute", width: SIZE, height: SIZE, left: -SIZE / 2, top: -SIZE / 2, alignItems: "center", justifyContent: "center" },
   shadow: artShadow.soft,
   particle: { position: "absolute", width: 8, height: 8, left: -4, top: -4, borderRadius: 4 },
-  particleVolt: { backgroundColor: color.primary },
+  particleVolt: { backgroundColor: color.like },
   particleWhite: { backgroundColor: color.artText },
 });

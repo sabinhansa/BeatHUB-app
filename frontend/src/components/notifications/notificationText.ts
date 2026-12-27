@@ -5,6 +5,7 @@ import { threadRoute } from "@/src/components/messages/parts";
 import { SHOP_ROUTES } from "@/src/components/shop/routes";
 import type { IconName } from "@/src/components/ui/IconButton";
 import { postRoute, profileRoute, ROUTES } from "@/src/navigation/routes";
+import { color } from "@/src/theme";
 import type { AppNotification } from "@/src/types/messages";
 
 export const NOTIFICATIONS = ROUTES.notifications as Href;
@@ -81,6 +82,29 @@ export function notificationIcon(kind: string): IconName {
       return "bag-handle";
     default:
       return "information-circle";
+  }
+}
+
+/** Each kind of news in the colour its action has everywhere else. */
+export function notificationTint(kind: string): string {
+  switch (kind) {
+    case "like":
+    case "comment_like":
+      return color.like;
+    case "demo":
+      return color.record;
+    case "offer_received":
+    case "offer_accepted":
+    case "offer_declined":
+    case "service_request":
+      return color.keep;
+    case "sale":
+    case "order_paid":
+    case "order_refunded":
+    case "order_delivered":
+      return color.money;
+    default:
+      return color.primary;
   }
 }
 

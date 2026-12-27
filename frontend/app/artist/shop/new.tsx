@@ -22,7 +22,7 @@ import { MediaUploadError, uploadMessage } from "@/src/repositories/mediaUploads
 import { ContentRejectedError } from "@/src/repositories/sandboxRepository";
 import { EMPTY_RIGHTS, rightsIssue, toDeclaration } from "@/src/safety/rights";
 import { useData } from "@/src/store/DataContext";
-import { color, layout, radius } from "@/src/theme";
+import { color, layout, listingAccent, radius } from "@/src/theme";
 import type { ListingDraft, ListingType } from "@/src/types/shop";
 import { ChipGroup, Field, FilePick, isSoundType, OptionToggles, PackagesEditor } from "@/src/components/shop/ListingFields";
 import { styles } from "@/src/components/shop/listingFormStyles";
@@ -146,7 +146,7 @@ export default function PostToShop() {
                     style={[styles.typeRow, draft.type === type && styles.typeRowOn]}
                     testID={`post-type-${type}`}
                   >
-                    <View style={styles.typeIcon}><MaterialCommunityIcons name={TYPE_ICON[type]} size={22} color={color.primary} /></View>
+                    <View style={styles.typeIcon}><MaterialCommunityIcons name={TYPE_ICON[type]} size={22} color={listingAccent[type]} /></View>
                     <View style={styles.flex}>
                       <AppText variant="bodyStrong">{TYPE_LABEL[type]}</AppText>
                       <AppText variant="meta" tone="secondary">{hint}</AppText>

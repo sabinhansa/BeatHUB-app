@@ -196,7 +196,7 @@ function Recorder({ beat, onBack, onKept, onPosted }: Omit<RecordScreenProps, "i
                     key={index}
                     height={4 + (METER_HEIGHT - 4) * shown}
                     glide={!reduceMotion}
-                    tint={recording ? color.primary : review ? color.textSecondary : color.divider}
+                    tint={recording ? color.record : review ? color.textSecondary : color.divider}
                   />
                 );
               })}
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   meter: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, height: METER_HEIGHT, alignSelf: "stretch" },
   bar: { width: 5, borderRadius: 3 },
   readout: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.lg },
-  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.error, marginRight: spacing.xs },
+  live: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.record, marginRight: spacing.xs },
   progress: { width: 160, height: 2, borderRadius: 1, backgroundColor: color.divider, overflow: "hidden" },
   progressFill: { height: 2, backgroundColor: color.text },
   problem: { alignItems: "center", gap: spacing.xs },

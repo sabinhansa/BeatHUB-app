@@ -145,6 +145,7 @@ export function LiveCheckout({ items, fromCart, onBack }: { items: CartItem[]; f
           <FooterBar style={styles.footer}>
             <Button
               label={quote.totalCents > 0 ? `Pay ${formatPrice(quote.totalCents)}` : "Get it free"}
+              variant="money"
               icon={quote.totalCents > 0 ? "lock-closed" : "download-outline"}
               fullWidth
               loading={paying}

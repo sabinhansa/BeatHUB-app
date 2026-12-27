@@ -7,7 +7,7 @@ import { RangeSlider } from "@/src/components/shop/RangeSlider";
 import { AppText, Button, Chip, FadeScroll, ModalSheet } from "@/src/components/ui";
 import { SHOP_GENRES, SHOP_KEYS, SHOP_MOODS } from "@/src/data/shopFixtures";
 import { LICENSE_ORDER, TYPE_LABEL } from "@/src/data/shopPricing";
-import { color, layout, spacing } from "@/src/theme";
+import { color, layout, listingAccent, spacing, wordAccent } from "@/src/theme";
 import type { LicenseTierId, ListingType, ShopFilters } from "@/src/types/shop";
 
 const LICENSE_LABEL: Record<LicenseTierId, string> = { basic: "MP3 lease", premium: "WAV lease", trackout: "Trackout", unlimited: "Unlimited", exclusive: "Exclusive" };
@@ -41,12 +41,12 @@ export function FilterSheet({ visible, value, onApply, onClose, countFor }: Filt
       <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Group title="Type">
           {TYPES.map((t) => (
-            <Chip key={t} label={TYPE_LABEL[t]} selected={draft.types.includes(t)} onPress={() => set({ types: toggle(draft.types, t) })} />
+            <Chip key={t} label={TYPE_LABEL[t]} accent={listingAccent[t]} selected={draft.types.includes(t)} onPress={() => set({ types: toggle(draft.types, t) })} />
           ))}
         </Group>
         <Group title="Genre">
           {SHOP_GENRES.map((g) => (
-            <Chip key={g} label={g} selected={draft.genres.includes(g)} onPress={() => set({ genres: toggle(draft.genres, g) })} />
+            <Chip key={g} label={g} accent={wordAccent(g)} selected={draft.genres.includes(g)} onPress={() => set({ genres: toggle(draft.genres, g) })} />
           ))}
         </Group>
         <RangeSlider
@@ -66,7 +66,7 @@ export function FilterSheet({ visible, value, onApply, onClose, countFor }: Filt
         </Group>
         <Group title="Mood">
           {SHOP_MOODS.map((m) => (
-            <Chip key={m} label={m} selected={draft.moods.includes(m)} onPress={() => set({ moods: toggle(draft.moods, m) })} />
+            <Chip key={m} label={m} accent={wordAccent(m)} selected={draft.moods.includes(m)} onPress={() => set({ moods: toggle(draft.moods, m) })} />
           ))}
         </Group>
         <RangeSlider
@@ -77,11 +77,12 @@ export function FilterSheet({ visible, value, onApply, onClose, countFor }: Filt
           value={draft.price}
           onChange={(price) => set({ price })}
           format={(v) => (v >= PRICE_RANGE[1] ? `$${v}+` : `$${v}`)}
+          tint={color.money}
           testID="filter-price"
         />
         <Group title="License">
           {LICENSE_ORDER.map((id) => (
-            <Chip key={id} label={LICENSE_LABEL[id]} selected={draft.licenses.includes(id)} onPress={() => set({ licenses: toggle(draft.licenses, id) })} />
+            <Chip key={id} label={LICENSE_LABEL[id]} accent={color.money} selected={draft.licenses.includes(id)} onPress={() => set({ licenses: toggle(draft.licenses, id) })} />
           ))}
         </Group>
         <Toggle label="Free downloads only" hint="Producers who let you try before you buy" value={draft.freeOnly} onChange={(freeOnly) => set({ freeOnly })} testID="filter-free" />

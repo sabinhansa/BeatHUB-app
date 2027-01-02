@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,7 +10,8 @@ import { color, layout, spacing } from "@/src/theme";
 
 // A changed title overlaps the old one (crossfade) instead of snapping.
 const TITLE_IN = FadeIn.duration(duration.fast).easing(easing.enter);
-const TITLE_OUT = FadeOut.duration(exit(duration.fast)).easing(easing.exit);
+// In a browser the old title would also show for a moment after its whole page has gone.
+const TITLE_OUT = Platform.OS === "web" ? undefined : FadeOut.duration(exit(duration.fast)).easing(easing.exit);
 
 export interface HeaderProps {
   title?: string;

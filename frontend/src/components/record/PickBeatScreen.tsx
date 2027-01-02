@@ -17,6 +17,8 @@ export interface PickBeatScreenProps {
   onPick: (beatId: string) => void;
   /** What picking a row does, for screen readers. */
   hint?: string;
+  /** "Back" shows an arrow, for where the page slides in from the right. */
+  backLabel?: "Close" | "Back";
 }
 
 const metaOf = (beat: Beat) => [beat.author.displayName, `${beat.bpm} BPM`, beat.musicalKey].filter(Boolean).join(" · ");
@@ -53,7 +55,7 @@ function BeatRow({ beat, listing, hint, onPick }: { beat: Beat; listing?: Listin
  * Choose a beat, to record over or to put in a video. Your own come first, then the ones you saved,
  * because those are the ones you meant to use, then the newest ones. Each row can be heard before it is picked.
  */
-export function PickBeatScreen({ onBack, onPick, hint = "Opens the recorder with this beat" }: PickBeatScreenProps) {
+export function PickBeatScreen({ onBack, onPick, hint = "Opens the recorder with this beat", backLabel = "Close" }: PickBeatScreenProps) {
   const { savedPosts, getListing, getPostProduct } = useData();
   const { user } = useApp();
   const feed = useFeedLane("beats");
@@ -90,7 +92,7 @@ export function PickBeatScreen({ onBack, onPick, hint = "Opens the recorder with
 
   return (
     <View style={styles.root} testID="pick-beat">
-      <Header inset onBack={onBack} backLabel="Close" title="Pick a beat" />
+      <Header inset onBack={onBack} backLabel={backLabel} title="Pick a beat" />
       <SearchField value={query} onChange={setQuery} placeholder="Title, creator, BPM" label="Search beats" style={styles.search} testID="pick-beat-search" />
       <SectionList
         sections={sections}

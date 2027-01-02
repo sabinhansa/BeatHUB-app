@@ -10,8 +10,9 @@ Every move of a whole page follows one of these rules. Pages and sheets share on
 | --- | --- | --- |
 | Between neighbours, sideways | Pages sit side by side and follow the finger. A tap slides the same way, and the indicator moves with the pages. | Drops and Following, Profile tabs, Shop categories (`SwipePages`, `PageSlot`), bottom tabs (`TabScene`, tap only) |
 | Deeper | The new page covers the old one from the right. The old one moves back. Swipe from the left edge to return. | Profiles, posts, listings, chats, settings (`DEEPER`) |
+| Steps inside one screen | The same as deeper, drawn by `CoverPages`. A step that asks before it lets go can't be swiped back. | Post a video: film, edit, post, pick a beat |
 | A creator's profile from the feed | The same, pulled in by the finger from the right edge (`PageCover`). | Feed |
-| A task | Rises from the bottom. | Record, beat editor, Post to Shop, share in a chat (`TASK`), every sheet (`useSheetMotion`) |
+| A task | Rises from the bottom. | Record, post a video, beat editor, Post to Shop, share in a chat (`TASK`), every sheet (`useSheetMotion`) |
 | Post to post | The system's own paging. Names, captions and buttons fade and lag with the distance from the middle, so they follow the finger too. | `FeedPager`, `useArrival` |
 | Signing in or out | Fades, because nothing is next to it. | `SESSION` |
 

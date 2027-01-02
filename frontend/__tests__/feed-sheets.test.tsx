@@ -75,7 +75,7 @@ describe("post hub", () => {
     expect(screen.getByTestId("post-hub-save")).toHaveProp("accessibilityLabel", "Source beat saved");
     const posts = pager().props.data as Post[];
     const demo = posts.find((post) => post.id === id)!;
-    expect(screen.getByTestId("saved-probe")).toHaveTextContent(demo.kind === "demo" ? demo.beatId : "");
+    expect(screen.getByTestId("saved-probe")).toHaveTextContent(demo.kind === "demo" ? demo.beatId! : "");
   });
 
   test("Report asks for a reason once the hub has gone, then offers to block", async () => {

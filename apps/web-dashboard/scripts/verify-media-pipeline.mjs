@@ -323,6 +323,96 @@ try {
   );
   assert.ok(!(await read(shown.video.url, a)).ok);
 
+  // A video with the beat mixed in: it is cut, carries text, and can only be posted on that beat.
+  const mixed = await upload(b, "video", "IMG_2.MOV", "video/quicktime", film, {
+    startSec: 1,
+    lengthSec: 2,
+    coverSec: 2,
+    beatId,
+    beatStartSec: 3,
+    voiceVolume: 0,
+    beatVolume: 0.8,
+  });
+  assert.equal(mixed.status, 200, mixed.code);
+  assert.ok(Math.abs(mixed.files.video.durationSec - 2) < 0.2);
+  const clipRow = (files) => ({
+    title: "Cook up",
+    audio_path: files.audio.path,
+    video_path: files.video.path,
+    poster_path: files.poster.path,
+  });
+  assert.equal(
+    (await b.sb.from("demos").insert(clipRow(mixed.files))).error?.code,
+    "23514",
+    "a video that contains a beat names it",
+  );
+  const overlays = [
+    { text: "Out now", x: 0.5, y: 0.3, ink: "white", filled: true },
+  ];
+  const mixedId = randomUUID();
+  ok(
+    await b.sb.from("demos").insert({
+      ...clipRow(mixed.files),
+      id: mixedId,
+      beat_id: beatId,
+      overlays,
+    }),
+  );
+  assert.deepEqual((await post(a, mixedId)).overlays, overlays);
+  for (const bad of [
+    [],
+    [{ ...overlays[0], ink: "#fff" }],
+    [{ ...overlays[0], ink: null }],
+    [{ ...overlays[0], x: 2 }],
+    [{ ...overlays[0], text: " " }],
+    [{ ...overlays[0], extra: 1 }],
+    Array(4).fill(overlays[0]),
+  ])
+    assert.equal(
+      (
+        await b.sb.from("demos").insert({
+          ...clipRow(mixed.files),
+          beat_id: beatId,
+          overlays: bad,
+        })
+      ).error?.code,
+      "23514",
+    );
+  for (const options of [
+    { beatId, voiceVolume: 2 },
+    { beatVolume: 1 },
+    { startSec: "1" },
+    { beatId, extra: 1 },
+  ])
+    assert.equal(
+      (await upload(b, "video", "IMG_3.MOV", "video/quicktime", film, options))
+        .code,
+      "invalid_media",
+    );
+  assert.equal(
+    (
+      await upload(b, "video", "IMG_4.MOV", "video/quicktime", film, {
+        beatId: randomUUID(),
+      })
+    ).code,
+    "beat_unavailable",
+  );
+
+  // A promo video needs no beat. A recording without a picture still does.
+  const promo = await upload(b, "video", "promo.mov", "video/quicktime", film);
+  const promoId = randomUUID();
+  ok(await b.sb.from("demos").insert({ ...clipRow(promo.files), id: promoId }));
+  assert.equal((await post(a, promoId)).beatId, null);
+  ok(await a.sb.rpc("list_posts_v1", { lane: "demos" }));
+  assert.equal(
+    (
+      await b.sb
+        .from("demos")
+        .insert({ title: "Loose", audio_path: take.files.audio.path })
+    ).error?.code,
+    "23514",
+  );
+
   // A profile photo is public once it is verified, and only its owner can use it.
   const face = make(
     "face.jpg",

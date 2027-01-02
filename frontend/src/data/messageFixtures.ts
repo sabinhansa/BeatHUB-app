@@ -36,7 +36,7 @@ export function initialsOf(name: string): string {
   return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?")[0]).toUpperCase();
 }
 
-const listingById = (id: string): Listing | undefined => SHOP_LISTINGS.find((l) => l.id === id);
+const listingById = (id: string | null): Listing | undefined => SHOP_LISTINGS.find((l) => l.id === id);
 
 // Attachment builders. Each snapshots what the card shows; ids keep it linked to the real item.
 
@@ -61,7 +61,7 @@ export function listingAttachment(listing: Listing): MessageAttachment {
 }
 
 export function demoAttachment(
-  demo: { id: string; title: string; beatId: string; beatTitle?: string; byline: string },
+  demo: { id: string; title: string; beatId: string | null; beatTitle?: string; byline: string },
   listing: Listing | undefined = listingById(demo.beatId),
 ): MessageAttachment {
   const beatTitle = demo.beatTitle ?? FIXTURE_BEATS.find((b) => b.id === demo.beatId)?.title ?? listing?.title ?? "a beat";

@@ -111,7 +111,7 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
   /** Re-derives viewer flags and counts from this fake's own reaction state. */
   const present = (post: Post, profileId: string): Post => {
     const fixtureViewer = FIXTURE_VIEWER_STATE[profileId]?.[post.id] ?? { liked: false, saved: false };
-    const beatId = post.kind === "demo" ? post.beatId : post.id;
+    const beatId = (post.kind === "demo" ? post.beatId : post.id) ?? "";
     const likedNow = setOf(liked, "liked", profileId).has(post.id);
     const savedNow = setOf(saved, "saved", profileId).has(beatId);
     return {
@@ -222,7 +222,7 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
       const profile = requireProfile();
       calls.save.push(id);
       const post = await baseFor(profile.id).getPost(id);
-      const beatId = post.kind === "demo" ? post.beatId : post.id;
+      const beatId = (post.kind === "demo" ? post.beatId : post.id) ?? "";
       if (removed.has(beatId)) throw new SandboxRepositoryError("not_found");
       setOf(saved, "saved", profile.id).add(beatId);
       return present(await baseFor(profile.id).getPost(beatId), profile.id) as Beat;
@@ -232,7 +232,7 @@ export function createFakeLive(accounts: Record<string, FakeAccount>, options: {
       const profile = requireProfile();
       calls.unsave.push(id);
       const post = await baseFor(profile.id).getPost(id);
-      const beatId = post.kind === "demo" ? post.beatId : post.id;
+      const beatId = (post.kind === "demo" ? post.beatId : post.id) ?? "";
       setOf(saved, "saved", profile.id).delete(beatId);
       return present(await baseFor(profile.id).getPost(beatId), profile.id) as Beat;
     },

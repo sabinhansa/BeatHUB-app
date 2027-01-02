@@ -274,20 +274,36 @@ async function toneMap(transfer) {
   return "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,";
 }
 
-async function video({ path, mime, directory, ticket }) {
+/**
+ * Every option is optional: `startSec` and `lengthSec` cut the clip, `coverSec` picks the poster, and
+ * `beatId` puts that beat under it from `beatStartSec`. Positions are seconds in the uploaded file.
+ * A beat that is shorter than the clip starts over.
+ */
+async function video({ path, mime, directory, ticket, beat }) {
   const source = await inspect(path, mime);
   if (!source.video) invalid();
-  if (!source.audio) throw new Rejection("no_sound");
+  const {
+    startSec = 0,
+    lengthSec = source.duration - startSec,
+    coverSec = startSec + 1,
+    beatStartSec = 0,
+    voiceVolume = 1,
+    beatVolume = 1,
+  } = ticket.options;
+  const mixed = beat !== undefined && beatVolume > 0;
+  if (!source.audio && !mixed) throw new Rejection("no_sound");
   if (
     !videoCodecs.test(source.video.codec_name) ||
-    !audioCodecs.test(source.audio.codec_name)
+    (source.audio && !audioCodecs.test(source.audio.codec_name))
   )
     throw new Rejection("unsupported_media");
   if (Math.max(source.video.width, source.video.height) > maxVideoEdge)
     invalid();
+  if (startSec >= source.duration) invalid();
+  const length = Math.min(lengthSec, source.duration - startSec);
   // Half a second of slack: a 60 second pick is often 60.03 seconds long.
-  if (source.duration > ticket.max_seconds + 0.5)
-    throw new Rejection("too_long");
+  if (length > ticket.max_seconds + 0.5) throw new Rejection("too_long");
+  const seconds = Math.min(length, ticket.max_seconds).toFixed(3);
   const rotation =
     source.video.side_data_list?.find((data) => "rotation" in data)?.rotation ??
     0;
@@ -297,17 +313,30 @@ async function video({ path, mime, directory, ticket }) {
     : source.video.width > source.video.height;
   const [boxWidth, boxHeight] = landscape ? [1280, 720] : [720, 1280];
   const output = join(directory, "video.mp4");
+  const stereo = "aresample=44100,aformat=channel_layouts=stereo";
+  const voice = `[0:${source.audio?.index}]${stereo},volume=${voiceVolume}`;
+  const picture = `[0:${source.video.index}]${await toneMap(source.video.color_transfer)}scale='min(${boxWidth},iw)':'min(${boxHeight},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30,format=yuv420p[picture]`;
+  const beatLength = mixed ? await decodedSeconds(beat.path, beat.mime) : 0;
+  // Looped in memory rather than by reading the file again, which leaves a gap at the seam.
+  const music = `[1:a:0]${stereo},aloop=loop=-1:size=${Math.floor(beatLength * 44100)},atrim=start=${(beatStartSec % (beatLength || 1)).toFixed(3)},asetpts=PTS-STARTPTS,volume=${beatVolume}`;
+  const sound = !mixed
+    ? `${voice}[sound]`
+    : source.audio && voiceVolume > 0
+      ? `${voice},apad[voice];${music}[music];[voice][music]amix=inputs=2:duration=shortest:normalize=0,alimiter=limit=0.94:level=0[sound]`
+      : `${music}[sound]`;
   await ffmpeg(
     [
+      ...(startSec > 0 ? ["-ss", startSec.toFixed(3)] : []),
       ...input(path, mime),
+      ...(mixed ? input(beat.path, beat.mime) : []),
+      "-filter_complex",
+      `${picture};${sound}`,
       "-map",
-      `0:${source.video.index}`,
+      "[picture]",
       "-map",
-      `0:${source.audio.index}`,
+      "[sound]",
       "-t",
-      String(ticket.max_seconds),
-      "-vf",
-      `${await toneMap(source.video.color_transfer)}scale='min(${boxWidth},iw)':'min(${boxHeight},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30,format=yuv420p`,
+      seconds,
       "-c:v",
       "libx264",
       "-preset",
@@ -332,10 +361,15 @@ async function video({ path, mime, directory, ticket }) {
   const result = await inspect(output, "video/mp4");
   if (!(result.duration > 0)) invalid();
   const poster = join(directory, "poster.jpg");
-  const sound = join(directory, "sound.m4a");
+  const track = join(directory, "sound.m4a");
+  // The last frame starts a little before the end of the file.
+  const cover = Math.min(
+    Math.max(0, coverSec - startSec),
+    Math.max(0, result.duration - 0.2),
+  );
   await ffmpeg([
     "-ss",
-    Math.min(1, result.duration / 2).toFixed(3),
+    cover.toFixed(3),
     ...input(output, "video/mp4"),
     "-frames:v",
     "1",
@@ -355,7 +389,7 @@ async function video({ path, mime, directory, ticket }) {
     "+faststart",
     "-f",
     "ipod",
-    sound,
+    track,
   ]);
   const { width, height } = result.video;
   return {
@@ -374,7 +408,7 @@ async function video({ path, mime, directory, ticket }) {
       width,
       height,
     },
-    audio: await audioFile(sound),
+    audio: await audioFile(track),
   };
 }
 

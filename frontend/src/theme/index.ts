@@ -4,6 +4,7 @@ import { color } from "./tokens";
 
 export { avatar, brandFont, brandWeight, color, feedLayout, fontSize, fontWeight, layout, motion, radius, spacing, tabGlyph, TYPE_SCALE, weight } from "./tokens";
 export { palette } from "./palette";
+export { overlayInks } from "./overlayInks";
 export { accent, listingAccent, wordAccent } from "./accents";
 export type { AccentName } from "./accents";
 export type { ColorRole } from "./tokens";

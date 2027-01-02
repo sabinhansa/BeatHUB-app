@@ -10,6 +10,8 @@ Update this list after each completion. Link implementation evidence and the Git
 | Completed | Sign-in on the hosted project. | A real sign-up with an emailed code from the iPhone app on 24 December. [State](hosted-supabase.md). |
 | Completed locally | Beat, video, cover and profile photo uploads, real recording over a beat, and playback of them in the feed. | [Media pipeline](media-pipeline.md). `playground verify`, the live integration test and a browser walkthrough passed. |
 | Completed locally | Fix the photo library that never opened from a sheet, and use real files instead of stand-ins in the offline demo. | [In the app](media-pipeline.md#in-the-app). Jest and a browser run with real files. The iPhone check is open. |
+| Completed locally | Post a video: camera, trim, beat mix and tag, text, cover, product and draft. | [Contract](media-pipeline.md#posting-a-video). Worker tests, the media verifier, Jest and a browser walkthrough passed. |
+| Awaiting | Apply `20261225100000_video_posts_v1.sql` online, and film to a beat on an iPhone. | Needs the owner's approval and a new build. |
 | Awaiting | Host the media worker, and check recording and playback on a physical iPhone. | Needs a container host and an iPhone build. [Checks](media-pipeline.md#check-on-a-physical-iphone). |
 | Completed locally | Checkout, licences, paid files, refunds, the fee and producer payouts. | [Contract](payments.md). The commerce verifier, app tests and a browser walkthrough passed against a local stand-in for Stripe. |
 | Awaiting | Run payments against Stripe's test mode, then deploy the function, webhooks and schedule. | Needs a Stripe test key and the owner's choices. [List](payments.md#before-real-money). |

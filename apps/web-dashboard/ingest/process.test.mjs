@@ -208,6 +208,93 @@ test("a tall phone video becomes a 720p stream with poster and sound, without it
   assert.ok(!readFileSync(files.video.local).includes("44.4268"));
 });
 
+test("a video is cut, gets the beat under it and takes its cover from the chosen moment", async () => {
+  // Red for four seconds, then blue, with a 1500 Hz tone as its own sound.
+  const clip = make(
+    "cut.mp4",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=red:s=360x640:d=4[a];color=blue:s=360x640:d=4[b];[a][b]concat",
+    ...tone(1500, 8),
+    "-pix_fmt",
+    "yuv420p",
+  );
+  // The beat changes from 300 Hz to 700 Hz after two seconds, and is shorter than the clip.
+  const beat = {
+    path: make(
+      "short-beat.m4a",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=300:sample_rate=44100:duration=2[a];sine=frequency=700:sample_rate=44100:duration=1[b];[a][b]concat=v=0:a=1",
+    ),
+    mime: "audio/mp4",
+  };
+  const options = {
+    startSec: 2,
+    lengthSec: 5,
+    coverSec: 6,
+    beatId: "x",
+    beatStartSec: 1,
+    voiceVolume: 0.5,
+    beatVolume: 1,
+  };
+  const files = await process("video", clip, "video/mp4", options, { beat });
+  assert.ok(Math.abs(files.video.durationSec - 5) < 0.15);
+  const sound = samples(files.audio.local);
+  const own = level(sound, 1500, 0.2, 0.8);
+  assert.ok(own > 0.03);
+  // Beat position 1 to 2, then 2 to 3, then the start again.
+  assert.ok(level(sound, 300, 0.2, 0.8) > 1.5 * own);
+  assert.ok(level(sound, 700, 1.2, 1.8) > 1.5 * own);
+  assert.ok(level(sound, 300, 2.3, 3.7) > 1.5 * own);
+  const [red, , blue] = execFileSync("ffmpeg", [
+    ...["-v", "error", "-i", files.poster.local, "-vf", "scale=1:1"],
+    ...["-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"],
+  ]);
+  assert.ok(blue > 200 && red < 60);
+
+  const beatOnly = await process(
+    "video",
+    clip,
+    "video/mp4",
+    { ...options, voiceVolume: 0 },
+    { beat },
+  );
+  assert.ok(level(samples(beatOnly.audio.local), 1500, 0.2, 4.8) < 0.005);
+});
+
+test("a silent video is accepted once it has a beat, and a long one once it is cut", async () => {
+  const mute = make(
+    "mute-long.mp4",
+    ...["-f", "lavfi", "-i", "color=green:s=64x64:r=5:d=70"],
+    ...["-pix_fmt", "yuv420p"],
+  );
+  const beat = { path: make("b.m4a", ...tone(300, 3)), mime: "audio/mp4" };
+  const cut = { beatId: "x", startSec: 65 };
+  const files = await process("video", mute, "video/mp4", cut, { beat });
+  assert.ok(Math.abs(files.audio.durationSec - 5) < 0.2);
+  await rejects(
+    process("video", mute, "video/mp4", { beatId: "x" }, { beat }),
+    "too_long",
+  );
+  await rejects(
+    process("video", mute, "video/mp4", { startSec: 65 }),
+    "no_sound",
+  );
+  await rejects(
+    process(
+      "video",
+      mute,
+      "video/mp4",
+      { startSec: 80, beatId: "x" },
+      { beat },
+    ),
+    "invalid_media",
+  );
+});
+
 test("a sideways iPhone video is turned upright", async () => {
   const flat = make(
     "flat.mp4",

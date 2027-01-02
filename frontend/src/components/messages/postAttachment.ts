@@ -11,7 +11,8 @@ export interface SharedPost {
   kind: "beat" | "demo";
   title: string;
   byline?: string;
-  beatId?: string;
+  /** Null on a video without a beat. */
+  beatId?: string | null;
 }
 
 export const postArtwork = (post: Pick<SharedPost, "id" | "beatId">): ListingArtwork => artworkFor(hashOf(post.beatId ?? post.id));

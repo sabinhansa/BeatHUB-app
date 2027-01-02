@@ -8,6 +8,9 @@ export function creatorLine(post: Post, parentBeat: Beat | null): string {
   return parentBeat ? `${post.author.displayName} · on ${parentBeat.title}` : post.author.displayName;
 }
 
+/** The beat a post is about: itself, or the one a demo or video carries. Null on a video without a beat. */
+export const beatIdOf = (post: Post): string | null => (post.kind === "demo" ? post.beatId : post.id);
+
 /** Metadata for the hub: BPM, key, genre, mood and length for beats; length and source for demos. */
 export function metadataLine(post: Post, parentBeat: Beat | null): string {
   if (post.kind === "beat") {
@@ -15,7 +18,8 @@ export function metadataLine(post: Post, parentBeat: Beat | null): string {
       .filter((part): part is string => !!part)
       .join(" · ");
   }
-  const source = parentBeat ? `Demo on ${parentBeat.title} by ${parentBeat.author.displayName}` : "Demo";
+  const what = post.video ? "Video" : "Demo";
+  const source = parentBeat ? `${what} ${post.video ? "with" : "on"} ${parentBeat.title} by ${parentBeat.author.displayName}` : what;
   return `${source} · ${formatDuration(post.audio.durationSec)}`;
 }
 
@@ -29,7 +33,7 @@ export function shareMessage(post: Post, parentBeat: Beat | null): string {
   const by = `${post.author.displayName} (@${post.author.handle})`;
   if (post.kind === "beat") return `"${post.title}" by ${by}, a beat on BeatHUB.`;
   const source = parentBeat ? ` on "${parentBeat.title}" by ${parentBeat.author.displayName} (@${parentBeat.author.handle})` : "";
-  return `"${post.title}" by ${by}, a demo${source} on BeatHUB.`;
+  return `"${post.title}" by ${by}, a ${post.video ? "video" : "demo"}${source} on BeatHUB.`;
 }
 
 /**

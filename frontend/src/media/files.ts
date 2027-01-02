@@ -1,6 +1,7 @@
 // Files a person picks or records on this device, before they are uploaded.
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
+import { Platform } from "react-native";
 
 export interface LocalFile {
   uri: string;
@@ -57,7 +58,8 @@ async function pickFromLibrary(options: ImagePicker.ImagePickerOptions): Promise
 }
 
 const sizeOf = ({ duration, width, height }: ImagePicker.ImagePickerAsset) => ({
-  durationSec: duration ? duration / 1000 : null,
+  // Phones answer in milliseconds, browsers in seconds.
+  durationSec: duration && Number.isFinite(duration) ? (Platform.OS === "web" ? duration : duration / 1000) : null,
   width: width || null,
   height: height || null,
 });

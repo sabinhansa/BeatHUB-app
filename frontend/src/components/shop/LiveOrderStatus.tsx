@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { useShopRoutes } from "@/src/components/shop/routes";
 import { EmptyState, ErrorState, LoadingState } from "@/src/components/ui";
@@ -53,7 +53,7 @@ export function LiveOrderStatus({ orderId, opened }: { orderId: string; opened: 
 
   const shop = { label: "Back to the Shop", onPress: () => router.dismissTo(routes.home) };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.canvas }} testID="shop-order-status">
+    <SafeArea style={{ flex: 1, backgroundColor: color.canvas }} testID="shop-order-status">
       {state === "checking" ? (
         opened && !round.leave ? (
           <EmptyState fill icon="open-outline" title="Finish paying in the other tab" message="Your order shows up here as soon as the payment goes through." action={{ label: "I've paid, check now", onPress: again, testID: "order-check" }} secondaryAction={{ label: "Cancel payment", onPress: cancel, testID: "order-cancel" }} />
@@ -71,6 +71,6 @@ export function LiveOrderStatus({ orderId, opened }: { orderId: string; opened: 
       {state === "failed" ? (
         <ErrorState title="Couldn't check your payment" message="If you paid, your order is safe. Check your connection and try again." action={{ label: "Try again", onPress: again }} />
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }

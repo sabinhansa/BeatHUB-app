@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { haptic, ListingArt, PlayButton, PressableScale } from "@/src/components/shop/common";
 import { LivePurchase } from "@/src/components/shop/LivePurchase";
@@ -30,10 +30,10 @@ export default function PurchaseDetail() {
   if (!purchase && commerce && !commerce.purchasesReady) return <LoadingState label="Loading your purchase…" />;
   if (!purchase) {
     return (
-      <SafeAreaView style={styles.root} edges={["top"]}>
+      <SafeArea style={styles.root} edges={["top"]}>
         <Header title="Purchase" onBack={back} />
         <EmptyState fill icon="receipt-outline" title="Purchase not found" action={{ label: "Open purchases", onPress: () => router.replace(routes.purchases) }} />
-      </SafeAreaView>
+      </SafeArea>
     );
   }
   const listing = getListing(purchase.listingId);
@@ -70,7 +70,7 @@ export default function PurchaseDetail() {
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-purchase">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-purchase">
       <Header title="Purchase" onBack={back} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
@@ -104,7 +104,7 @@ export default function PurchaseDetail() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

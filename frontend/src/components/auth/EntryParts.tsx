@@ -12,7 +12,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { entryMessage, EntryState } from "@/src/auth/entryMachine";
 import { AppText, Button, PressableScale, StaggerItem } from "@/src/components/ui";
@@ -63,7 +63,7 @@ interface EntryLayoutProps {
  */
 export function EntryLayout({ title, line, onBack, backLabel = "Back", children, testID }: EntryLayoutProps) {
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID={testID}>
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID={testID}>
       <View style={styles.topBar}>
         {onBack ? (
           <PressableScale onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={backLabel} testID={`${testID}-back`}>
@@ -88,7 +88,7 @@ export function EntryLayout({ title, line, onBack, backLabel = "Back", children,
           <Stage slot={2} style={styles.form}>{children}</Stage>
         </View>
       </KeyboardAwareScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

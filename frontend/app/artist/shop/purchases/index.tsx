@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useRef } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { ListingArt, PressableScale } from "@/src/components/shop/common";
 import { useShopRoutes } from "@/src/components/shop/routes";
@@ -29,7 +29,7 @@ export default function Purchases() {
   useFocusEffect(useCallback(() => { void latest.current?.(); }, []));
   const back = () => (router.canGoBack() ? router.back() : router.dismissTo(routes.home));
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-purchases">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-purchases">
       <Header title="Purchases" onBack={back} />
       <FlatList
         data={purchases}
@@ -42,7 +42,7 @@ export default function Purchases() {
           : <EmptyState fill icon="library-outline" title="No purchases yet" message="Grab a license, kit or service and its files land here right away." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
         }
       />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

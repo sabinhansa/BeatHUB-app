@@ -20,13 +20,14 @@ import { shareMessage } from "@/src/feed/postText";
 import { useReduceMotion } from "@/src/hooks/useAccessibilitySettings";
 import { useFeedLane } from "@/src/hooks/useFeedLane";
 import { useApp } from "@/src/store/AppContext";
+import { useAfterLaunch } from "@/src/launch/useAfterLaunch";
 import { useData } from "@/src/store/DataContext";
 import { color, easedFade, feedLayout, scrimAlpha, spacing } from "@/src/theme";
 import { useFeedPlayback } from "./useFeedPlayback";
 import { useFeedSwipe } from "./useFeedSwipe";
 
-/** Before the other tabs are built (usePrebuiltTabs), and after the first post has started. */
-const FOLLOWING_AHEAD_MS = 1000;
+/** After the launch animation, and before the other tabs are built (usePrebuiltTabs). */
+const FOLLOWING_AHEAD_MS = 600;
 
 interface FeedScreenProps {
   focused?: boolean;
@@ -193,11 +194,7 @@ export function FeedScreen({ focused = true, bottomInset, initialLane = "for_you
   const [followingBuilt, setFollowingBuilt] = useState(initialLane === "following");
   if (!followingBuilt && (dragging || following)) setFollowingBuilt(true);
   const settled = focused && drops.status === "ready" && height > 0;
-  useEffect(() => {
-    if (followingBuilt || !settled) return undefined;
-    const timer = setTimeout(() => setFollowingBuilt(true), FOLLOWING_AHEAD_MS);
-    return () => clearTimeout(timer);
-  }, [followingBuilt, settled]);
+  useAfterLaunch(FOLLOWING_AHEAD_MS, () => setFollowingBuilt(true), settled && !followingBuilt);
 
   // Post hub ---------------------------------------------------------------------------------
   const hubPost = hub ? byId.get(hub.id) ?? null : null;

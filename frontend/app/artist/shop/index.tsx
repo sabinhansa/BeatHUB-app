@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { CartSheet } from "@/src/components/shop/CartSheet";
 import { CartButton, SectionTitle } from "@/src/components/shop/common";
@@ -124,7 +124,7 @@ export default function ShopHome() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-home">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-home">
       {/* Post to Shop lives in the Create menu, so the header keeps two actions. */}
       <Header
         title="Shop"
@@ -184,7 +184,7 @@ export default function ShopHome() {
         countFor={(draft) => applyFilters(listings, query, category, draft, sort).length}
       />
       <CartSheet visible={cartOpen} onClose={() => setCartOpen(false)} />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

@@ -1,6 +1,8 @@
 import React from "react";
 import { ScrollView, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import { Edge, SafeAreaView } from "react-native-safe-area-context";
+import type { Edge } from "react-native-safe-area-context";
+
+import { SafeArea } from "./SafeArea";
 
 import { color, layout, spacing } from "@/src/theme";
 
@@ -22,7 +24,7 @@ export interface ScreenProps {
 export function Screen({ children, scroll = false, edges = ["top", "bottom"], padded = true, footer, contentStyle, testID }: ScreenProps) {
   const pad = padded ? styles.padded : null;
   return (
-    <SafeAreaView style={styles.root} edges={edges} testID={testID}>
+    <SafeArea style={styles.root} edges={edges} testID={testID}>
       {scroll ? (
         <ScrollView
           style={styles.flex}
@@ -36,7 +38,7 @@ export function Screen({ children, scroll = false, edges = ["top", "bottom"], pa
         <View style={[styles.flex, pad, contentStyle]}>{children}</View>
       )}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

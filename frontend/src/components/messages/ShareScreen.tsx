@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { AttachmentCard } from "@/src/components/messages/AttachmentCard";
 import { MESSAGES_HOME, ShareKind, threadRoute } from "@/src/components/messages/parts";
@@ -97,7 +97,7 @@ export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pk
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={["top", "bottom"]} testID="messages-share">
+    <SafeArea style={styles.root} edges={["top", "bottom"]} testID="messages-share">
       <Header title="Send in chat" onBack={close} backLabel="Close" />
       {unsent ? (
         <EmptyState
@@ -136,7 +136,7 @@ export function ShareScreen({ kind, id, pkg }: { kind: ShareKind; id: string; pk
           </PressableScale>
         </ScrollView>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

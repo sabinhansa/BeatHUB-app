@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from "react-native-reanimated";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { AttachSheet } from "@/src/components/messages/AttachSheet";
 import { Composer } from "@/src/components/messages/Composer";
@@ -92,9 +93,10 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
     if (focused && active && status === "ready" && unread > 0) markRead(threadId);
   }, [active, focused, markRead, status, threadId, unread]);
 
-  // The composer rides the keyboard; the home-indicator inset folds away as it opens.
+  // The composer rides the keyboard; the home-indicator inset folds down to a small gap as it opens.
   const kb = useReanimatedKeyboardAnimation();
-  const spacer = useAnimatedStyle(() => ({ height: Math.max(0, Math.abs(kb.height.value) - insets.bottom) }));
+  const composerPad = Math.max(insets.bottom, spacing.sm);
+  const spacer = useAnimatedStyle(() => ({ height: Math.max(0, Math.abs(kb.height.value) + spacing.sm - composerPad) }));
 
   const back = () => (router.canGoBack() ? router.back() : router.replace(MESSAGES_HOME));
 
@@ -168,7 +170,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
 
   if (!summary || status === "missing" || (status !== "ready" && summary.thread.messages.length <= 1)) {
     return (
-      <SafeAreaView style={styles.root} edges={["top"]}>
+      <SafeArea style={styles.root} edges={["top"]}>
         <View style={styles.header}><IconButton icon="chevron-back" size={layout.headerIcon} label="Back" onPress={back} style={styles.back} /></View>
         {status === "error" ? (
           <ErrorState title="Couldn't open this conversation" message="Check your connection and try again." action={{ label: "Try again", onPress: () => reloadThread(threadId), testID: "conversation-retry" }} />
@@ -177,7 +179,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         ) : (
           <LoadingState label="Opening…" />
         )}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -187,7 +189,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
   const canReport = (m: ChatMessage) => m.senderId !== viewerId && !m.removed;
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="conversation">
+    <SafeArea style={styles.root} edges={["top"]} testID="conversation">
       <View style={styles.header}>
         <IconButton icon="chevron-back" size={layout.headerIcon} label="Back to Messages" onPress={back} style={styles.back} testID="conversation-back" />
         <Avatar profile={peer} size={avatar.sm} />
@@ -256,7 +258,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
         testID="conversation-list"
       />
 
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+      <View style={[styles.composer, { paddingBottom: composerPad }]}>
         <Composer ref={input} value={draft} onChange={write} onSend={sendDraft} onAttach={() => setAttach(true)} sentKey={sentKey} peerName={peer.name.split(" ")[0]} />
       </View>
       <Animated.View style={spacer} />
@@ -265,7 +267,7 @@ export function ConversationScreen({ threadId }: { threadId: string }) {
       <PersonMenu person={person} visible={menu} onClose={() => setMenu(false)} onReportMessage={summary.thread.messages.some(canReport) ? () => setPicking(true) : undefined} />
       <ReportSheet subject={reported ? { type: "message", id: reported, person } : null} visible={reporting} onClose={() => setReporting(false)} />
       <CartSheet visible={cart} onClose={() => setCart(false)} />
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

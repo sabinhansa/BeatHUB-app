@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Href, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { ProfileAvatar } from "@/src/components/profile/ProfileAvatar";
 import { ListingRow } from "@/src/components/shop/ListingCards";
@@ -39,12 +39,12 @@ export default function Storefront() {
 
   if (!producer) {
     return (
-      <SafeAreaView style={styles.root} edges={["top"]}>
+      <SafeArea style={styles.root} edges={["top"]}>
         <Header title="Shop" onBack={back} />
         {status === "loading" ? <LoadingState label="Loading shop" /> : status === "error" ? (
           <ErrorState title="Couldn't load this shop" message="Check your connection and try again." action={{ label: "Try again", icon: "refresh", onPress: () => void loadProfile(String(producerId)) }} />
         ) : <EmptyState fill icon="storefront-outline" title="Shop not found" action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -52,7 +52,7 @@ export default function Storefront() {
   const following = isFollowing(producer.id);
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-store">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-store">
       <Header title="Shop" onBack={back} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
@@ -94,7 +94,7 @@ export default function Storefront() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

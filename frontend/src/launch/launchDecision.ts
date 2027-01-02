@@ -65,8 +65,20 @@ export function isColdStart(): boolean {
   return !launchPlayed;
 }
 
+const waiting = new Set<() => void>();
+
 export function markLaunchPlayed(): void {
   launchPlayed = true;
+  const runs = [...waiting];
+  waiting.clear();
+  runs.forEach((run) => run());
+}
+
+/** Calls `run` when the launch animation has finished, or now if it already has. Returns a way to cancel. */
+export function onLaunchPlayed(run: () => void): () => void {
+  if (launchPlayed) run();
+  else waiting.add(run);
+  return () => { waiting.delete(run); };
 }
 
 /** Test helper: simulate a fresh process. */

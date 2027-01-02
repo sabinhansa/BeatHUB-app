@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeArea } from "@/src/components/ui/SafeArea";
 
 import { haptic, ListingArt, PressableScale } from "@/src/components/shop/common";
 import { LiveCheckout } from "@/src/components/shop/LiveCheckout";
@@ -59,17 +59,17 @@ export default function Checkout() {
 
   if (items.length === 0) {
     return (
-      <SafeAreaView style={styles.root} edges={["top"]}>
+      <SafeArea style={styles.root} edges={["top"]}>
         <Header title="Checkout" onBack={back} />
         <EmptyState fill icon="bag-outline" title="Nothing to check out" message="Add a license or kit to your cart, then come straight back." action={{ label: "Browse the Shop", onPress: () => router.dismissTo(routes.home) }} />
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
   if (commerce) return <LiveCheckout items={items} fromCart={items === cart} onBack={back} />;
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="shop-checkout">
+    <SafeArea style={styles.root} edges={["top"]} testID="shop-checkout">
       <Header title="Checkout" onBack={back} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.group}>
@@ -154,7 +154,7 @@ export default function Checkout() {
         )}
         <AppText variant="meta" tone="muted" align="center">Demo payment. No money moves and no card is charged.</AppText>
       </FooterBar>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

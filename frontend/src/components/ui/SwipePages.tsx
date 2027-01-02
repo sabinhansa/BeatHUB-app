@@ -46,20 +46,30 @@ export function SwipePages({ index, count, onIndexChange, renderPage, position, 
   /** The same, for the gesture: a second swipe can start before React has drawn the first one's page. */
   const at = useSharedValue(index);
 
-  const settled = useCallback(() => setMoving((now) => (now.leaving === null && !now.dragging ? now : { ...now, leaving: null, dragging: false })), []);
+  /** Where the last slide ended, or null while one runs. */
+  const rest = useRef<number | null>(null);
+  const clear = useCallback(() => setMoving((now) => (now.leaving === null && !now.dragging ? now : { ...now, leaving: null, dragging: false })), []);
+  const settled = useCallback((to: number) => {
+    rest.current = to;
+    clear();
+  }, [clear]);
   const dragStarted = useCallback(() => setMoving((now) => ({ ...now, leaving: null, dragging: true, moved: true })), []);
   const commit = useCallback((next: number) => {
     goal.current = next;
+    rest.current = null;
     change.current(next);
   }, []);
 
   useEffect(() => {
     if (goal.current === index) return;
     goal.current = index;
+    rest.current = null;
     at.value = index;
     if (reduce) position.value = index;
-    else settlePage(position, index, 0, () => { "worklet"; runOnJS(settled)(); });
+    else settlePage(position, index, 0, () => { "worklet"; runOnJS(settled)(index); });
   }, [at, index, position, reduce, settled]);
+  // On a busy phone the slide can end before React has drawn the page it led to.
+  useEffect(() => { if (moving.leaving !== null && rest.current === index) clear(); }, [clear, index, moving.leaving]);
 
   const origin = useSharedValue(0);
   const from = useSharedValue(index);
@@ -67,7 +77,7 @@ export function SwipePages({ index, count, onIndexChange, renderPage, position, 
     const finish = (to: number, velocity: number) => {
       "worklet";
       if (reduce) position.value = to;
-      else settlePage(position, to, velocity, () => { "worklet"; runOnJS(settled)(); });
+      else settlePage(position, to, velocity, () => { "worklet"; runOnJS(settled)(to); });
     };
     return Gesture.Pan()
       .activeOffsetX([-ACTIVE_X, ACTIVE_X])

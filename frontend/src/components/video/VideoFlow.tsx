@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet, View } from "react-native";
 
 import { PickBeatScreen } from "@/src/components/record/PickBeatScreen";
 import { AppText, ModalSheet, SheetRow } from "@/src/components/ui";
+import { CoverPages } from "@/src/components/ui/CoverPages";
 import { CaptureStep, Clip } from "@/src/components/video/CaptureStep";
 import { EditStep } from "@/src/components/video/EditStep";
 import { PostStep } from "@/src/components/video/PostStep";
@@ -27,7 +28,8 @@ export interface VideoFlowProps {
   onPosted: (postId: string) => void;
 }
 
-type Step = "capture" | "edit" | "post";
+const STEPS = ["capture", "edit", "post"] as const;
+type Step = (typeof STEPS)[number];
 
 const COVER_PIXELS = 480;
 
@@ -173,38 +175,54 @@ export function VideoFlow({ userId, beatId, onClose, onPosted }: VideoFlowProps)
     onRetrySound: retrySound,
     onPickBeat: () => setPickingBeat(true),
   };
+  // Start over drops the project while the editor is still sliding away.
+  const lastProject = useRef(project);
+  if (project) lastProject.current = project;
+  const shown = project ?? lastProject.current;
+  const renderStep = (index: number) => {
+    const name = STEPS[index];
+    const here = name === step && !pickingBeat;
+    if (name === "capture") {
+      return <CaptureStep {...beatProps} camera={camera} active={here} onClearBeat={() => setStartBeat(null)} hasDraft={draft !== null} onOpenDraft={openDraft} onClip={onClip} onClose={onClose} />;
+    }
+    if (!shown) return null;
+    if (name === "edit") {
+      return <EditStep {...beatProps} project={shown} onChange={change} active={here && !leaving} onNext={() => setStep("post")} onClose={() => setLeaving(true)} />;
+    }
+    return (
+      <PostStep
+        project={shown}
+        onChange={change}
+        cover={cover}
+        beat={beat}
+        listings={listingsByProducer(userId)}
+        rights={rights}
+        onRights={(next) => { setRights(next); setMissing(null); }}
+        rightsIssue={missing}
+        progress={progress}
+        error={error}
+        savingDraft={savingDraft}
+        onPickBeat={() => setPickingBeat(true)}
+        onBack={() => setStep("edit")}
+        onSaveDraft={() => void saveDraft()}
+        onPost={() => void post()}
+      />
+    );
+  };
   return (
     <View style={styles.root}>
-      <View style={styles.root} aria-hidden={pickingBeat} importantForAccessibility={pickingBeat ? "no-hide-descendants" : "auto"}>
-        {step === "capture" ? (
-          <CaptureStep {...beatProps} camera={camera} active={!pickingBeat} onClearBeat={() => setStartBeat(null)} hasDraft={draft !== null} onOpenDraft={openDraft} onClip={onClip} onClose={onClose} />
-        ) : null}
-        {step === "edit" && project ? (
-          <EditStep {...beatProps} project={project} onChange={change} active={!pickingBeat && !leaving} onNext={() => setStep("post")} onClose={() => setLeaving(true)} />
-        ) : null}
-        {step === "post" && project ? (
-          <PostStep
-            project={project}
-            onChange={change}
-            cover={cover}
-            beat={beat}
-            listings={listingsByProducer(userId)}
-            rights={rights}
-            onRights={(next) => { setRights(next); setMissing(null); }}
-            rightsIssue={missing}
-            progress={progress}
-            error={error}
-            savingDraft={savingDraft}
-            onPickBeat={() => setPickingBeat(true)}
-            onBack={() => setStep("edit")}
-            onSaveDraft={() => void saveDraft()}
-            onPost={() => void post()}
-          />
-        ) : null}
-      </View>
-      {pickingBeat ? (
-        <View style={styles.over}><PickBeatScreen hint="Plays under your video and is tagged on the post" onBack={() => setPickingBeat(false)} onPick={pickBeat} /></View>
-      ) : null}
+      <CoverPages
+        index={pickingBeat ? 1 : 0}
+        keepBelow
+        onSwipeBack={() => setPickingBeat(false)}
+        testID="video-beat-page"
+        renderPage={(index) => (index === 1 ? (
+          <PickBeatScreen backLabel="Back" hint="Plays under your video and is tagged on the post" onBack={() => setPickingBeat(false)} onPick={pickBeat} />
+        ) : (
+          // Leaving the editor asks first, so only the post page can be swiped back.
+          <CoverPages index={STEPS.indexOf(step)} renderPage={renderStep} onSwipeBack={step === "post" && !busy && !pickingBeat ? () => setStep("edit") : undefined} testID="video-steps" />
+        ))}
+      />
       <ModalSheet
         visible={leaving}
         label="Leave this video"
@@ -226,6 +244,5 @@ export function VideoFlow({ userId, beatId, onClose, onPosted }: VideoFlowProps)
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.black },
-  over: { ...StyleSheet.absoluteFillObject, backgroundColor: color.canvas },
   leave: { paddingHorizontal: layout.gutter, paddingBottom: spacing.sm, gap: spacing.xs },
 });
